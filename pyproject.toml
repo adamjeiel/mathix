@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=61.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mathix"
+version = "0.1.0"
+description = "Native Linux note-taking and knowledge organization application for mathematics and study."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Editors :: Word Processors",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = [
+    "PySide6>=6.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-qt>=4.2.0",
+    "ruff>=0.2.0",
+]
+
+[project.scripts]
+mathix = "mathix.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["mathix*"]
+
+# pytest configuration for the src-layout package. The ``pythonpath`` entry
+# lets plain ``pytest`` import ``mathix`` from ``src`` without requiring an
+# editable install, keeping the test workflow simple during early development.
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra -q"
+pythonpath = ["src"]
+testpaths = [
+    "tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "PL"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

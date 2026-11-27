@@ -1,0 +1,177 @@
+# Mathix
+
+Mathix is a native Linux desktop note-taking and knowledge organization application inspired by Obsidian, initially focused on studying and eventually specialized in mathematics.
+
+## Project Goals
+
+- Provide a reliable, stable, fully offline note-taking environment for Linux.
+- Prioritize local-first data storage with Markdown as the sole source of truth.
+- Deliver a native Qt desktop interface using PySide6 and Qt Widgets (no Electron, no web-based editors).
+- Support direct LaTeX input and offline mathematical rendering.
+- Maintain a clean, modular, and extensible architecture designed to be easily maintained by AI coding agents and human developers alike.
+
+## Core Principles
+
+1. **Reliability and Stability:** Predictable behavior, robust error handling, and atomic writes to prevent data corruption.
+2. **Fully Offline Operation:** No internet connection required for any core feature, note editing, or math rendering.
+3. **Local-First Data Storage:** Users have full ownership of their files stored on local disks.
+4. **Markdown as Source of Truth:** Notes are stored as ordinary UTF-8 `.md` files on the filesystem.
+5. **Native Qt Interface:** Crisp rendering, native performance, and a responsive widget-based UI.
+6. **Modular Architecture:** Clear separation of concerns between core logic, editor, math engine, UI, and platform services.
+7. **User Privacy & Data Integrity:** Absolute privacy with local storage and automated background backups.
+
+## Technology Stack
+
+- **Language:** Python 3.11+
+- **GUI Framework:** PySide6 (Qt Widgets)
+- **Testing:** pytest, pytest-qt
+- **Linting & Formatting:** Ruff
+- **Version Control:** Git
+- **Distribution:** Flatpak (future roadmap)
+
+## Current Development Status
+
+Mathix is currently in its **foundation and setup stage**. The initial project structure, documentation, configuration files, and Python package bootstrap have been established. Actual application features (such as the main window, markdown editor, and LaTeX rendering engine) are planned for subsequent development phases.
+
+## Requirements
+
+- Python 3.11 or higher
+- PySide6
+- Linux operating system (initially optimized and tested on Zorin OS)
+
+## Environment Setup Instructions
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/username/mathix.git
+   cd mathix
+   ```
+
+2. Create and activate a Python virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+3. Install development dependencies:
+   ```bash
+   pip install --upgrade pip
+   pip install -e .[dev]
+   ```
+
+## Installation Instructions
+
+To install Mathix in editable mode for development:
+```bash
+pip install -e .
+```
+
+To run the application package bootstrap:
+```bash
+python3 -m mathix
+```
+
+## Development Commands
+
+- **Run code quality checks with Ruff:**
+  ```bash
+  ruff check src tests
+  ruff format --check src tests
+  ```
+- **Format code with Ruff:**
+  ```bash
+  ruff format src tests
+  ```
+- **Run test suite:**
+  ```bash
+  pytest
+  ```
+
+## Testing Commands
+
+Execute unit tests with pytest:
+```bash
+pytest tests/unit
+```
+
+Execute integration tests:
+```bash
+pytest tests/integration
+```
+
+## Repository Structure
+
+```text
+mathix/
+├── README.md
+├── ARCHITECTURE.md
+├── AI-GUIDE.md
+├── pyproject.toml
+├── .gitignore
+├── LICENSE
+│
+├── docs/
+│   ├── decisions/
+│   └── development/
+│
+├── src/
+│   └── mathix/
+│       ├── __init__.py
+│       ├── __main__.py
+│       ├── app.py
+│       ├── core/
+│       ├── editor/
+│       ├── math/
+│       ├── ui/
+│       └── platform/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── ui/
+│
+├── scripts/
+│
+└── packaging/
+    └── flatpak/
+```
+
+## Data Storage Principles
+
+- **Markdown Files:** All notes are plain UTF-8 text files (`.md`).
+- **Filesystem Hierarchy:** Free folder and subfolder structure mirroring user libraries.
+- **Atomic Writes:** Temporary file replacement strategy ensures notes are never corrupted during sudden power loss or crashes.
+- **Backups:** Configurable automatic periodic backups stored locally, compatible with third-party sync clients (such as Google Drive desktop clients).
+
+## Offline-First Policy
+
+Mathix does not rely on cloud services, remote servers, or online APIs for operation. All files, math rendering symbols, and metadata reside entirely on local storage.
+
+## MVP Scope
+
+- Multiple local libraries (one active at a time).
+- Free folder/subfolder hierarchy with multi-tag color support.
+- Native Qt Widgets Markdown editor with autosave.
+- Direct LaTeX input with offline inline and block rendering.
+- Compact right-side math symbol toolbar with auto-hide behavior.
+- Automatic periodic local backups.
+- Light and dark themes.
+
+## Features Explicitly Postponed
+
+The following features are out of scope for the MVP and are not implemented:
+- Plugin system.
+- AI features and assistants.
+- Graph view.
+- Calendar and daily notes.
+- Task aggregation.
+- Advanced global search.
+- Visual formula editor.
+- Interactive graphs and calculations.
+- Direct Google Drive API integration.
+- Tabs and command palette (`Ctrl+P`).
+
+## References
+
+- See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design and component responsibilities.
+- See [AI-GUIDE.md](AI-GUIDE.md) for guidelines, coding standards, and workflows for AI coding agents.
