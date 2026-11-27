@@ -175,3 +175,7 @@ The following features are out of scope for the MVP and are not implemented:
 
 - See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design and component responsibilities.
 - See [AI-GUIDE.md](AI-GUIDE.md) for guidelines, coding standards, and workflows for AI coding agents.
+
+## License
+
+Mathix is free software licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for the full license text.
