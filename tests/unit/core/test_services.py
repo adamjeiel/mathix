@@ -4,14 +4,12 @@
 from __future__ import annotations
 
 import tempfile
+import unittest
 from pathlib import Path
 from uuid import uuid4
-import unittest
 
 from mathix.core.models import (
     Folder,
-    Library,
-    Note,
     OrderingMode,
     Tag,
     TagColor,
@@ -42,6 +40,7 @@ class TestLibraryService(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         import mathix.platform.paths as paths_module
         paths_module.config_dir = self._orig_config_dir
         shutil.rmtree(self.tmp_dir, ignore_errors=True)

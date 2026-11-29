@@ -29,9 +29,8 @@ from mathix.core.repositories import (
     TagRepository,
 )
 from mathix.platform.atomic_write import atomic_write_text
-from mathix.platform.filesystem import ensure_dir, remove_file
+from mathix.platform.filesystem import ensure_dir
 from mathix.platform.paths import config_dir, library_metadata_dir
-
 
 # ---------------------------------------------------------------------------
 # Helper: JSON serialization for domain models
@@ -93,15 +92,13 @@ class JsonLibraryRepository(LibraryRepository):
 
     @property
     def _registry_path(self) -> Path:
-        from mathix.platform.paths import config_dir
         return config_dir() / "libraries.json"
 
     def _load_registry(self) -> dict:
         # Ensure config directory exists
         from mathix.platform.filesystem import ensure_dir
-        from mathix.platform.paths import config_dir
         ensure_dir(config_dir())
-        
+
         if not self._registry_path.exists():
             return {"libraries": [], "active_library_id": None}
         try:
@@ -112,7 +109,6 @@ class JsonLibraryRepository(LibraryRepository):
 
     def _save_registry(self, data: dict) -> None:
         from mathix.platform.filesystem import ensure_dir
-        from mathix.platform.paths import config_dir
         ensure_dir(config_dir())
         content = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
         atomic_write_text(self._registry_path, content)
@@ -314,7 +310,7 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
         # For root-level ordering (parent_id is None), we use a virtual root entry.
         data = self._load()
         target_id_str = str(parent_id) if parent_id else "__root__"
-        
+
         # Look for existing parent folder entry
         for d in data:
             if d["id"] == target_id_str:
@@ -324,7 +320,7 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
                 d["updated_at"] = _datetime_to_iso(datetime.now())
                 self._save(data)
                 return
-        
+
         # If parent_id is not None, the parent folder should exist in data
         if parent_id is not None:
             raise RepositoryError(f"Parent folder {parent_id} not found")

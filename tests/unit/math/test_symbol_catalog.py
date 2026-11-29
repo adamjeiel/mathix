@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import unittest
-from uuid import uuid4
 
 from mathix.math.symbols import (
     MathSymbol,

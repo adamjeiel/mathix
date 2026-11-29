@@ -159,8 +159,8 @@ class TagRepository(ABC):
 
 # Re-export concrete implementations
 from mathix.core.repositories.filesystem_impl import (
-    JsonLibraryRepository,
     JsonFolderRepository,
+    JsonLibraryRepository,
     JsonNoteRepository,
     JsonTagRepository,
 )
