@@ -136,7 +136,8 @@ class LineNumberArea(QWidget):
         self._editor = editor
 
     def sizeHint(self):
-        return self._editor.line_number_area_width()
+        from PySide6.QtCore import QSize
+        return QSize(self._editor.line_number_area_width(), 0)
 
     def paintEvent(self, event):
         self._editor.line_number_area_paint_event(event)
