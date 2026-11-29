@@ -1,5 +1,9 @@
-"""Theme definitions for Mathix.
+# SPDX-License-Identifier: GPL-3.0-only
+"""Theme definitions for Mathix."""
 
-Light and dark palettes and style rules are centralized here so the interface
-can switch themes without scattering color literals across widgets.
-"""
+from mathix.ui.themes.gruvbox import GruvboxPalette, apply_gruvbox_theme
+
+__all__ = [
+    "GruvboxPalette",
+    "apply_gruvbox_theme",
+]
