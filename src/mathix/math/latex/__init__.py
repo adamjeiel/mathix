@@ -1,6 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """LaTeX handling for Mathix.
 
-Modules here will recognize and prepare LaTeX expressions for fully offline
-rendering. Any rendering backend choice is deferred until a validated technical
-decision exists, so this package must not hard-code a renderer yet.
+Modules here recognize, validate, and prepare LaTeX expressions for fully offline
+rendering.
 """
+
+from mathix.math.latex.parser import (
+    ExtractedLaTeX,
+    LaTeXKind,
+    LaTeXValidationResult,
+    extract_all_latex,
+    normalize_latex,
+    validate_latex_syntax,
+)
+
+__all__ = [
+    "LaTeXKind",
+    "LaTeXValidationResult",
+    "ExtractedLaTeX",
+    "validate_latex_syntax",
+    "normalize_latex",
+    "extract_all_latex",
+]
