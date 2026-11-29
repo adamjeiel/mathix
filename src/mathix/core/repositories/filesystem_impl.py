@@ -263,12 +263,13 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
         return None
 
     def get_children(self, parent_id: Optional[UUID]) -> Sequence[Folder]:
-        # Handle root-level ordering if parent_id is None
         data = self._load()
-        # Find children
         result = []
         pid_str = str(parent_id) if parent_id else None
         for d in data:
+            # Ignore legacy root entry
+            if d.get("id") == "__root__":
+                continue
             if d.get("parent_id") == pid_str:
                 result.append(self._dict_to_folder(d))
         return result

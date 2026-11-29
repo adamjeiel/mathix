@@ -74,16 +74,7 @@ class LibraryService:
         library = self._repo.get(library_id)
         if library is None:
             raise ServiceError(f"Library {library_id} not found")
-        # Library is immutable; create updated instance
-        updated = Library(
-            id=library.id,
-            name=new_name,
-            root_path=library.root_path,
-            created_at=library.created_at,
-            updated_at=library.updated_at,  # Note: would need a proper update method
-        )
-        # Since Library is frozen, we'd need a with_name method or similar
-        # For now, this demonstrates the pattern
+        updated = library.with_name(new_name)
         self._repo.update(updated)
         return updated
 

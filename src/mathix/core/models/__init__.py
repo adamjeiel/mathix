@@ -10,11 +10,25 @@ cheaply in isolation. All persistence concerns live in the repository layer.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Optional
+from typing import Iterable, Optional
+
+# ... dentro de Library ...
+    def with_name(self, name: str) -> Library:
+        """Return a new library with updated name."""
+        return replace(self, name=name, updated_at=datetime.now())
+
+# ... dentro de Folder ...
+    def with_name(self, name: str) -> Folder:
+        """Return a new folder with updated name."""
+        return replace(self, name=name, updated_at=datetime.now())
+
+    def with_parent(self, parent_id: Optional[uuid.UUID]) -> Folder:
+        """Return a new folder with updated parent."""
+        return replace(self, parent_id=parent_id, updated_at=datetime.now())
 
 
 class OrderingMode(Enum):
@@ -94,6 +108,10 @@ class Library:
             updated_at=now,
         )
 
+    def with_name(self, name: str) -> Library:
+        """Return a new library with updated name."""
+        return replace(self, name=name, updated_at=datetime.now())
+
     def metadata_dir(self) -> Path:
         """Return the path to the library's hidden metadata directory (`.mathix`)."""
         return self.root_path / ".mathix"
@@ -166,6 +184,14 @@ class Folder:
             created_at=self.created_at,
             updated_at=datetime.now(),
         )
+
+    def with_name(self, name: str) -> Folder:
+        """Return a new folder with updated name."""
+        return replace(self, name=name, updated_at=datetime.now())
+
+    def with_parent(self, parent_id: Optional[uuid.UUID]) -> Folder:
+        """Return a new folder with updated parent."""
+        return replace(self, parent_id=parent_id, updated_at=datetime.now())
 
     def effective_color(self) -> TagColor:
         """Compute the folder's effective color from its tags.
