@@ -27,18 +27,13 @@ from mathix.core.repositories import (
 
 class TestJsonLibraryRepository(unittest.TestCase):
     def setUp(self):
+        # Create a unique temporary directory for each test method
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="mathix_librepo_test_"))
-        # Redirect config_dir to temp
-        import mathix.platform.paths as paths_module
-        self._orig_config_dir = paths_module.config_dir
-        paths_module.config_dir = lambda: self.tmp_dir
-        self.repo = JsonLibraryRepository()
+        self.registry = self.tmp_dir / "libraries.json"
+        self.repo = JsonLibraryRepository(registry_path=self.registry)
 
     def tearDown(self):
         import shutil
-
-        import mathix.platform.paths as paths_module
-        paths_module.config_dir = self._orig_config_dir
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_add_and_get_library(self):
@@ -204,11 +199,17 @@ class TestJsonFolderRepository(unittest.TestCase):
         self.repo.add(parent)
         self.repo.add(child1)
         self.repo.add(child2)
+        
+        # Test folder ordering
         self.repo.set_ordering(parent.id, OrderingMode.MANUAL, [child1.id, child2.id])
-        # Verify by retrieving parent
         retrieved = self.repo.get(parent.id)
         self.assertEqual(retrieved.ordering_mode, OrderingMode.MANUAL)
         self.assertEqual(retrieved.manual_order, (child1.id, child2.id))
+        
+        # Test root ordering
+        root_order_file = self.lib_root / ".mathix" / "root_ordering.json"
+        self.repo.set_ordering(None, OrderingMode.MANUAL, [child1.id, child2.id])
+        self.assertTrue(root_order_file.exists())
 
 
 class TestJsonNoteRepository(unittest.TestCase):

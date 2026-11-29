@@ -86,19 +86,11 @@ def _str_to_orderingmode(s: str) -> OrderingMode:
 class JsonLibraryRepository(LibraryRepository):
     """Library registry stored in the global config directory."""
 
-    def __init__(self) -> None:
-        # Don't capture config_dir() here; compute it dynamically in _registry_path
-        pass
-
-    @property
-    def _registry_path(self) -> Path:
-        return config_dir() / "libraries.json"
-
-    def _load_registry(self) -> dict:
-        # Ensure config directory exists
-        from mathix.platform.filesystem import ensure_dir
+    def __init__(self, registry_path: Path | None = None) -> None:
+        self._registry_path = registry_path or (config_dir() / "libraries.json")
         ensure_dir(config_dir())
 
+    def _load_registry(self) -> dict:
         if not self._registry_path.exists():
             return {"libraries": [], "active_library_id": None}
         try:
@@ -108,8 +100,7 @@ class JsonLibraryRepository(LibraryRepository):
             return {"libraries": [], "active_library_id": None}
 
     def _save_registry(self, data: dict) -> None:
-        from mathix.platform.filesystem import ensure_dir
-        ensure_dir(config_dir())
+        ensure_dir(self._registry_path.parent)
         content = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
         atomic_write_text(self._registry_path, content)
 
@@ -306,40 +297,30 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
         manual_order: Sequence[UUID] = (),
     ) -> None:
         # Ordering is stored on the parent folder itself.
-        # We need to find and update the folder with ID == parent_id.
-        # For root-level ordering (parent_id is None), we use a virtual root entry.
-        data = self._load()
-        target_id_str = str(parent_id) if parent_id else "__root__"
+        # If parent_id is None, the root ordering is stored in a special file
+        # or as an attribute of the library metadata. For now, we store it
+        # in a separate 'root_ordering.json' if parent_id is None.
+        if parent_id is None:
+            path = library_metadata_dir(self._get_lib_root()) / "root_ordering.json"
+            data = {"ordering_mode": _orderingmode_to_str(mode), "manual_order": [_uuid_to_str(u) for u in manual_order]}
+            atomic_write_text(path, json.dumps(data))
+            return
 
+        data = self._load()
         # Look for existing parent folder entry
         for d in data:
-            if d["id"] == target_id_str:
+            if d["id"] == str(parent_id):
                 d["ordering_mode"] = _orderingmode_to_str(mode)
                 d["manual_order"] = [_uuid_to_str(u) for u in manual_order]
                 from datetime import datetime
                 d["updated_at"] = _datetime_to_iso(datetime.now())
                 self._save(data)
                 return
+        raise RepositoryError(f"Parent folder {parent_id} not found")
 
-        # If parent_id is not None, the parent folder should exist in data
-        if parent_id is not None:
-            raise RepositoryError(f"Parent folder {parent_id} not found")
-        else:
-            # For root ordering, create a virtual root entry
-            from datetime import datetime
-            root_entry = {
-                "id": "__root__",
-                "library_id": "",
-                "name": "",
-                "parent_id": None,
-                "tag_ids": [],
-                "ordering_mode": _orderingmode_to_str(mode),
-                "manual_order": [_uuid_to_str(u) for u in manual_order],
-                "created_at": _datetime_to_iso(datetime.now()),
-                "updated_at": _datetime_to_iso(datetime.now()),
-            }
-            data.append(root_entry)
-            self._save(data)
+    def _get_lib_root(self) -> Path:
+        # Helper to recover library root from file path
+        return self._file_path.parent.parent
 
 
 class JsonNoteRepository(_JsonFileRepository, NoteRepository):

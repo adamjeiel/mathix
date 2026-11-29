@@ -32,17 +32,11 @@ from mathix.core.services import (
 class TestLibraryService(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="mathix_libsvc_test_"))
-        import mathix.platform.paths as paths_module
-        self._orig_config_dir = paths_module.config_dir
-        paths_module.config_dir = lambda: self.tmp_dir
-        self.repo = JsonLibraryRepository()
+        self.repo = JsonLibraryRepository(registry_path=self.tmp_dir / "libraries.json")
         self.service = LibraryService(self.repo)
 
     def tearDown(self):
         import shutil
-
-        import mathix.platform.paths as paths_module
-        paths_module.config_dir = self._orig_config_dir
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_library(self):
