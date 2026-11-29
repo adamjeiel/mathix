@@ -1,5 +1,8 @@
-"""Application windows for Mathix.
+# SPDX-License-Identifier: GPL-3.0-only
+"""Application windows for Mathix."""
 
-Top-level windows are composed here from panels and widgets. Windows coordinate
-layout and lifecycle only; they do not implement business rules.
-"""
+from mathix.ui.windows.main_window import MainWindow
+
+__all__ = [
+    "MainWindow",
+]
