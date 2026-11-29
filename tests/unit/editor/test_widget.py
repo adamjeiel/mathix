@@ -26,10 +26,9 @@ class TestMarkdownEditorWidget(unittest.TestCase):
         self.editor.deleteLater()
 
     def test_editor_initialization(self) -> None:
-        """Editor must initialize with empty text and valid default font."""
+        """Editor must initialize with empty text and Helvetica font."""
         self.assertEqual(self.editor.toPlainText(), "")
-        # Correct way to check for monospace style hint in QFont
-        self.assertEqual(self.editor.font().styleHint(), QFont.StyleHint.Monospace)
+        self.assertEqual(self.editor.font().family(), "Helvetica")
 
     def test_text_insertion_emits_content_changed(self) -> None:
         """Editing text must trigger the content_changed signal."""

@@ -179,9 +179,11 @@ class MarkdownEditor(QPlainTextEdit):
         super().__init__(parent)
 
         # Font setup
-        font = QFont("Monospace", 11)
-        font.setStyleHint(QFont.StyleHint.Monospace)
+        font = QFont("Helvetica", 11)
         self.setFont(font)
+
+        # Grid background state (Math notebook style)
+        self._grid_enabled = True
 
         # Line number area
         self._line_number_area = LineNumberArea(self)
@@ -292,7 +294,51 @@ class MarkdownEditor(QPlainTextEdit):
     # Key handling
     # -----------------------------------------------------------------------
 
-    def keyPressEvent(self, event):
+    def is_grid_enabled(self) -> bool:
+        """Return True if math notebook grid background is active."""
+        return self._grid_enabled
+
+    def set_grid_enabled(self, enabled: bool) -> None:
+        """Enable or disable math notebook grid background."""
+        self._grid_enabled = enabled
+        self.viewport().update()
+
+    def paintEvent(self, event):
+        """Custom paint event to draw math notebook grid lines on the viewport."""
+        if self._grid_enabled:
+            painter = QPainter(self.viewport())
+            painter.save()
+
+            # Gruvbox low-contrast grid line color (subtle on dark background)
+            grid_color = QColor("#32302f")  # subtle dark grey/brown
+            painter.setPen(grid_color)
+
+            grid_size = 20  # 20px grid spacing
+
+            # Get visible area offset
+            offset = self.contentOffset()
+            left = event.rect().left()
+            right = event.rect().right()
+            top = event.rect().top()
+            bottom = event.rect().bottom()
+
+            # Draw vertical lines
+            start_x = left - (left % grid_size) + (offset.x() % grid_size)
+            x = start_x
+            while x < right:
+                painter.drawLine(x, top, x, bottom)
+                x += grid_size
+
+            # Draw horizontal lines
+            start_y = top - (top % grid_size) + (offset.y() % grid_size)
+            y = start_y
+            while y < bottom:
+                painter.drawLine(left, y, right, y)
+                y += grid_size
+
+            painter.restore()
+
+        super().paintEvent(event)
         # Handle Tab key for indentation
         if event.key() == Qt.Key.Key_Tab and not event.modifiers():
             cursor = self.textCursor()
