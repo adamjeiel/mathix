@@ -2,7 +2,9 @@
 """Panels for the Mathix interface."""
 
 from mathix.ui.panels.topbar import TopBarPanel
+from mathix.ui.panels.sidebar import SidebarPanel
 
 __all__ = [
     "TopBarPanel",
+    "SidebarPanel",
 ]
