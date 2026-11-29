@@ -3,13 +3,11 @@
 
 from __future__ import annotations
 
-import json
 import tempfile
-from pathlib import Path
 import unittest
+from pathlib import Path
 
-from mathix.platform.config import load_config, save_config, get_config_value, set_config_value
-from mathix.platform.paths import config_dir
+from mathix.platform.config import get_config_value, load_config, save_config, set_config_value
 
 
 class TestConfig(unittest.TestCase):
@@ -25,6 +23,7 @@ class TestConfig(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         import mathix.platform.config as config_module
         import mathix.platform.paths as paths_module
         paths_module.config_dir = self._orig_config_dir

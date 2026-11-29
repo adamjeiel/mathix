@@ -4,17 +4,17 @@
 from __future__ import annotations
 
 import tempfile
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from mathix.platform.filesystem import (
     FilesystemError,
     ensure_dir,
+    is_within,
+    list_files,
+    remove_file,
     safe_copy_file,
     safe_copy_tree,
-    list_files,
-    is_within,
-    remove_file,
 )
 
 

@@ -17,9 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from mathix.platform.paths import config_dir
 from mathix.platform.atomic_write import atomic_write_text
-
+from mathix.platform.paths import config_dir
 
 # Default configuration values. These are used when the config file does not
 # exist yet or when a specific key is missing.

@@ -9,8 +9,9 @@ import unittest
 from pathlib import Path
 
 try:
-    from PySide6.QtCore import QEventLoop, QTimer, QObject
+    from PySide6.QtCore import QEventLoop, QObject, QTimer
     from PySide6.QtWidgets import QApplication
+
     from mathix.editor.autosave import AutosaveService
     PYSIDE_AVAILABLE = True
 except ImportError:

@@ -56,11 +56,11 @@ class NativeQtRenderer(ContentRenderer):
     def render_markdown(self, markdown_text: str) -> QTextDocument:
         """Convert simple Markdown text to HTML-supported QTextDocument."""
         doc = QTextDocument()
-        
+
         # Lightweight Markdown-to-HTML conversion supported natively by QTextDocument
         # Qt's QTextDocument natively understands a clean subset of HTML / Markdown
         doc.setMarkdown(markdown_text)
-        
+
         default_font = QFont(self._font_family, self._base_font_size)
         doc.setDefaultFont(default_font)
         return doc

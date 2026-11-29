@@ -7,17 +7,14 @@ import unittest
 
 from mathix.editor.markdown import (
     HeadingLevel,
+    extract_bold_text,
+    extract_external_links,
     extract_headings,
     extract_internal_links,
-    extract_math_expressions,
-    extract_bold_text,
     extract_list_items,
-    extract_external_links,
+    extract_math_expressions,
     resolve_internal_link_target,
     strip_markdown_formatting,
-    ParsedHeading,
-    InternalLink,
-    MathExpression,
 )
 
 

@@ -18,7 +18,6 @@ from pathlib import Path
 
 from mathix.platform.paths import logs_dir
 
-
 # Default log format: timestamp, level, logger name, message.
 _DEFAULT_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 _DATE_FORMAT = "%Y-%m-%d %H:%M:%S"

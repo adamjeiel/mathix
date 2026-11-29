@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import logging
 import tempfile
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from mathix.platform.logging import configure_logging, get_logger, reset_logging_for_testing
+
 
 class TestLogging(unittest.TestCase):
     def setUp(self):

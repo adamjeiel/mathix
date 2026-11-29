@@ -9,6 +9,7 @@ import unittest
 try:
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
+
     from mathix.editor.widgets import EditorState, MarkdownEditor
     PYSIDE_AVAILABLE = True
 except ImportError:

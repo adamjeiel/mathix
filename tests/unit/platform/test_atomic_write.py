@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import os
 import stat
-from pathlib import Path
-
 import unittest
 from pathlib import Path
 
@@ -20,6 +18,7 @@ from mathix.platform.atomic_write import (
     atomic_write_bytes,
     atomic_write_text,
 )
+
 
 class TestAtomicWrite(unittest.TestCase):
     def setUp(self):

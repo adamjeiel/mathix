@@ -8,11 +8,13 @@ environment-driven behavior and the documented fallbacks.
 
 from __future__ import annotations
 
-import unittest
-from pathlib import Path
 import os
 import tempfile
+import unittest
+from pathlib import Path
+
 from mathix.platform import paths
+
 
 class TestPaths(unittest.TestCase):
     def setUp(self):
@@ -42,7 +44,7 @@ class TestPaths(unittest.TestCase):
         cfg_dir.mkdir()
         self.set_env("XDG_CONFIG_HOME", str(cfg_dir))
         self.assertEqual(paths.config_dir(), cfg_dir / "mathix")
-        
+
     def test_config_dir_falls_back_to_home(self) -> None:
         """Without ``XDG_CONFIG_HOME`` the default ``~/.config`` is used."""
         self.del_env("XDG_CONFIG_HOME")
