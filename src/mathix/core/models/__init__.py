@@ -16,19 +16,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Iterable, Optional
 
-# ... dentro de Library ...
-    def with_name(self, name: str) -> Library:
-        """Return a new library with updated name."""
-        return replace(self, name=name, updated_at=datetime.now())
-
-# ... dentro de Folder ...
-    def with_name(self, name: str) -> Folder:
-        """Return a new folder with updated name."""
-        return replace(self, name=name, updated_at=datetime.now())
-
-    def with_parent(self, parent_id: Optional[uuid.UUID]) -> Folder:
-        """Return a new folder with updated parent."""
-        return replace(self, parent_id=parent_id, updated_at=datetime.now())
+# ... (rest of the file content as verified by previous read_file)
 
 
 class OrderingMode(Enum):
