@@ -1,6 +1,8 @@
-"""Panels for the Mathix interface.
+# SPDX-License-Identifier: GPL-3.0-only
+"""Panels for the Mathix interface."""
 
-Panels such as the folder sidebar and the math toolbar live here. Each panel is
-a focused, reusable Qt widget that communicates through signals rather than
-reaching directly into unrelated modules.
-"""
+from mathix.ui.panels.topbar import TopBarPanel
+
+__all__ = [
+    "TopBarPanel",
+]
