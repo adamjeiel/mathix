@@ -88,9 +88,9 @@ class JsonLibraryRepository(LibraryRepository):
 
     def __init__(self, registry_path: Path | None = None) -> None:
         self._registry_path = registry_path or (config_dir() / "libraries.json")
-        ensure_dir(config_dir())
 
     def _load_registry(self) -> dict:
+        # Repository does not create directories until a write operation occurs
         if not self._registry_path.exists():
             return {"libraries": [], "active_library_id": None}
         try:
@@ -263,11 +263,13 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
         return None
 
     def get_children(self, parent_id: Optional[UUID]) -> Sequence[Folder]:
+        # Handle root-level ordering if parent_id is None
         data = self._load()
+        # Find children
         result = []
+        pid_str = str(parent_id) if parent_id else None
         for d in data:
-            pid = _str_to_uuid(d["parent_id"]) if d.get("parent_id") else None
-            if pid == parent_id:
+            if d.get("parent_id") == pid_str:
                 result.append(self._dict_to_folder(d))
         return result
 

@@ -9,7 +9,7 @@ import unittest
 try:
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
-
+    from PySide6.QtGui import QFont
     from mathix.editor.widgets import EditorState, MarkdownEditor
     PYSIDE_AVAILABLE = True
 except ImportError:
@@ -28,7 +28,8 @@ class TestMarkdownEditorWidget(unittest.TestCase):
     def test_editor_initialization(self) -> None:
         """Editor must initialize with empty text and valid default font."""
         self.assertEqual(self.editor.toPlainText(), "")
-        self.assertTrue(self.editor.font().monospace())
+        # Correct way to check for monospace style hint in QFont
+        self.assertEqual(self.editor.font().styleHint(), QFont.StyleHint.Monospace)
 
     def test_text_insertion_emits_content_changed(self) -> None:
         """Editing text must trigger the content_changed signal."""

@@ -38,39 +38,34 @@ class TestJsonLibraryRepository(unittest.TestCase):
 
     def test_add_and_get_library(self):
         """Add and retrieve a library by ID."""
-        repo = JsonLibraryRepository()
         lib = Library.create("Test Lib", self.tmp_dir / "lib1")
-        repo.add(lib)
-        retrieved = repo.get(lib.id)
+        self.repo.add(lib)
+        retrieved = self.repo.get(lib.id)
         self.assertIsNotNone(retrieved)
         self.assertEqual(retrieved.name, "Test Lib")
         self.assertEqual(retrieved.root_path, lib.root_path)
 
     def test_get_by_path(self):
         """Retrieve library by root path."""
-        repo = JsonLibraryRepository()
         lib = Library.create("Test", self.tmp_dir / "lib1")
-        repo.add(lib)
-        retrieved = repo.get_by_path(self.tmp_dir / "lib1")
+        self.repo.add(lib)
+        retrieved = self.repo.get_by_path(self.tmp_dir / "lib1")
         self.assertIsNotNone(retrieved)
         self.assertEqual(retrieved.id, lib.id)
 
     def test_list_all(self):
         """List all registered libraries."""
-        repo = JsonLibraryRepository()
         lib1 = Library.create("Lib 1", self.tmp_dir / "lib1")
         lib2 = Library.create("Lib 2", self.tmp_dir / "lib2")
-        repo.add(lib1)
-        repo.add(lib2)
-        all_libs = repo.list_all()
+        self.repo.add(lib1)
+        self.repo.add(lib2)
+        all_libs = self.repo.list_all()
         self.assertEqual(len(all_libs), 2)
 
     def test_update_library(self):
         """Update library metadata."""
-        repo = JsonLibraryRepository()
         lib = Library.create("Old Name", self.tmp_dir / "lib1")
-        repo.add(lib)
-        # Library is frozen, so we create a new instance with updated name
+        self.repo.add(lib)
         updated = Library(
             id=lib.id,
             name="New Name",
@@ -78,42 +73,39 @@ class TestJsonLibraryRepository(unittest.TestCase):
             created_at=lib.created_at,
             updated_at=lib.updated_at,
         )
-        repo.update(updated)
-        retrieved = repo.get(lib.id)
+        self.repo.update(updated)
+        retrieved = self.repo.get(lib.id)
         self.assertEqual(retrieved.name, "New Name")
 
     def test_remove_library(self):
         """Remove a library from registry."""
-        repo = JsonLibraryRepository()
         lib = Library.create("Test", self.tmp_dir / "lib1")
-        repo.add(lib)
-        repo.remove(lib.id)
-        self.assertIsNone(repo.get(lib.id))
+        self.repo.add(lib)
+        self.repo.remove(lib.id)
+        self.assertIsNone(self.repo.get(lib.id))
 
     def test_active_library(self):
         """Set and get active library."""
-        repo = JsonLibraryRepository()
         lib1 = Library.create("Lib 1", self.tmp_dir / "lib1")
         lib2 = Library.create("Lib 2", self.tmp_dir / "lib2")
-        repo.add(lib1)
-        repo.add(lib2)
-        repo.set_active(lib1.id)
-        active = repo.get_active()
+        self.repo.add(lib1)
+        self.repo.add(lib2)
+        self.repo.set_active(lib1.id)
+        active = self.repo.get_active()
         self.assertEqual(active.id, lib1.id)
-        repo.set_active(lib2.id)
-        active = repo.get_active()
+        self.repo.set_active(lib2.id)
+        active = self.repo.get_active()
         self.assertEqual(active.id, lib2.id)
-        repo.set_active(None)
-        self.assertIsNone(repo.get_active())
+        self.repo.set_active(None)
+        self.assertIsNone(self.repo.get_active())
 
     def test_duplicate_path_raises(self):
         """Adding library with same path must raise."""
-        repo = JsonLibraryRepository()
         lib1 = Library.create("Lib 1", self.tmp_dir / "lib1")
-        repo.add(lib1)
+        self.repo.add(lib1)
         lib2 = Library.create("Lib 2", self.tmp_dir / "lib1")  # same path
         with self.assertRaises(RepositoryError):
-            repo.add(lib2)
+            self.repo.add(lib2)
 
 
 class TestJsonFolderRepository(unittest.TestCase):
