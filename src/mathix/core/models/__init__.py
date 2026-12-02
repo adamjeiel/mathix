@@ -281,4 +281,3 @@ class Note:
 
 
 # Type alias for collections of tags used in color resolution.
-from typing import Iterable

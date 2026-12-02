@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,7 @@ class TestJsonLibraryRepository(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_add_and_get_library(self):
@@ -116,7 +118,6 @@ class TestJsonFolderRepository(unittest.TestCase):
         self.repo = JsonFolderRepository(self.lib_root)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_add_and_get_folder(self):
@@ -191,13 +192,13 @@ class TestJsonFolderRepository(unittest.TestCase):
         self.repo.add(parent)
         self.repo.add(child1)
         self.repo.add(child2)
-        
+
         # Test folder ordering
         self.repo.set_ordering(parent.id, OrderingMode.MANUAL, [child1.id, child2.id])
         retrieved = self.repo.get(parent.id)
         self.assertEqual(retrieved.ordering_mode, OrderingMode.MANUAL)
         self.assertEqual(retrieved.manual_order, (child1.id, child2.id))
-        
+
         # Test root ordering
         root_order_file = self.lib_root / ".mathix" / "root_ordering.json"
         self.repo.set_ordering(None, OrderingMode.MANUAL, [child1.id, child2.id])
@@ -212,7 +213,6 @@ class TestJsonNoteRepository(unittest.TestCase):
         self.repo = JsonNoteRepository(self.lib_root)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_add_and_get_note(self):
@@ -269,7 +269,6 @@ class TestJsonTagRepository(unittest.TestCase):
         self.repo = JsonTagRepository(self.lib_root)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_add_and_get_tag(self):

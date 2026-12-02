@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,7 +43,6 @@ class TestLibrary(unittest.TestCase):
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="mathix_lib_test_"))
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_library(self):

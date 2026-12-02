@@ -27,6 +27,7 @@ class TestAtomicWrite(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.tmp_path)
 
     def test_writes_new_text_file(self) -> None:

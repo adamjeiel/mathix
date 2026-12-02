@@ -23,8 +23,8 @@ from mathix.platform.paths import config_dir
 # Default configuration values. These are used when the config file does not
 # exist yet or when a specific key is missing.
 _DEFAULTS: dict[str, Any] = {
-    "theme": "system",          # "light", "dark", or "system"
-    "backup_directory": "",     # empty = use default_backup_dir()
+    "theme": "system",  # "light", "dark", or "system"
+    "backup_directory": "",  # empty = use default_backup_dir()
     "autosave_interval_ms": 1000,
     "language": "pt_BR",
     "math_toolbar_hide_delay_ms": 2000,

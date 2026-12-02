@@ -31,7 +31,17 @@ Mathix is a native Linux desktop note-taking and knowledge organization applicat
 
 ## Current Development Status
 
-Mathix is currently in its **foundation and setup stage**. The initial project structure, documentation, configuration files, and Python package bootstrap have been established. Actual application features (such as the main window, markdown editor, and LaTeX rendering engine) are planned for subsequent development phases.
+Mathix is in **Phase 5 (UI & Integration)**. The project foundation (Phase 1), core domain (Phase 2), editor & markdown (Phase 3), and math subsystem (Phase 4) are complete. The native Qt desktop interface (Phase 5) has been implemented with:
+
+- Native Qt Widgets Markdown editor with math notebook grid background
+- Left sidebar folder tree with auto-hide on typing
+- Compact right-side math symbol toolbar (docked)
+- Topbar with Open Library, Open Note, and Settings
+- Gruvbox theme with Helvetica font
+- Automatic periodic backups via atomic writes
+- Light and dark themes (Gruvbox palette)
+
+Actual application features are implemented and tested. The application can be launched with `python3 -m mathix` or `mathix` after installation.
 
 ## Requirements
 

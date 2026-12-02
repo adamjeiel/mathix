@@ -134,17 +134,7 @@ class FolderService:
         folder = self._folder_repo.get(folder_id)
         if folder is None:
             raise ServiceError(f"Folder {folder_id} not found")
-        updated = Folder(
-            id=folder.id,
-            library_id=folder.library_id,
-            name=new_name,
-            parent_id=folder.parent_id,
-            tag_ids=folder.tag_ids,
-            ordering_mode=folder.ordering_mode,
-            manual_order=folder.manual_order,
-            created_at=folder.created_at,
-            updated_at=folder.updated_at,
-        )
+        updated = folder.with_name(new_name)
         self._folder_repo.update(updated)
         return updated
 
@@ -156,17 +146,7 @@ class FolderService:
         # Prevent moving a folder into its own descendant
         if self._would_create_cycle(folder_id, new_parent_id):
             raise ServiceError("Cannot move folder into its own descendant")
-        updated = Folder(
-            id=folder.id,
-            library_id=folder.library_id,
-            name=folder.name,
-            parent_id=new_parent_id,
-            tag_ids=folder.tag_ids,
-            ordering_mode=folder.ordering_mode,
-            manual_order=folder.manual_order,
-            created_at=folder.created_at,
-            updated_at=folder.updated_at,
-        )
+        updated = folder.with_parent(new_parent_id)
         self._folder_repo.update(updated)
         return updated
 
@@ -333,6 +313,38 @@ class NoteService:
         if not query.strip():
             return []
         return self._note_repo.search_by_title(library_id, query.strip())
+
+    def read_note_content(self, note: Note) -> str:
+        """Read the raw Markdown content of a note.
+
+        Args:
+            note: The note whose content should be read.
+
+        Returns:
+            The raw text content of the note.
+
+        Raises:
+            ServiceError: If the note cannot be read.
+        """
+        try:
+            return self._note_repo.read_content(note)
+        except RepositoryError as exc:
+            raise ServiceError(str(exc)) from exc
+
+    def write_note_content(self, note: Note, content: str) -> None:
+        """Write raw Markdown content to a note.
+
+        Args:
+            note: The note whose content should be written.
+            content: The raw Markdown text to write.
+
+        Raises:
+            ServiceError: If the note cannot be written.
+        """
+        try:
+            self._note_repo.write_content(note, content)
+        except RepositoryError as exc:
+            raise ServiceError(str(exc)) from exc
 
 
 class TagService:

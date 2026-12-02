@@ -20,6 +20,7 @@ class TestLogging(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         reset_logging_for_testing()
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 

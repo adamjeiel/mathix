@@ -24,6 +24,7 @@ class TestFilesystem(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_ensure_dir_creates_nested(self):

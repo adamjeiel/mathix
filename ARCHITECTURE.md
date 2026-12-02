@@ -138,13 +138,15 @@ Using standard Qt Widgets (`QPlainTextEdit` or customized text widgets) with syn
 
 LaTeX expressions are rendered entirely offline using local rendering engines or Qt-based drawing primitives, ensuring zero internet dependency.
 
+**Note:** Direct LaTeX rendering (visual formulas) is **not implemented** in the current phase. LaTeX expressions are stored as plain text in Markdown files and can be inserted via the math toolbar. Visual rendering is postponed to a future phase.
+
 ## UI Composition & Theme Architecture
 
-- **Left Sidebar:** Folder tree navigation.
-- **Central Area:** Writing area.
-- **Topbar:** General options and note favorites.
-- **Right Toolbar:** Compact math symbol insertion toolbar with proximity auto-hide (2-second delay).
-- **Themes:** Light and dark palettes managed centrally via `ui/themes/`.
+- **Left Sidebar:** Folder tree navigation (implemented).
+- **Central Area:** Writing area (implemented).
+- **Topbar:** General options and note favorites (implemented).
+- **Right Toolbar:** Compact math symbol insertion toolbar with proximity auto-hide (implemented).
+- **Themes:** Light and dark palettes managed centrally via `ui/themes/` (implemented - Gruvbox).
 
 ## Testing Strategy
 
@@ -164,8 +166,22 @@ Packaged as a Flatpak application to ensure dependency isolation and easy instal
 
 ## Recommended Implementation Roadmap
 
-1. **Phase 1 (Foundation & Platform):** Filesystem, atomic writes, paths, logging, and configuration.
-2. **Phase 2 (Core Domain):** Libraries, folders, and note repository management.
-3. **Phase 3 (Editor & Markdown):** Native Qt text editor, autosave, and Markdown persistence.
-4. **Phase 4 (Math Subsystem):** LaTeX handling, symbol toolbar, and insertion logic.
-5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests.
+1. **Phase 1 (Foundation & Platform):** Filesystem, atomic writes, paths, logging, and configuration. (COMPLETE)
+2. **Phase 2 (Core Domain):** Libraries, folders, and note repository management. (COMPLETE)
+3. **Phase 3 (Editor & Markdown):** Native Qt text editor, autosave, and Markdown persistence. (COMPLETE)
+4. **Phase 4 (Math Subsystem):** LaTeX handling, symbol toolbar, and insertion logic. (COMPLETE)
+5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (COMPLETE)
+
+## Features Not Yet Implemented
+
+- Visual formula editor (postponed)
+- Interactive graphs and calculations (postponed)
+- Plugin system (postponed)
+- AI features (postponed)
+- Graph view (postponed)
+- Calendar and daily notes (postponed)
+- Task aggregation (postponed)
+- Advanced global search (postponed)
+- Direct Google Drive API integration (postponed)
+- Tabs and command palette (`Ctrl+P`) (postponed)
+- Backup engine (postponed - atomic writes implemented but scheduled backup not yet built)

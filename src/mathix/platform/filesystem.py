@@ -73,6 +73,7 @@ def safe_copy_file(src: Path, dst: Path, *, follow_symlinks: bool = False) -> No
 
     # Write atomically using the same logic as atomic_write.
     from mathix.platform.atomic_write import atomic_write_bytes
+
     try:
         atomic_write_bytes(dst, data)
     except Exception as exc:

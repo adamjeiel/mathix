@@ -17,6 +17,7 @@ class TestConfig(unittest.TestCase):
         # Monkey-patch config_dir to return our temp dir
         import mathix.platform.config as config_module
         import mathix.platform.paths as paths_module
+
         self._orig_config_dir = paths_module.config_dir
         paths_module.config_dir = lambda: self.tmp_dir
         config_module.config_dir = lambda: self.tmp_dir
@@ -26,6 +27,7 @@ class TestConfig(unittest.TestCase):
 
         import mathix.platform.config as config_module
         import mathix.platform.paths as paths_module
+
         paths_module.config_dir = self._orig_config_dir
         config_module.config_dir = self._orig_config_dir
         shutil.rmtree(self.tmp_dir, ignore_errors=True)

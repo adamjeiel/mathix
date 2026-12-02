@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,7 +37,6 @@ class TestLibraryService(unittest.TestCase):
         self.service = LibraryService(self.repo)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_library(self):
@@ -94,7 +94,6 @@ class TestFolderService(unittest.TestCase):
         self.service = FolderService(self.folder_repo, self.tag_repo)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_folder(self):
@@ -207,7 +206,6 @@ class TestNoteService(unittest.TestCase):
         self.service = NoteService(self.note_repo, self.folder_repo)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_note(self):
@@ -276,7 +274,6 @@ class TestTagService(unittest.TestCase):
         self.service = TagService(self.tag_repo)
 
     def tearDown(self):
-        import shutil
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_create_tag(self):

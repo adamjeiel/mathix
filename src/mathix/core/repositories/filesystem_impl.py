@@ -9,6 +9,7 @@ in the library's hidden `.mathix` directory as JSON files.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Optional, Sequence
 from uuid import UUID
@@ -58,7 +59,6 @@ def _datetime_to_iso(dt) -> str:
 
 
 def _iso_to_datetime(s: str):
-    from datetime import datetime
     return datetime.fromisoformat(s)
 
 
@@ -124,11 +124,11 @@ class JsonLibraryRepository(LibraryRepository):
 
     def add(self, library: Library) -> None:
         data = self._load_registry()
-        if any(_str_to_uuid(l["id"]) == library.id for l in data["libraries"]):
+        if any(_str_to_uuid(lib_dict["id"]) == library.id for lib_dict in data["libraries"]):
             raise RepositoryError(f"Library {library.id} already exists")
         # Check for duplicate path
         resolved = library.root_path.resolve()
-        if any(Path(l["root_path"]).resolve() == resolved for l in data["libraries"]):
+        if any(Path(lib_dict["root_path"]).resolve() == resolved for lib_dict in data["libraries"]):
             raise RepositoryError(f"Library already registered at {library.root_path}")
         data["libraries"].append(self._library_to_dict(library))
         self._save_registry(data)
@@ -163,9 +163,7 @@ class JsonLibraryRepository(LibraryRepository):
 
     def remove(self, library_id: UUID) -> None:
         data = self._load_registry()
-        data["libraries"] = [
-            d for d in data["libraries"] if _str_to_uuid(d["id"]) != library_id
-        ]
+        data["libraries"] = [d for d in data["libraries"] if _str_to_uuid(d["id"]) != library_id]
         if data["active_library_id"] == str(library_id):
             data["active_library_id"] = None
         self._save_registry(data)
@@ -305,7 +303,10 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
         # in a separate 'root_ordering.json' if parent_id is None.
         if parent_id is None:
             path = library_metadata_dir(self._get_lib_root()) / "root_ordering.json"
-            data = {"ordering_mode": _orderingmode_to_str(mode), "manual_order": [_uuid_to_str(u) for u in manual_order]}
+            data = {
+                "ordering_mode": _orderingmode_to_str(mode),
+                "manual_order": [_uuid_to_str(u) for u in manual_order],
+            }
             atomic_write_text(path, json.dumps(data))
             return
 
@@ -315,7 +316,6 @@ class JsonFolderRepository(_JsonFileRepository, FolderRepository):
             if d["id"] == str(parent_id):
                 d["ordering_mode"] = _orderingmode_to_str(mode)
                 d["manual_order"] = [_uuid_to_str(u) for u in manual_order]
-                from datetime import datetime
                 d["updated_at"] = _datetime_to_iso(datetime.now())
                 self._save(data)
                 return
@@ -386,11 +386,7 @@ class JsonNoteRepository(_JsonFileRepository, NoteRepository):
     def get_in_folder(self, folder_id: Optional[UUID]) -> Sequence[Note]:
         data = self._load()
         fid_str = str(folder_id) if folder_id else None
-        return [
-            self._dict_to_note(d)
-            for d in data
-            if (d.get("folder_id") == fid_str)
-        ]
+        return [self._dict_to_note(d) for d in data if (d.get("folder_id") == fid_str)]
 
     def update(self, note: Note) -> None:
         data = self._load()
@@ -415,6 +411,41 @@ class JsonNoteRepository(_JsonFileRepository, NoteRepository):
             for d in data
             if d["library_id"] == lib_id_str and query_lower in d["title"].lower()
         ]
+
+    def read_content(self, note: Note) -> str:
+        """Read the raw Markdown content of a note from its .md file.
+
+        Args:
+            note: The note whose content should be read.
+
+        Returns:
+            The raw text content of the note file.
+
+        Raises:
+            RepositoryError: If the file cannot be read.
+        """
+        file_path = self._file_path.parent / note.path
+        try:
+            return file_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise RepositoryError(f"Failed to read note {note.id}: {exc}") from exc
+
+    def write_content(self, note: Note, content: str) -> None:
+        """Write raw Markdown content to a note's .md file atomically.
+
+        Args:
+            note: The note whose content should be written.
+            content: The raw Markdown text to write.
+
+        Raises:
+            RepositoryError: If the file cannot be written.
+        """
+        file_path = self._file_path.parent / note.path
+        try:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(file_path, content)
+        except Exception as exc:
+            raise RepositoryError(f"Failed to write note {note.id}: {exc}") from exc
 
 
 class JsonTagRepository(_JsonFileRepository, TagRepository):

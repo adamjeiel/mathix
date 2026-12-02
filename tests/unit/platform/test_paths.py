@@ -28,6 +28,7 @@ class TestPaths(unittest.TestCase):
             else:
                 os.environ[var] = val
         import shutil
+
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def set_env(self, var, val):
