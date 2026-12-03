@@ -113,7 +113,7 @@ Notes are saved directly as `.md` files in the user's library directory. Interna
 
 ## Metadata Persistence Strategy
 
-Folder ordering, custom colors, and favorites are stored in lightweight, versioned local configuration files or directory metadata structures without introducing heavy relational databases (like SQLite) unless explicitly authorized by architecture review.
+The folder/file structure is never stored in metadata: the disk is the source of truth (see `docs/decisions/0001-disk-is-source-of-truth.md`). Only extras that cannot live in a `.md` file (tag colors, favorites, optional custom ordering) go in lightweight, versioned JSON files inside the hidden `.mathix/` directory of each library, with no relational database (like SQLite) unless explicitly authorized by architecture review. If metadata disagrees with the disk, the disk wins and the metadata is repaired.
 
 ## Autosave Architecture
 
@@ -170,7 +170,7 @@ Packaged as a Flatpak application to ensure dependency isolation and easy instal
 2. **Phase 2 (Core Domain):** Libraries, folders, and note repository management. (COMPLETE)
 3. **Phase 3 (Editor & Markdown):** Native Qt text editor, autosave, and Markdown persistence. (COMPLETE)
 4. **Phase 4 (Math Subsystem):** LaTeX handling, symbol toolbar, and insertion logic. (COMPLETE)
-5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (COMPLETE)
+5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (IN PROGRESS)
 
 ## Features Not Yet Implemented
 

@@ -31,17 +31,20 @@ Mathix is a native Linux desktop note-taking and knowledge organization applicat
 
 ## Current Development Status
 
-Mathix is in **Phase 5 (UI & Integration)**. The project foundation (Phase 1), core domain (Phase 2), editor & markdown (Phase 3), and math subsystem (Phase 4) are complete. The native Qt desktop interface (Phase 5) has been implemented with:
+Mathix is in **Phase 5 (UI & Integration)**, still in progress. The foundation, core domain, editor and math subsystem exist; the UI is being finished toward the MVP.
+
+**Working today:**
 
 - Native Qt Widgets Markdown editor with math notebook grid background
 - Left sidebar folder tree with auto-hide on typing
 - Compact right-side math symbol toolbar (docked)
 - Topbar with Open Library, Open Note, and Settings
-- Gruvbox theme with Helvetica font
-- Automatic periodic backups via atomic writes
-- Light and dark themes (Gruvbox palette)
+- Gruvbox (dark) theme with Helvetica font
+- Open a library folder, browse its folders and `.md` notes, edit with autosave (atomic writes)
 
-Actual application features are implemented and tested. The application can be launched with `python3 -m mathix` or `mathix` after installation.
+**Not done yet (planned for the MVP):** rendering of LaTeX in the editor, automatic periodic backups, light/dark theme switch and Settings, reopening the last library, creating/renaming/deleting notes and folders from the app, keyboard shortcuts, colored tags.
+
+The application can be launched with `python3 -m mathix` or `mathix` after installation.
 
 ## Requirements
 
@@ -149,6 +152,7 @@ mathix/
 ## Data Storage Principles
 
 - **Markdown Files:** All notes are plain UTF-8 text files (`.md`).
+- **The disk is the source of truth:** folders and `.md` files on disk *are* the library. The app never requires its own database to read them, and files edited or moved outside Mathix are simply picked up.
 - **Filesystem Hierarchy:** Free folder and subfolder structure mirroring user libraries.
 - **Atomic Writes:** Temporary file replacement strategy ensures notes are never corrupted during sudden power loss or crashes.
 - **Backups:** Configurable automatic periodic backups stored locally, compatible with third-party sync clients (such as Google Drive desktop clients).
@@ -161,8 +165,9 @@ Mathix does not rely on cloud services, remote servers, or online APIs for opera
 
 - Multiple local libraries (one active at a time).
 - Free folder/subfolder hierarchy with multi-tag color support.
-- Native Qt Widgets Markdown editor with autosave.
-- Direct LaTeX input with offline inline and block rendering.
+- Native Qt Widgets Markdown editor with autosave and basic shortcuts (Ctrl+S, Ctrl+B, Ctrl+I).
+- Create, rename and delete notes/folders (delete goes to the system trash).
+- Direct LaTeX input with offline inline and block rendering (matplotlib mathtext; a practical subset of LaTeX, not full LaTeX).
 - Compact right-side math symbol toolbar with auto-hide behavior.
 - Automatic periodic local backups.
 - Light and dark themes.
