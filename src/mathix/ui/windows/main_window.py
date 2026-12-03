@@ -47,8 +47,8 @@ class MainWindow(QMainWindow):
         registry_path = config_dir() / "libraries.json"
         self._library_service = LibraryService(JsonLibraryRepository(registry_path=registry_path))
         self._current_library: Optional[Library] = None
-        self._current_note: Optional[object] = None
         self._current_note_path: Optional[Path] = None
+        self._note_service: Optional[NoteService] = None
 
         # Initialize panels and editor
         self.topbar = TopBarPanel(self)
@@ -56,13 +56,16 @@ class MainWindow(QMainWindow):
         self.editor = MarkdownEditor(self)
         self.math_toolbar = MathToolbarPanel(self)
 
+        # Autosave: created once; every edit in the editor is fed to it.
+        self._autosave = AutosaveService(debounce_ms=1000)
+        self._autosave.save_failed.connect(self._on_save_failed)
+        self.editor.textChanged.connect(self._on_editor_changed)
+
         # Connect math toolbar symbol click to editor insertion
         self.math_toolbar.symbol_clicked.connect(self.editor.insert_math_symbol)
 
-        # Connect editor typing signals to sidebar auto-hide behavior
+        # Sidebar auto-hide: hides on typing, reappears after 1s of inactivity
         self.editor.textChanged.connect(self.sidebar.notify_typing_started)
-
-        # Timer for auto-hide sidebar (reappears after 1s of inactivity)
         self._sidebar_timer = QTimer(self)
         self._sidebar_timer.setSingleShot(True)
         self._sidebar_timer.setInterval(1000)
@@ -74,8 +77,8 @@ class MainWindow(QMainWindow):
         self.topbar.open_note_requested.connect(self._open_note)
         self.topbar.settings_requested.connect(self._open_settings)
 
-        # Connect sidebar note selection to editor
-        self.sidebar.note_selected.connect(self._open_note_by_id)
+        # Clicking a .md file in the sidebar opens it in the editor
+        self.sidebar.file_selected.connect(self._open_file)
 
         # Layout composition: Sidebar (left) + Editor (center)
         central_widget = QWidget(self)
@@ -97,21 +100,6 @@ class MainWindow(QMainWindow):
 
         # Add toggle action for math toolbar to topbar
         self.topbar.add_math_toolbar_action(self._math_dock.toggleViewAction())
-
-        # Connect topbar buttons to actions
-        self.topbar.open_library_requested.connect(self._open_library)
-        self.topbar.open_note_requested.connect(self._open_note)
-        self.topbar.settings_requested.connect(self._open_settings)
-
-        # Connect editor typing signals to sidebar auto-hide behavior
-        self.editor.textChanged.connect(self.sidebar.notify_typing_started)
-
-        # Timer for auto-hide sidebar (reappears after 1s of inactivity)
-        self._sidebar_timer = QTimer(self)
-        self._sidebar_timer.setSingleShot(True)
-        self._sidebar_timer.setInterval(1000)
-        self._sidebar_timer.timeout.connect(self._show_sidebar)
-        self.editor.textChanged.connect(lambda: self._sidebar_timer.start())
 
         # Main window outer layout with topbar at the top
         outer_widget = QWidget(self)
@@ -146,11 +134,9 @@ class MainWindow(QMainWindow):
         folder_repo = JsonFolderRepository(library_root)
         note_repo = JsonNoteRepository(library_root)
         self._note_service = NoteService(note_repo, folder_repo)
-        self._autosave = AutosaveService(debounce_ms=1000)
-        self._autosave.save_failed.connect(self._on_save_failed)
 
     def _open_note(self) -> None:
-        """Open a note file and load its content into the editor."""
+        """Choose a .md file and open it in the editor."""
         if self._current_library is None:
             QMessageBox.information(self, "No Library", "Please open a library first.")
             return
@@ -160,52 +146,28 @@ class MainWindow(QMainWindow):
             str(self._current_library.root_path),
             "Markdown Files (*.md);;All Files (*)",
         )
-        if not file_path:
-            return
+        if file_path:
+            self._open_file(file_path)
+
+    def _open_file(self, file_path: str) -> None:
+        """Load a .md file into the editor and attach autosave to it."""
         path = Path(file_path)
         try:
-            # Find note metadata by path
-            note = self._note_service.get_note_by_path(
-                self._current_library.id, path.relative_to(self._current_library.root_path)
-            )
-            if note is None:
-                # Create a new note metadata entry
-                note = self._note_service.create_note(
-                    self._current_library.id,
-                    path.stem,
-                    path.relative_to(self._current_library.root_path),
-                )
-            # Read content from .md file
-            content = self._note_service.read_note_content(note)
-            self.editor.setPlainText(content)
-            self._current_note = note
-            self._current_note_path = path
-            # Attach autosave to this file
-            self._autosave.set_target(path)
-            self.setWindowTitle(f"Mathix - {path.name}")
-        except Exception as exc:  # noqa: BLE001
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
             QMessageBox.warning(self, "Error", f"Could not open note: {exc}")
-
-    def _open_note_by_id(self, note_id: str) -> None:
-        """Open a note by its ID (called from sidebar selection)."""
-        if self._current_library is None:
-            QMessageBox.information(self, "No Library", "Please open a library first.")
             return
-        try:
-            note = self._note_service.get_note(note_id)
-            if note is None:
-                QMessageBox.warning(self, "Error", f"Note {note_id} not found.")
-                return
-            # Read content from .md file
-            content = self._note_service.read_note_content(note)
-            self.editor.setPlainText(content)
-            self._current_note = note
-            self._current_note_path = self._current_library.root_path / note.path
-            # Attach autosave to this file
-            self._autosave.set_target(self._current_note_path)
-            self.setWindowTitle(f"Mathix - {note.title}")
-        except Exception as exc:  # noqa: BLE001
-            QMessageBox.warning(self, "Error", f"Could not open note: {exc}")
+        # Order matters: flush the previous file, load the text with no target
+        # attached (so it is not written anywhere), then attach the new file.
+        self._autosave.set_target(None)
+        self.editor.setPlainText(content)
+        self._autosave.set_target(path)
+        self._current_note_path = path
+        self.setWindowTitle(f"Mathix - {path.name}")
+
+    def _on_editor_changed(self) -> None:
+        """Feed every edit to the autosave service."""
+        self._autosave.on_content_changed(self.editor.toPlainText())
 
     def _open_settings(self) -> None:
         """Open settings dialog (minimal placeholder)."""
