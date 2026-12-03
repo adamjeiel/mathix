@@ -67,7 +67,8 @@ This rule does not change the language of code: all code comments and docstrings
 - Do not introduce new dependencies (especially heavy ones or web frameworks) without explicit user approval.
 - Do not introduce SQLite or other databases unless authorized by architecture.
 - Do not use Qt WebEngine or web-based editors.
-- Do not implement features outside the MVP scope (plugins, AI, graph view, calendar, daily notes, task aggregation, global search, visual formula editor, interactive graphs, Google Drive API integration).
+- Do not add or choose a math rendering engine/dependency (matplotlib, MicroTeX, KaTeX, etc.) until `docs/decisions/0002-latex-rendering-engine.md` is marked accepted.
+- Do not implement features outside `docs/development/scope.md` (plugins, AI, graph view, calendar, daily notes, task aggregation, global search, visual formula editor, interactive graphs, Google Drive API integration).
 
 ## AI Agent Workflow
 
@@ -75,6 +76,7 @@ Every agent must follow this sequence before and during execution:
 1. Read `README.md`.
 2. Read `ARCHITECTURE.md`.
 3. Read `AI-GUIDE.md`.
+3b. Read `docs/development/scope.md` (the single list of what is MVP, next, and later).
 4. Inspect existing code before editing.
 5. Identify the responsible module and make minimal, surgical changes.
 6. Add or update unit/integration tests.

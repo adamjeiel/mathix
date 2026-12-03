@@ -48,3 +48,6 @@ htmlcov/
 mathix_logs/
 mathix_backups/
 *.log
+
+# Transport files, never committed
+*.patch

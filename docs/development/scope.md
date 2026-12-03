@@ -1,0 +1,26 @@
+# Project scope
+
+Goal: a native, offline virtual notebook (Markdown on disk) with conveniences
+for working with equations, for engineering study. This file is the single list
+of what is in scope. Agents must not build anything not listed under MVP.
+
+## MVP (v0.1)
+1. Open a folder as a library; reopen the last one at startup.
+2. Folder/note tree read from disk (disk is the source of truth, ADR 0001).
+3. Create, rename, delete (system trash) notes and folders.
+4. Markdown editor with safe autosave.
+5. Shortcuts: Ctrl+S, Ctrl+B, Ctrl+I.
+6. Math: symbol toolbar (done) and rendering of `$...$` / `$$...$$` in a
+   preview strip (engine per ADR 0002, still open).
+7. Dark Gruvbox theme with the chosen colors.
+8. Automatic periodic backup with fixed values (every 10 min, keep last 10).
+9. `.desktop` launcher and GitHub release.
+
+## Next (v0.2)
+Light/dark switch and Settings; colored multi-tags on folders; `[[Note]]` links;
+custom folder order; editable favorites/formulary; read mode / side panel with
+all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX errors.
+
+## Later (no date)
+"Show answers" and step checking (SymPy), numeric calculator, units (pint),
+function plots, global search, plugins, visual formula editor, Drive, Flatpak.

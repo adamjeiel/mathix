@@ -167,7 +167,7 @@ Mathix does not rely on cloud services, remote servers, or online APIs for opera
 - Free folder/subfolder hierarchy with multi-tag color support.
 - Native Qt Widgets Markdown editor with autosave and basic shortcuts (Ctrl+S, Ctrl+B, Ctrl+I).
 - Create, rename and delete notes/folders (delete goes to the system trash).
-- Direct LaTeX input with offline inline and block rendering (matplotlib mathtext; a practical subset of LaTeX, not full LaTeX).
+- Direct LaTeX input with offline inline and block rendering (engine to be chosen, see `docs/decisions/0002-latex-rendering-engine.md`).
 - Compact right-side math symbol toolbar with auto-hide behavior.
 - Automatic periodic local backups.
 - Light and dark themes.
