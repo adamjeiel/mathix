@@ -8,7 +8,9 @@ import unittest
 
 try:
     from PySide6.QtWidgets import QApplication
+
     from mathix.ui.themes import apply_gruvbox_theme
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -20,4 +22,5 @@ class TestGruvboxTheme(unittest.TestCase):
         """Applying Gruvbox theme must set application font to Helvetica."""
         app = QApplication.instance() or QApplication(sys.argv)
         apply_gruvbox_theme(app)
+        _ = app  # Used to initialize QApplication
         self.assertEqual(app.font().family(), "Helvetica")

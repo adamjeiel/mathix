@@ -61,6 +61,28 @@ class LibraryService:
         self._repo.add(library)
         return library
 
+    def open_library(self, root_path: Path) -> Library:
+        """Open (or create and register) a library at the given path.
+
+        If a library already exists at the resolved path, it is activated and
+        returned. Otherwise a new library is created, registered, and activated.
+
+        Args:
+            root_path: Absolute path to the library root directory.
+
+        Returns:
+            The Library instance that is now active.
+        """
+        resolved = root_path.resolve()
+        existing = self._repo.get_by_path(resolved)
+        if existing is not None:
+            self._repo.set_active(existing.id)
+            return existing
+        library = Library.create(resolved.name or "Library", resolved)
+        self._repo.add(library)
+        self._repo.set_active(library.id)
+        return library
+
     def get_library(self, library_id: UUID) -> Optional[Library]:
         """Retrieve a library by ID."""
         return self._repo.get(library_id)

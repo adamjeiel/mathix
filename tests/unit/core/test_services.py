@@ -82,6 +82,27 @@ class TestLibraryService(unittest.TestCase):
         self.service.unregister_library(lib.id)
         self.assertIsNone(self.service.get_library(lib.id))
 
+    def test_open_library_creates_and_activates(self):
+        """Abrir biblioteca em pasta nova deve criar e ativar."""
+        lib = self.service.open_library(self.tmp_dir / "newlib")
+        self.assertEqual(lib.name, "newlib")
+        self.assertEqual(self.service.get_active_library().id, lib.id)
+        self.assertEqual(len(self.service.list_libraries()), 1)
+
+    def test_open_library_existing_path_reopens_without_duplicate(self):
+        """Abrir biblioteca em caminho já cadastrado deve reabrir, não duplicar."""
+        lib1 = self.service.create_library("Lib 1", self.tmp_dir / "lib1")
+        lib2 = self.service.open_library(self.tmp_dir / "lib1")
+        self.assertEqual(lib1.id, lib2.id)
+        self.assertEqual(len(self.service.list_libraries()), 1)
+
+    def test_open_library_normalizes_path(self):
+        """Caminho com barra final ou '..' deve ser normalizado."""
+        lib1 = self.service.create_library("Lib 1", self.tmp_dir / "lib1")
+        lib2 = self.service.open_library(self.tmp_dir / "lib1" / ".." / "lib1")
+        self.assertEqual(lib1.id, lib2.id)
+        self.assertEqual(len(self.service.list_libraries()), 1)
+
 
 class TestFolderService(unittest.TestCase):
     def setUp(self):

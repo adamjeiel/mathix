@@ -8,9 +8,11 @@ import unittest
 
 try:
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication
     from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QApplication
+
     from mathix.editor.widgets import EditorState, MarkdownEditor
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -19,7 +21,7 @@ except ImportError:
 @unittest.skipUnless(PYSIDE_AVAILABLE, "PySide6 is not installed in the environment")
 class TestMarkdownEditorWidget(unittest.TestCase):
     def setUp(self) -> None:
-        app = QApplication.instance() or QApplication(sys.argv)
+        QApplication.instance() or QApplication(sys.argv)
         self.editor = MarkdownEditor()
 
     def tearDown(self) -> None:

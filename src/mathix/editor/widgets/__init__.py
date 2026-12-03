@@ -8,6 +8,7 @@ toolbar insertion. It uses only Qt Widgets (no WebEngine).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -181,6 +182,7 @@ class MarkdownEditor(QPlainTextEdit):
 
         # Font setup
         font = QFont("Helvetica", 11)
+        font.setStyleHint(QFont.StyleHint.Monospace)
         self.setFont(font)
 
         # Grid background state (Math notebook style)
@@ -225,7 +227,7 @@ class MarkdownEditor(QPlainTextEdit):
 
     def line_number_area_paint_event(self, event):
         painter = QPainter(self._line_number_area)
-        painter.fillRect(event.rect(), QColor("#F5F5F5"))  # Light gray background
+        painter.fillRect(event.rect(), QColor("#3c3836"))  # Gruvbox dark background
 
         block = self.firstVisibleBlock()
         block_number = block.blockNumber()
@@ -235,7 +237,7 @@ class MarkdownEditor(QPlainTextEdit):
         while block.isValid() and top <= event.rect().bottom():
             if block.isVisible() and bottom >= event.rect().top():
                 number = str(block_number + 1)
-                painter.setPen(QColor("#9E9E9E"))  # Gray text
+                painter.setPen(QColor("#ebdbb2"))  # Gruvbox foreground
                 painter.drawText(
                     0,
                     int(top),
@@ -305,18 +307,22 @@ class MarkdownEditor(QPlainTextEdit):
         self.viewport().update()
 
     def paintEvent(self, event):
-        """Custom paint event to draw math notebook grid lines on the viewport."""
+        """Custom paint event to draw math notebook grid lines on the viewport safely."""
         if self._grid_enabled:
-            painter = QPainter(self.viewport())
+            viewport = self.viewport()
+            if viewport.width() <= 0 or viewport.height() <= 0:
+                super().paintEvent(event)
+                return
+
+            painter = QPainter(viewport)
             painter.save()
 
-            # Gruvbox low-contrast grid line color (subtle on dark background)
-            grid_color = QColor("#32302f")  # subtle dark grey/brown
+            # Gruvbox low-contrast grid line color
+            grid_color = QColor("#32302f")
             painter.setPen(grid_color)
 
             grid_size = 20  # 20px grid spacing
 
-            # Get visible area offset
             offset = self.contentOffset()
             left = event.rect().left()
             right = event.rect().right()
@@ -340,6 +346,9 @@ class MarkdownEditor(QPlainTextEdit):
             painter.restore()
 
         super().paintEvent(event)
+
+    def keyPressEvent(self, event):
+        """Handle key press events for indentation and unindentation."""
         # Handle Tab key for indentation
         if event.key() == Qt.Key.Key_Tab and not event.modifiers():
             cursor = self.textCursor()

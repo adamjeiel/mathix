@@ -18,12 +18,12 @@ class GruvboxPalette:
     BG0 = "#282828"
     BG1 = "#3c3836"
     BG2 = "#504945"
-    
+
     # Light foreground tones
     FG0 = "#fbf1c7"
     FG1 = "#ebdbb2"
     FG2 = "#d5c4a1"
-    
+
     # Accent colors
     RED = "#cc241d"
     GREEN = "#98971a"

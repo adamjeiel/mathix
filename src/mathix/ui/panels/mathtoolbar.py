@@ -10,9 +10,9 @@ from __future__ import annotations
 from typing import Optional, Sequence
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QGridLayout, QPushButton, QVBoxLayout, QWidget, QLabel
+from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from mathix.math.symbols import MathSymbol, SymbolCatalog
+from mathix.math.symbols import SymbolCatalog
 
 
 class MathToolbarPanel(QWidget):
@@ -68,7 +68,7 @@ class MathToolbarPanel(QWidget):
             # Capture latex snippet in closure
             snippet = sym.latex_snippet
             btn.clicked.connect(lambda checked=False, s=snippet: self.symbol_clicked.emit(s))
-            
+
             self._grid_layout.addWidget(btn, row, col)
             self._buttons.append(btn)
 

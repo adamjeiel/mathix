@@ -8,7 +8,9 @@ import unittest
 
 try:
     from PySide6.QtWidgets import QApplication
+
     from mathix.editor.widgets import MarkdownEditor
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -18,7 +20,7 @@ except ImportError:
 class TestMarkdownEditorGrid(unittest.TestCase):
     def test_grid_background_enabled_by_default(self):
         """MarkdownEditor must have math notebook grid background enabled by default."""
-        app = QApplication.instance() or QApplication(sys.argv)
+        QApplication.instance() or QApplication(sys.argv)
         editor = MarkdownEditor()
         self.assertTrue(editor.is_grid_enabled())
         editor.deleteLater()

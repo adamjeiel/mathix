@@ -36,6 +36,7 @@ def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
 
     try:
         from PySide6.QtWidgets import QApplication
+
         from mathix.ui.windows import MainWindow
 
         app = QApplication.instance()

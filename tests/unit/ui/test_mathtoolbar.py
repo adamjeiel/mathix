@@ -8,8 +8,10 @@ import unittest
 
 try:
     from PySide6.QtWidgets import QApplication
-    from mathix.ui.panels.mathtoolbar import MathToolbarPanel
+
     from mathix.math.symbols import SymbolCatalog
+    from mathix.ui.panels.mathtoolbar import MathToolbarPanel
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -19,11 +21,11 @@ except ImportError:
 class TestMathToolbarPanel(unittest.TestCase):
     def test_toolbar_initialization(self):
         """MathToolbarPanel must initialize with a symbol catalog and display favorite buttons."""
-        app = QApplication.instance() or QApplication(sys.argv)
+        QApplication.instance() or QApplication(sys.argv)
         catalog = SymbolCatalog()
         toolbar = MathToolbarPanel(catalog=catalog)
-        
+
         self.assertIsNotNone(toolbar)
         self.assertGreater(len(toolbar.get_favorite_buttons()), 0)
-        
+
         toolbar.deleteLater()

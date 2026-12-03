@@ -18,9 +18,9 @@ from mathix.math.symbols.catalog import MathSymbol
 class MathWrapMode(Enum):
     """Wrapping modes for inserted math snippets."""
 
-    RAW = "raw"        # Insert LaTeX snippet as-is without surrounding delimiters
+    RAW = "raw"  # Insert LaTeX snippet as-is without surrounding delimiters
     INLINE = "inline"  # Wrap snippet in inline delimiters ($...$)
-    BLOCK = "block"    # Wrap snippet in block delimiters ($$\n...\n$$)
+    BLOCK = "block"  # Wrap snippet in block delimiters ($$\n...\n$$)
 
 
 @dataclass(frozen=True, slots=True)

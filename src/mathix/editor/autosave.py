@@ -17,6 +17,7 @@ from typing import Optional
 
 try:
     from PySide6.QtCore import QObject, QTimer, Signal, Slot
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -55,8 +56,10 @@ class AutosaveService(QObject):
         self._is_dirty: bool = False
 
         # Debounce timer
-        interval = debounce_ms if debounce_ms is not None else get_config_value(
-            "autosave_interval_ms", 1000
+        interval = (
+            debounce_ms
+            if debounce_ms is not None
+            else get_config_value("autosave_interval_ms", 1000)
         )
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)

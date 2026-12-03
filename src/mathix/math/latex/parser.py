@@ -18,8 +18,8 @@ from enum import Enum
 class LaTeXKind(Enum):
     """Classification of LaTeX math expressions."""
 
-    INLINE = "inline"    # Single $...$ or \(...\)
-    BLOCK = "block"      # Double $$...$$ or \[...\] or \begin{...}...\end{...}
+    INLINE = "inline"  # Single $...$ or \(...\)
+    BLOCK = "block"  # Double $$...$$ or \[...\] or \begin{...}...\end{...}
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,6 +15,7 @@ from typing import Optional
 
 try:
     from PySide6.QtGui import QColor, QFont, QTextDocument
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False

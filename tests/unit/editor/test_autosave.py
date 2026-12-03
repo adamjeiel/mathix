@@ -13,6 +13,7 @@ try:
     from PySide6.QtWidgets import QApplication
 
     from mathix.editor.autosave import AutosaveService
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -29,6 +30,7 @@ class TestAutosaveService(unittest.TestCase):
 
     def tearDown(self) -> None:
         import shutil
+
         self.service.deleteLater()
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 

@@ -96,7 +96,6 @@ class MathSymbol:
 
 _DEFAULT_SYMBOLS_DATA: list[tuple[str, str, SymbolCategory, str, str, bool, int]] = [
     # (Name, LaTeX Snippet, Category, Display Label, Description, Favorite, Cursor Offset)
-
     # Greek Letters
     ("Alpha", r"\alpha", SymbolCategory.GREEK, "α", "Greek letter alpha", True, 0),
     ("Beta", r"\beta", SymbolCategory.GREEK, "β", "Greek letter beta", True, 0),
@@ -111,54 +110,119 @@ _DEFAULT_SYMBOLS_DATA: list[tuple[str, str, SymbolCategory, str, str, bool, int]
     ("Delta Capital", r"\Delta", SymbolCategory.GREEK, "Δ", "Capital Greek letter Delta", False, 0),
     ("Sigma Capital", r"\Sigma", SymbolCategory.GREEK, "Σ", "Capital Greek letter Sigma", False, 0),
     ("Omega Capital", r"\Omega", SymbolCategory.GREEK, "Ω", "Capital Greek letter Omega", False, 0),
-
     # Calculus
     ("Fraction", r"\frac{}{}", SymbolCategory.CALCULUS, "a/b", "Fraction template", True, -3),
     ("Integral", r"\int", SymbolCategory.CALCULUS, "∫", "Indefinite integral", True, 0),
-    ("Definite Integral", r"\int_{}^{}", SymbolCategory.CALCULUS, "∫ₐᵇ", "Definite integral", True, -3),
+    (
+        "Definite Integral",
+        r"\int_{}^{}",
+        SymbolCategory.CALCULUS,
+        "∫ₐᵇ",
+        "Definite integral",
+        True,
+        -3,
+    ),
     ("Summation", r"\sum_{i=1}^{n}", SymbolCategory.CALCULUS, "∑", "Summation", True, 0),
     ("Product", r"\prod_{i=1}^{n}", SymbolCategory.CALCULUS, "∏", "Product", False, 0),
     ("Limit", r"\lim_{x \to 0}", SymbolCategory.CALCULUS, "lim", "Limit", True, 0),
-    ("Partial Derivative", r"\frac{\partial }{\partial x}", SymbolCategory.CALCULUS, "∂/∂x", "Partial derivative", False, -13),
+    (
+        "Partial Derivative",
+        r"\frac{\partial }{\partial x}",
+        SymbolCategory.CALCULUS,
+        "∂/∂x",
+        "Partial derivative",
+        False,
+        -13,
+    ),
     ("Infinity", r"\infty", SymbolCategory.CALCULUS, "∞", "Infinity", True, 0),
-
     # Algebra & Structure
     ("Square Root", r"\sqrt{}", SymbolCategory.ALGEBRA, "√", "Square root", True, -1),
     ("N-th Root", r"\sqrt[]{}", SymbolCategory.ALGEBRA, "ⁿ√", "N-th root", False, -1),
     ("Power", "^{}", SymbolCategory.ALGEBRA, "xⁿ", "Superscript / Power", True, -1),
     ("Subscript", "_{}", SymbolCategory.ALGEBRA, "xₙ", "Subscript", True, -1),
-    ("Matrix 2x2", "\\begin{matrix} a & b \\\\ c & d \\end{matrix}", SymbolCategory.ALGEBRA, "[M]", "2x2 Matrix", False, 0),
-
+    (
+        "Matrix 2x2",
+        "\\begin{matrix} a & b \\\\ c & d \\end{matrix}",
+        SymbolCategory.ALGEBRA,
+        "[M]",
+        "2x2 Matrix",
+        False,
+        0,
+    ),
     # Operators
     ("Plus-Minus", r"\pm", SymbolCategory.OPERATORS, "±", "Plus-minus", True, 0),
     ("Times", r"\times", SymbolCategory.OPERATORS, "×", "Multiplication times", True, 0),
     ("Divide", r"\div", SymbolCategory.OPERATORS, "÷", "Division symbol", False, 0),
     ("Dot Product", r"\cdot", SymbolCategory.OPERATORS, "·", "Center dot product", True, 0),
-
     # Relations
     ("Not Equal", r"\neq", SymbolCategory.RELATIONS, "≠", "Not equal to", True, 0),
     ("Less or Equal", r"\leq", SymbolCategory.RELATIONS, "≤", "Less than or equal to", True, 0),
-    ("Greater or Equal", r"\geq", SymbolCategory.RELATIONS, "≥", "Greater than or equal to", True, 0),
-    ("Approximately", r"\approx", SymbolCategory.RELATIONS, "≈", "Approximately equal to", False, 0),
+    (
+        "Greater or Equal",
+        r"\geq",
+        SymbolCategory.RELATIONS,
+        "≥",
+        "Greater than or equal to",
+        True,
+        0,
+    ),
+    (
+        "Approximately",
+        r"\approx",
+        SymbolCategory.RELATIONS,
+        "≈",
+        "Approximately equal to",
+        False,
+        0,
+    ),
     ("Proportional", r"\propto", SymbolCategory.RELATIONS, "∝", "Proportional to", False, 0),
-
     # Set Theory
     ("Element Of", r"\in", SymbolCategory.SET_THEORY, "∈", "Element of set", True, 0),
-    ("Not Element Of", r"\notin", SymbolCategory.SET_THEORY, "∉", "Not an element of set", False, 0),
+    (
+        "Not Element Of",
+        r"\notin",
+        SymbolCategory.SET_THEORY,
+        "∉",
+        "Not an element of set",
+        False,
+        0,
+    ),
     ("Subset", r"\subset", SymbolCategory.SET_THEORY, "⊂", "Subset of", False, 0),
     ("Union", r"\cup", SymbolCategory.SET_THEORY, "∪", "Set union", False, 0),
     ("Intersection", r"\cap", SymbolCategory.SET_THEORY, "∩", "Set intersection", False, 0),
     ("Empty Set", r"\emptyset", SymbolCategory.SET_THEORY, "∅", "Empty set", False, 0),
     ("Real Numbers", r"\mathbb{R}", SymbolCategory.SET_THEORY, "ℝ", "Set of real numbers", True, 0),
-    ("Complex Numbers", r"\mathbb{C}", SymbolCategory.SET_THEORY, "ℂ", "Set of complex numbers", False, 0),
-    ("Natural Numbers", r"\mathbb{N}", SymbolCategory.SET_THEORY, "ℕ", "Set of natural numbers", False, 0),
-
+    (
+        "Complex Numbers",
+        r"\mathbb{C}",
+        SymbolCategory.SET_THEORY,
+        "ℂ",
+        "Set of complex numbers",
+        False,
+        0,
+    ),
+    (
+        "Natural Numbers",
+        r"\mathbb{N}",
+        SymbolCategory.SET_THEORY,
+        "ℕ",
+        "Set of natural numbers",
+        False,
+        0,
+    ),
     # Arrows
     ("Right Arrow", r"\rightarrow", SymbolCategory.ARROWS, "→", "Right arrow", True, 0),
     ("Left Arrow", r"\leftarrow", SymbolCategory.ARROWS, "←", "Left arrow", False, 0),
     ("Implies", r"\Rightarrow", SymbolCategory.ARROWS, "⇒", "Logical implication", True, 0),
-    ("If and Only If", r"\Leftrightarrow", SymbolCategory.ARROWS, "⇔", "Logical equivalence", False, 0),
-
+    (
+        "If and Only If",
+        r"\Leftrightarrow",
+        SymbolCategory.ARROWS,
+        "⇔",
+        "Logical equivalence",
+        False,
+        0,
+    ),
     # Misc
     ("For All", r"\forall", SymbolCategory.MISC, "∀", "Universal quantifier for all", False, 0),
     ("Exists", r"\exists", SymbolCategory.MISC, "∃", "Existential quantifier exists", False, 0),

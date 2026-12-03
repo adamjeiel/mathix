@@ -50,3 +50,17 @@ class TopBarPanel(QWidget):
         layout.addWidget(self.btn_settings)
 
         self.setLayout(layout)
+
+    def add_math_toolbar_action(self, action) -> None:
+        """Add a toggle action for the math toolbar to the topbar.
+
+        Args:
+            action: A QAction (typically from QDockWidget.toggleViewAction()).
+        """
+        btn = QPushButton("Math Toolbar", self)
+        btn.setCheckable(True)
+        btn.setChecked(action.isChecked())
+        btn.clicked.connect(lambda _: action.trigger())
+        action.toggled.connect(btn.setChecked)
+        # Insert before the stretch (settings button)
+        self.layout().insertWidget(self.layout().count() - 1, btn)

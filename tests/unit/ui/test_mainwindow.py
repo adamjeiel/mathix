@@ -8,7 +8,9 @@ import unittest
 
 try:
     from PySide6.QtWidgets import QApplication
+
     from mathix.ui.windows.main_window import MainWindow
+
     PYSIDE_AVAILABLE = True
 except ImportError:
     PYSIDE_AVAILABLE = False
@@ -18,12 +20,12 @@ except ImportError:
 class TestMainWindow(unittest.TestCase):
     def test_main_window_composition(self):
         """MainWindow must initialize with topbar, sidebar, editor, and math toolbar."""
-        app = QApplication.instance() or QApplication(sys.argv)
+        QApplication.instance() or QApplication(sys.argv)
         window = MainWindow()
-        
+
         self.assertIsNotNone(window.topbar)
         self.assertIsNotNone(window.sidebar)
         self.assertIsNotNone(window.editor)
         self.assertIsNotNone(window.math_toolbar)
-        
+
         window.deleteLater()

@@ -10,7 +10,10 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import QTimer, Signal
-from PySide6.QtWidgets import QVBoxLayout, QWidget, QTreeView
+from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import QTreeView, QVBoxLayout, QWidget
+
+from mathix.core.models import Library, Note
 
 
 class SidebarPanel(QWidget):
@@ -46,17 +49,67 @@ class SidebarPanel(QWidget):
         self._show_timer.setInterval(typing_idle_ms)
         self._show_timer.timeout.connect(self._reveal_sidebar)
 
-    def notify_typing_started(self) -> None:
-        """Hide the sidebar immediately when typing starts."""
-        self._show_timer.stop()
-        if self.isVisible():
-            self.hide()
+        # Tree model for folders and notes
+        self._model = QStandardItemModel()
+        self._tree_view.setModel(self._model)
+        self._tree_view.clicked.connect(self._on_item_clicked)
 
-    def notify_typing_stopped(self) -> None:
-        """Start idle timer to show the sidebar after user pauses typing."""
-        if not self.isVisible():
-            self._show_timer.start()
+        # Current library being displayed
+        self._current_library: Optional[Library] = None
 
-    def _reveal_sidebar(self) -> None:
-        """Show the sidebar again."""
-        self.show()
+    def set_library(self, library: Library) -> None:
+        """Populate the sidebar with folders and notes from a library.
+
+        Args:
+            library: The library to display.
+        """
+        self._current_library = library
+        self._model.clear()
+        self._model.setHorizontalHeaderLabels(["Library"])
+
+        root_item = self._model.invisibleRootItem()
+
+        # Add top-level folders (no parent)
+        folders = self._current_library.folders  # type: ignore[attr-defined]
+        for folder in folders:
+            if folder.parent_id is None:
+                folder_item = QStandardItem(folder.name)
+                folder_item.setData(folder.id, role=1)  # Store folder ID
+                self._add_folder_children(folder_item, folder.id)
+                root_item.appendRow(folder_item)
+
+        # Add root-level notes (no folder)
+        notes = self._current_library.notes  # type: ignore[attr-defined]
+        for note in notes:
+            if note.folder_id is None:
+                note_item = QStandardItem(note.title)
+                note_item.setData(note.id, role=2)  # Store note ID
+                root_item.appendRow(note_item)
+
+        self._tree_view.expandAll()
+
+    def _add_folder_children(self, parent_item: QStandardItem, folder_id) -> None:
+        """Recursively add child folders and notes to a folder item."""
+        folders = self._current_library.folders  # type: ignore[attr-defined]
+        for folder in folders:
+            if folder.parent_id == folder_id:
+                folder_item = QStandardItem(folder.name)
+                folder_item.setData(folder.id, role=1)
+                self._add_folder_children(folder_item, folder.id)
+                parent_item.appendRow(folder_item)
+
+        notes = self._current_library.notes  # type: ignore[attr-defined]
+        for note in notes:
+            if note.folder_id == folder_id:
+                note_item = QStandardItem(note.title)
+                note_item.setData(note.id, role=2)
+                parent_item.appendRow(note_item)
+
+    def _on_item_clicked(self, index) -> None:
+        """Handle item click in the tree view."""
+        item = self._model.itemFromIndex(index)
+        if item is None:
+            return
+        item_id = item.data(role=2)  # Note ID
+        if item_id is not None:
+            self.note_selected.emit(str(item_id))
