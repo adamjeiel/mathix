@@ -10,11 +10,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Optional
 
 try:
-    from PySide6.QtCore import QRect, Qt, Signal, Slot
+    from PySide6.QtCore import QRect, QSize, Qt, Signal
     from PySide6.QtGui import (
         QColor,
         QFont,
@@ -137,7 +136,6 @@ class LineNumberArea(QWidget):
         self._editor = editor
 
     def sizeHint(self):
-        from PySide6.QtCore import QSize
         return QSize(self._editor.line_number_area_width(), 0)
 
     def paintEvent(self, event):
@@ -221,7 +219,9 @@ class MarkdownEditor(QPlainTextEdit):
         if dy:
             self._line_number_area.scroll(0, dy)
         else:
-            self._line_number_area.update(0, rect.y(), self._line_number_area.width(), rect.height())
+            self._line_number_area.update(
+                0, rect.y(), self._line_number_area.width(), rect.height()
+            )
         if rect.contains(self.viewport().rect()):
             self._update_line_number_area_width(0)
 
@@ -413,10 +413,3 @@ class MarkdownEditor(QPlainTextEdit):
                 )
                 block_cursor.removeSelectedText()
         cursor.endEditBlock()
-
-
-# ---------------------------------------------------------------------------
-# Import re at module level for highlighter
-# ---------------------------------------------------------------------------
-
-import re

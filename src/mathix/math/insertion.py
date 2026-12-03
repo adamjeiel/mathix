@@ -56,7 +56,7 @@ def format_math_snippet(
     """
     snippet = latex_snippet.strip()
 
-    # If user has text selected and the snippet has empty braces `{}`, place selection in first brace
+    # If text is selected and the snippet has empty braces `{}`, put it in the first one
     if selected_text.strip() and "{}" in snippet:
         snippet = snippet.replace("{}", f"{{{selected_text.strip()}}}", 1)
 

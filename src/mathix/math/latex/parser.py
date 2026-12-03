@@ -42,7 +42,7 @@ class ExtractedLaTeX:
     raw_text: str
 
 
-def validate_latex_syntax(latex: str) -> LaTeXValidationResult:
+def validate_latex_syntax(latex: str) -> LaTeXValidationResult:  # noqa: PLR0911, PLR0912
     r"""Validate structural syntax of a LaTeX math string.
 
     Checks:
@@ -138,7 +138,10 @@ def validate_latex_syntax(latex: str) -> LaTeXValidationResult:
             if expected != env_name:
                 return LaTeXValidationResult(
                     is_valid=False,
-                    error_message=f"Environment mismatch: expected \\end{{{expected}}}, found \\end{{{env_name}}}",
+                    error_message=(
+                        f"Environment mismatch: expected \\end{{{expected}}}, "
+                        f"found \\end{{{env_name}}}"
+                    ),
                     error_position=match.start(),
                 )
 

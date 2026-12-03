@@ -54,7 +54,7 @@ class MathSymbol:
     cursor_offset: int = 0
 
     @staticmethod
-    def create(
+    def create(  # noqa: PLR0913, PLR0917 - factory mirrors every dataclass field
         name: str,
         latex_snippet: str,
         category: SymbolCategory,

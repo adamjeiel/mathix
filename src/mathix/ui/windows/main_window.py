@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
         self._sidebar_timer.setSingleShot(True)
         self._sidebar_timer.setInterval(1000)
         self._sidebar_timer.timeout.connect(self._show_sidebar)
-        self.editor.textChanged.connect(lambda: self._sidebar_timer.start())
+        self.editor.textChanged.connect(self._sidebar_timer.start)
 
         # Connect topbar buttons to actions
         self.topbar.open_library_requested.connect(self._open_library)

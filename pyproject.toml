@@ -57,7 +57,13 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "PL"]
-ignore = []
+# N802: Qt requires camelCase overrides (paintEvent, closeEvent...) - not a real problem.
+# PLR2004: "magic numbers" are noise for small parsers and tests.
+ignore = ["N802", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+# Imports inside test functions are intentional (they test import-time behaviour).
+"tests/**" = ["PLC0415"]
 
 [tool.ruff.format]
 quote-style = "double"

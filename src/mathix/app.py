@@ -12,7 +12,6 @@ import sys
 from typing import Optional
 
 from mathix import __app_name__, __status__, __version__
-from mathix.ui.themes import apply_gruvbox_theme
 
 
 def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
@@ -35,9 +34,11 @@ def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
         return 0
 
     try:
-        from PySide6.QtWidgets import QApplication
+        # Lazy imports on purpose: headless mode must work without PySide6.
+        from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
-        from mathix.ui.windows import MainWindow
+        from mathix.ui.themes import apply_gruvbox_theme  # noqa: PLC0415
+        from mathix.ui.windows import MainWindow  # noqa: PLC0415
 
         app = QApplication.instance()
         if app is None:
@@ -51,8 +52,10 @@ def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
         window.show()
 
         return app.exec()
-    except ImportError:
-        print("PySide6 is not available; falling back to headless mode.")
+    except ImportError as exc:
+        # Show the REAL cause: any broken import used to be reported as
+        # "PySide6 is not available", which hid the actual bug.
+        print(f"Could not import the GUI ({exc}); falling back to headless mode.")
         return 0
     except Exception as exc:
         print(f"Failed to start GUI: {exc}", file=sys.stderr)

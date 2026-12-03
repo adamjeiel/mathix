@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 try:
-    from PySide6.QtCore import QEventLoop, QObject, QTimer
+    from PySide6.QtCore import QEventLoop, QTimer
     from PySide6.QtWidgets import QApplication
 
     from mathix.editor.autosave import AutosaveService
@@ -22,7 +22,7 @@ except ImportError:
 @unittest.skipUnless(PYSIDE_AVAILABLE, "PySide6 is not installed in the environment")
 class TestAutosaveService(unittest.TestCase):
     def setUp(self) -> None:
-        app = QApplication.instance() or QApplication(sys.argv)
+        QApplication.instance() or QApplication(sys.argv)
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="mathix_autosave_test_"))
         self.target_file = self.tmp_dir / "note.md"
         # Short 50ms interval for fast test execution

@@ -132,8 +132,8 @@ class TestFolderService(unittest.TestCase):
     def test_get_children(self):
         """Get direct children of a folder."""
         parent = self.service.create_folder(self.lib_id, "Parent")
-        child1 = self.service.create_folder(self.lib_id, "Child 1", parent_id=parent.id)
-        child2 = self.service.create_folder(self.lib_id, "Child 2", parent_id=parent.id)
+        self.service.create_folder(self.lib_id, "Child 1", parent_id=parent.id)
+        self.service.create_folder(self.lib_id, "Child 2", parent_id=parent.id)
         children = self.service.get_children(parent.id)
         self.assertEqual(len(children), 2)
 
@@ -196,7 +196,7 @@ class TestFolderService(unittest.TestCase):
     def test_delete_folder_non_empty_raises(self):
         """Deleting non-empty folder must raise."""
         parent = self.service.create_folder(self.lib_id, "Parent")
-        child = self.service.create_folder(self.lib_id, "Child", parent_id=parent.id)
+        self.service.create_folder(self.lib_id, "Child", parent_id=parent.id)
         with self.assertRaises(ServiceError):
             self.service.delete_folder(parent.id)
 

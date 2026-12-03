@@ -32,7 +32,7 @@ _configured = False
 
 def reset_logging_for_testing() -> None:
     """Reset the logging configuration flag (for testing only)."""
-    global _configured
+    global _configured  # noqa: PLW0603 - simple module-level flag
     _configured = False
     # Also remove all handlers from root logger
     root = logging.getLogger()
@@ -63,7 +63,7 @@ def configure_logging(
         backup_count: Number of rotated files to keep.
     """
 
-    global _configured
+    global _configured  # noqa: PLW0603 - simple module-level flag
     if _configured:
         return
 

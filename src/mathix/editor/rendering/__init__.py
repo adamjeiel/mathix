@@ -11,10 +11,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
 
 try:
-    from PySide6.QtGui import QColor, QFont, QTextDocument
+    from PySide6.QtGui import QFont, QTextDocument
 
     PYSIDE_AVAILABLE = True
 except ImportError:

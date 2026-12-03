@@ -157,8 +157,9 @@ class TagRepository(ABC):
         """Remove a tag (only if not used by any folder)."""
 
 
-# Re-export concrete implementations
-from mathix.core.repositories.filesystem_impl import (
+# Re-export concrete implementations. Must stay after the abstract classes above
+# (filesystem_impl imports them), so E402 is intentional until the file is split.
+from mathix.core.repositories.filesystem_impl import (  # noqa: E402
     JsonFolderRepository,
     JsonLibraryRepository,
     JsonNoteRepository,
