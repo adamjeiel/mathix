@@ -13,7 +13,8 @@ of what is in scope. Agents must not build anything not listed under MVP.
 6. Math: symbol toolbar (done) and rendering of `$...$` / `$$...$$` in a
    preview strip (engine per ADR 0002, still open).
 7. Dark Gruvbox theme with the chosen colors.
-8. Automatic periodic backup with fixed values (every 10 min, keep last 10).
+8. Automatic periodic backup with fixed values (every 10 min, only if notes changed, keep last 10),
+   as `.zip` files in `~/.mathix/backups/<library>/`, outside the library.
 9. `.desktop` launcher and GitHub release.
 
 ## Next (v0.2)

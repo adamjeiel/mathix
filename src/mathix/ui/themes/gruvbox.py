@@ -13,6 +13,12 @@ from PySide6.QtGui import QColor, QFont, QPalette
 class GruvboxPalette:
     """Universal Gruvbox color definitions."""
 
+    # Project colors chosen by the owner: the app "black" and the accent.
+    BLACK = "#3c3836"
+    ACCENT = "#ebdbb2"
+    RAISED = "#504945"  # buttons and panels that must stand out from BLACK
+    RAISED_HOVER = "#665c54"
+
     # Dark background tones
     BG0_HARD = "#1d2021"
     BG0 = "#282828"
@@ -49,42 +55,42 @@ def apply_gruvbox_theme(app) -> None:
     palette = QPalette()
     p = GruvboxPalette
 
-    palette.setColor(QPalette.ColorRole.Window, QColor(p.BG0))
-    palette.setColor(QPalette.ColorRole.WindowText, QColor(p.FG1))
-    palette.setColor(QPalette.ColorRole.Base, QColor(p.BG0_HARD))
-    palette.setColor(QPalette.ColorRole.AlternateBase, QColor(p.BG1))
-    palette.setColor(QPalette.ColorRole.Text, QColor(p.FG1))
-    palette.setColor(QPalette.ColorRole.Button, QColor(p.BG1))
-    palette.setColor(QPalette.ColorRole.ButtonText, QColor(p.FG1))
-    palette.setColor(QPalette.ColorRole.Highlight, QColor(p.YELLOW))
-    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(p.BG0))
+    palette.setColor(QPalette.ColorRole.Window, QColor(p.BLACK))
+    palette.setColor(QPalette.ColorRole.WindowText, QColor(p.ACCENT))
+    palette.setColor(QPalette.ColorRole.Base, QColor(p.BLACK))
+    palette.setColor(QPalette.ColorRole.AlternateBase, QColor(p.RAISED))
+    palette.setColor(QPalette.ColorRole.Text, QColor(p.ACCENT))
+    palette.setColor(QPalette.ColorRole.Button, QColor(p.RAISED))
+    palette.setColor(QPalette.ColorRole.ButtonText, QColor(p.ACCENT))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor(p.ACCENT))
+    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(p.BLACK))
 
     app.setPalette(palette)
 
     # Global stylesheet for specific widget adjustments
     stylesheet = f"""
         QMainWindow, QWidget {{
-            background-color: {p.BG0};
-            color: {p.FG1};
+            background-color: {p.BLACK};
+            color: {p.ACCENT};
             font-family: 'Helvetica';
         }}
         QMenuBar, QToolBar, QStatusBar {{
-            background-color: {p.BG1};
-            color: {p.FG1};
+            background-color: {p.RAISED};
+            color: {p.ACCENT};
         }}
         QPushButton {{
-            background-color: {p.BG1};
-            border: 1px solid {p.BG2};
+            background-color: {p.RAISED};
+            border: 1px solid {p.RAISED_HOVER};
             padding: 5px 10px;
             border-radius: 4px;
         }}
         QPushButton:hover {{
-            background-color: {p.BG2};
+            background-color: {p.RAISED_HOVER};
         }}
-        QPlainTextEdit {{
-            background-color: {p.BG0_HARD};
-            color: {p.FG0};
-            selection-background-color: {p.BLUE};
+        QTreeView {{
+            selection-background-color: {p.ACCENT};
+            selection-color: {p.BLACK};
         }}
     """
+    # The editor colors itself (see editor/palette.py), so no QPlainTextEdit rule here.
     app.setStyleSheet(stylesheet)

@@ -3,7 +3,7 @@
 This document records the user-defined UI requirements for the Mathix desktop application.
 
 ## 1. Window Layout & Sidebar
-- **Sidebar:** Fixed width for now (no user resizing); automatically hides when typing and reappears when typing stops.
+- **Sidebar (compact mode, like Zen Browser):** hidden by default; the editor uses the full width. Touching the left edge of the window slides the sidebar in, floating over the editor (the text does not move). It stays while the mouse is over it or a menu/dialog from it is open, and slides out shortly after the mouse leaves or when typing. Ctrl+\ shows/hides it from the keyboard. Fixed width (no user resizing) for now.
 - **Title Bar:** Native system title bar.
 - **Topbar Options:** Open Library, Open Note, Settings.
 

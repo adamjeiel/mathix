@@ -7,6 +7,7 @@ import sys
 import unittest
 
 try:
+    from PySide6.QtGui import QTextCursor
     from PySide6.QtWidgets import QApplication
 
     from mathix.editor.widgets import MarkdownEditor
@@ -75,3 +76,31 @@ class TestMarkdownEditorWidget(unittest.TestCase):
         w2 = self.editor.line_number_area_width()
 
         self.assertGreater(w2, w1)
+
+    def _select(self, start: int, end: int) -> None:
+        cursor = self.editor.textCursor()
+        cursor.setPosition(start)
+        cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+        self.editor.setTextCursor(cursor)
+
+    def test_toggle_bold_wraps_and_unwraps_selection(self) -> None:
+        self.editor.setPlainText("hello world")
+        self._select(0, 5)
+        self.editor.toggle_bold()
+        self.assertEqual(self.editor.toPlainText(), "**hello** world")
+        self.assertEqual(self.editor.textCursor().selectedText(), "hello")
+        self.editor.toggle_bold()
+        self.assertEqual(self.editor.toPlainText(), "hello world")
+
+    def test_toggle_italic_with_no_selection_puts_cursor_between(self) -> None:
+        self.editor.setPlainText("ab")
+        self._select(1, 1)
+        self.editor.toggle_italic()
+        self.assertEqual(self.editor.toPlainText(), "a**b")
+        self.assertEqual(self.editor.textCursor().position(), 2)
+
+    def test_italic_over_bold_makes_bold_italic(self) -> None:
+        self.editor.setPlainText("**hi**")
+        self._select(2, 4)
+        self.editor.toggle_italic()
+        self.assertEqual(self.editor.toPlainText(), "***hi***")
