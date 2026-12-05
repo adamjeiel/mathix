@@ -8,6 +8,7 @@ ensuring consistent styling across light and dark contexts as specified in ui-sp
 from __future__ import annotations
 
 from PySide6.QtGui import QColor, QFont, QPalette
+from PySide6.QtWidgets import QApplication
 
 
 class GruvboxPalette:
@@ -41,7 +42,7 @@ class GruvboxPalette:
     ORANGE = "#d65d0e"
 
 
-def apply_gruvbox_theme(app) -> None:
+def apply_gruvbox_theme(app: QApplication) -> None:
     """Apply the universal Gruvbox theme and Helvetica font to the QApplication.
 
     Args:

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,12 +8,12 @@ version = "0.1.0"
 description = "Native Linux note-taking and knowledge organization application for mathematics and study."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-3.0-only" }
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Education",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -31,7 +31,13 @@ dev = [
     "pytest>=7.0.0",
     "pytest-qt>=4.2.0",
     "ruff>=0.2.0",
+    "mypy>=1.8.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/adamjeiel/mathix"
+Repository = "https://github.com/adamjeiel/mathix"
+Issues = "https://github.com/adamjeiel/mathix/issues"
 
 [project.scripts]
 mathix = "mathix.__main__:main"
@@ -56,15 +62,40 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "PL"]
+# E/W: pycodestyle, F: pyflakes, I: import order, N: naming, PL: pylint,
+# B: likely bugs, UP: modern Python syntax, SIM: simplifications, RUF: Ruff extras,
+# PTH: prefer pathlib over os.path (this app is all about files), T20: no stray print().
+select = ["E", "F", "I", "N", "W", "PL", "B", "UP", "SIM", "RUF", "PTH", "T20"]
 # N802: Qt requires camelCase overrides (paintEvent, closeEvent...) - not a real problem.
 # PLR2004: "magic numbers" are noise for small parsers and tests.
-ignore = ["N802", "PLR2004"]
+# SIM108: an explicit if/else is easier to read than a nested one-line ternary.
+ignore = ["N802", "PLR2004", "SIM108"]
 
 [tool.ruff.lint.per-file-ignores]
 # Imports inside test functions are intentional (they test import-time behaviour).
-"tests/**" = ["PLC0415"]
+"tests/**" = ["PLC0415", "RUF001"]
+# Math symbols (alpha, the real-number sign, ...) are intentional, not look-alike typos.
+"src/mathix/math/**" = ["RUF001"]
+# The launcher reports start-up problems on the terminal before logging exists.
+"src/mathix/app.py" = ["T201"]
+# Helper scripts may print to the terminal.
+"scripts/**" = ["T20"]
 
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+# Type checking. Every function signature must carry type hints (see AI-GUIDE.md).
+# Tests are exempt from that requirement to keep them short and readable.
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_return_any = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false

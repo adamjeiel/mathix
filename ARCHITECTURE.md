@@ -21,13 +21,15 @@
 
 ```mermaid
 graph TD
-    UI[UI Layer (Qt Widgets)] --> Editor[Editor Module]
-    UI --> Math[Math Subsystem]
-    UI --> Core[Core Domain Services]
-    Editor --> Platform[Platform Services]
-    Core --> Repositories[Repositories]
+    UI["UI Layer (Qt Widgets)"] --> Editor["Editor Module"]
+    UI --> Math["Math Subsystem"]
+    UI --> Core["Core Domain Services"]
+    UI --> Platform["Platform Services"]
+    Editor --> Platform
+    Core --> Platform
+    Core --> Repositories["Repositories"]
     Repositories --> Platform
-    Platform --> Filesystem[(Local Filesystem)]
+    Platform --> Filesystem[("Local Filesystem")]
 ```
 
 ## Complete Directory Structure
@@ -86,7 +88,7 @@ mathix/
 
 ## Responsibilities of Every Module
 
-- **`core/`**: Contains domain models, business logic services, and data repositories. Completely independent of UI and platform specifics.
+- **`core/`**: Contains domain models, business logic services, and data repositories. Independent of the UI and of Qt. It reaches the filesystem only through `platform/`.
 - **`editor/`**: Implements the native Markdown text editor, parsing utilities, rendering widgets, and autosave management.
 - **`math/`**: Manages LaTeX handling, mathematical symbol definitions, and cursor insertion logic. Independent of core domain services.
 - **`ui/`**: Qt-based windows, panels, dialogs, custom widgets, and theme definitions.
@@ -94,11 +96,27 @@ mathix/
 
 ## Dependency Direction Rules
 
-1. **Core must not depend on UI.** (`core` ⊥ `ui`)
+The arrows in the diagram above are the **only allowed dependencies**. Anything not listed is forbidden.
+
+| Module      | May depend on                          | Must not depend on          |
+| ----------- | -------------------------------------- | --------------------------- |
+| `ui/`       | `core/`, `editor/`, `math/`, `platform/` | (nothing else)          |
+| `editor/`   | `platform/`                            | `ui/`, `core/`              |
+| `math/`     | standard library only                  | `ui/`, `core/`              |
+| `core/`     | `platform/`                            | `ui/`, `editor/`, Qt        |
+| `platform/` | standard library only                  | every other Mathix module   |
+
+Rules:
+
+1. **Core must not depend on UI or on Qt.** (`core` ⊥ `ui`)
 2. **UI must not contain business logic.** UI calls core services.
-3. **Platform-specific operations must be isolated** inside `platform/`.
+3. **Platform-specific operations must be isolated** inside `platform/`. `ui/` (settings, backups, trash), `core/` and `editor/` call it; it never calls back.
 4. **Math must be independent from Core.** (`math` ⊥ `core`)
-5. **Avoid circular dependencies** across all modules.
+5. **No circular dependencies.** Ideally this is checked automatically with a tool such as `import-linter`.
+
+> Note: this table was derived from the architecture diagram. If the code needs a dependency that is
+> not listed, update this table through an architecture decision (`docs/decisions/`) instead of
+> silently breaking the rule.
 
 ## Domain Entities
 
@@ -128,6 +146,8 @@ To prevent file corruption during power loss or application crashes:
 
 ## Backup Architecture
 
+**Status: implemented** (`platform/backup.py`): a zip of the library is written to `~/.mathix/backups/<library>/` on a timer, only when a note changed, keeping the newest copies (see Settings for the interval and how many to keep).
+
 The backup service periodically copies library files to a designated local backup directory. Backup frequency and retention policies are user-configurable. Compatible with third-party sync software (e.g., Google Drive sync client) operating on local directories.
 
 ## Native Qt Editor Strategy
@@ -146,7 +166,7 @@ LaTeX expressions are rendered entirely offline using local rendering engines or
 - **Central Area:** Writing area (implemented).
 - **Topbar:** General options and note favorites (implemented).
 - **Right Toolbar:** Compact math symbol insertion toolbar with proximity auto-hide (implemented).
-- **Themes:** Light and dark palettes managed centrally via `ui/themes/` (implemented - Gruvbox).
+- **Themes:** Palettes are managed centrally via `ui/themes/`. Implemented: Gruvbox dark only. Planned: light theme and a theme switcher.
 
 ## Testing Strategy
 
@@ -174,14 +194,8 @@ Packaged as a Flatpak application to ensure dependency isolation and easy instal
 
 ## Features Not Yet Implemented
 
-- Visual formula editor (postponed)
-- Interactive graphs and calculations (postponed)
-- Plugin system (postponed)
-- AI features (postponed)
-- Graph view (postponed)
-- Calendar and daily notes (postponed)
-- Task aggregation (postponed)
-- Advanced global search (postponed)
-- Direct Google Drive API integration (postponed)
-- Tabs and command palette (`Ctrl+P`) (postponed)
-- Backup engine (postponed - atomic writes implemented but scheduled backup not yet built)
+The list of postponed and planned features lives in `docs/development/scope.md` (single source of
+truth). Two status notes that matter for the architecture:
+
+- **Backup engine:** implemented, with fixed defaults editable in Settings.
+- **Visual LaTeX rendering:** planned. The engine is still undecided (see `docs/decisions/0002-latex-rendering-engine.md`).

@@ -152,3 +152,30 @@ class TestTrash(DiskOpsTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSaveConflictCopy(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_copy_is_written_next_to_the_note(self) -> None:
+        from mathix.core.disk_ops import save_conflict_copy
+
+        note = self.dir / "Limits.md"
+        copy = save_conflict_copy(note, "my text", stamp="2026-12-04 100000")
+        self.assertEqual(copy.parent, self.dir)
+        self.assertEqual(copy.name, "Limits (conflito 2026-12-04 100000).md")
+        self.assertEqual(copy.read_text(encoding="utf-8"), "my text")
+
+    def test_existing_copy_is_never_overwritten(self) -> None:
+        from mathix.core.disk_ops import save_conflict_copy
+
+        note = self.dir / "Limits.md"
+        first = save_conflict_copy(note, "one", stamp="s")
+        second = save_conflict_copy(note, "two", stamp="s")
+        self.assertNotEqual(first, second)
+        self.assertEqual(first.read_text(encoding="utf-8"), "one")

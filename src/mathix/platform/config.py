@@ -19,15 +19,16 @@ from typing import Any
 
 from mathix.platform.atomic_write import atomic_write_text
 from mathix.platform.paths import config_dir
+from mathix.platform.settings import Settings, settings_from_dict, settings_to_dict
 
 # Default configuration values. These are used when the config file does not
 # exist yet or when a specific key is missing.
 _DEFAULTS: dict[str, Any] = {
     "theme": "system",  # "light", "dark", or "system"
-    "backup_directory": "",  # empty = use default_backup_dir()
-    "autosave_interval_ms": 1000,
     "language": "pt_BR",
     "math_toolbar_hide_delay_ms": 2000,
+    # Everything the Settings window edits (see platform/settings.py)
+    **settings_to_dict(Settings()),
 }
 
 _CONFIG_FILE_NAME = "config.json"
@@ -95,3 +96,15 @@ def set_config_value(key: str, value: Any) -> None:
     if key in _DEFAULTS:
         cfg[key] = value
         save_config(cfg)
+
+
+def load_settings() -> Settings:
+    """Load the user's settings (always valid; missing or bad values use defaults)."""
+    return settings_from_dict(load_config())
+
+
+def save_settings(settings: Settings) -> None:
+    """Save the user's settings, keeping the other keys of the config file."""
+    config = load_config()
+    config.update(settings_to_dict(settings))
+    save_config(config)

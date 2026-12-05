@@ -8,7 +8,6 @@ writes, cleanup of temporary files, symlink refusal, and failure handling.
 
 from __future__ import annotations
 
-import os
 import stat
 import unittest
 from pathlib import Path
@@ -44,7 +43,7 @@ class TestAtomicWrite(unittest.TestCase):
     def test_preserves_existing_permissions(self) -> None:
         target = self.tmp_path / "note.md"
         target.write_text("old", encoding="utf-8")
-        os.chmod(target, 0o640)
+        target.chmod(0o640)
         atomic_write_text(target, "new")
         self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o640)
 

@@ -1,0 +1,226 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The Settings window: categories on the left, options on the right."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices, QFontDatabase
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QSpinBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from mathix.platform.backup import default_backup_root
+from mathix.platform.settings import LIMITS, STARTUP_FOLDER, STARTUP_LAST, Settings
+
+DEFAULT_FONT_LABEL = "(Default)"
+
+
+def _spin(name: str, *, step: int = 1, suffix: str = "") -> QSpinBox:
+    """A number box limited to the range allowed for the setting ``name``."""
+    box = QSpinBox()
+    box.setRange(*LIMITS[name])
+    box.setSingleStep(step)
+    box.setSuffix(suffix)
+    return box
+
+
+class SettingsDialog(QDialog):
+    """Edit a ``Settings`` value. Read the result with ``result_settings()``."""
+
+    def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Settings")
+        self.resize(680, 440)
+
+        self._categories = QListWidget()
+        self._categories.setFixedWidth(150)
+        self._pages = QStackedWidget()
+        for title, build in (
+            ("General", self._build_general_page),
+            ("Editor", self._build_editor_page),
+            ("Appearance", self._build_appearance_page),
+            ("Backup", self._build_backup_page),
+        ):
+            self._categories.addItem(title)
+            self._pages.addWidget(build())
+        self._categories.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._categories.setCurrentRow(0)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+            | QDialogButtonBox.StandardButton.RestoreDefaults
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(
+            lambda: self.set_values(Settings())
+        )
+
+        body = QHBoxLayout()
+        body.addWidget(self._categories)
+        body.addWidget(self._pages, stretch=1)
+        layout = QVBoxLayout(self)
+        layout.addLayout(body)
+        layout.addWidget(buttons)
+
+        self.set_values(settings)
+
+    # -----------------------------------------------------------------------
+    # Pages
+    # -----------------------------------------------------------------------
+
+    def _folder_row(self, line: QLineEdit, *extra: QPushButton) -> QWidget:
+        """A text box with a "Browse..." button (and optional extra buttons)."""
+        browse = QPushButton("Browse...")
+        browse.clicked.connect(lambda: self._browse_folder(line))
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(line, stretch=1)
+        layout.addWidget(browse)
+        for button in extra:
+            layout.addWidget(button)
+        return row
+
+    def _browse_folder(self, line: QLineEdit) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self, "Choose a folder", line.text() or str(Path.home())
+        )
+        if folder:
+            line.setText(folder)
+
+    def _build_general_page(self) -> QWidget:
+        page = QWidget()
+        form = QFormLayout(page)
+        self._startup_mode = QComboBox()
+        self._startup_mode.addItem("Reopen the last library", STARTUP_LAST)
+        self._startup_mode.addItem("Always open this folder", STARTUP_FOLDER)
+        self._startup_folder = QLineEdit()
+        self._startup_folder_row = self._folder_row(self._startup_folder)
+        self._startup_mode.currentIndexChanged.connect(self._update_enabled_states)
+        form.addRow("When Mathix starts:", self._startup_mode)
+        form.addRow("Library folder:", self._startup_folder_row)
+        return page
+
+    def _build_editor_page(self) -> QWidget:
+        page = QWidget()
+        form = QFormLayout(page)
+        self._font_family = QComboBox()
+        self._font_family.addItem(DEFAULT_FONT_LABEL, "")
+        for family in QFontDatabase.families():
+            self._font_family.addItem(family, family)
+        self._font_size = _spin("editor_font_size", suffix=" pt")
+        self._autosave_ms = _spin("autosave_interval_ms", step=100, suffix=" ms")
+        self._show_grid = QCheckBox("Show the notebook grid")
+        self._show_line_numbers = QCheckBox("Show line numbers")
+        form.addRow("Font:", self._font_family)
+        form.addRow("Font size:", self._font_size)
+        form.addRow("Save after you stop typing for:", self._autosave_ms)
+        form.addRow(self._show_grid)
+        form.addRow(self._show_line_numbers)
+        return page
+
+    def _build_appearance_page(self) -> QWidget:
+        page = QWidget()
+        form = QFormLayout(page)
+        self._ui_font_size = _spin("ui_font_size", suffix=" pt")
+        self._sidebar_compact = QCheckBox(
+            "Compact sidebar (floats over the editor; appears at the left edge)"
+        )
+        self._sidebar_delay = _spin("sidebar_hide_delay_ms", step=100, suffix=" ms")
+        self._sidebar_compact.toggled.connect(self._update_enabled_states)
+        form.addRow("Interface font size:", self._ui_font_size)
+        form.addRow(self._sidebar_compact)
+        form.addRow("Hide the sidebar after:", self._sidebar_delay)
+        return page
+
+    def _build_backup_page(self) -> QWidget:
+        page = QWidget()
+        form = QFormLayout(page)
+        self._backup_enabled = QCheckBox("Back up my notes automatically")
+        self._backup_interval = _spin("backup_interval_minutes", suffix=" min")
+        self._backup_keep = _spin("backup_keep")
+        self._backup_directory = QLineEdit()
+        self._backup_directory.setPlaceholderText(str(default_backup_root()))
+        open_button = QPushButton("Open folder")
+        open_button.clicked.connect(self._open_backup_folder)
+        self._backup_enabled.toggled.connect(self._update_enabled_states)
+        form.addRow(self._backup_enabled)
+        form.addRow("Back up every:", self._backup_interval)
+        form.addRow("Keep the latest:", self._backup_keep)
+        form.addRow("Backup folder:", self._folder_row(self._backup_directory, open_button))
+        return page
+
+    def _open_backup_folder(self) -> None:
+        folder = Path(self._backup_directory.text().strip() or default_backup_root())
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    # -----------------------------------------------------------------------
+    # Values in and out
+    # -----------------------------------------------------------------------
+
+    def _update_enabled_states(self, *_args: object) -> None:
+        self._startup_folder_row.setEnabled(self._startup_mode.currentData() == STARTUP_FOLDER)
+        self._sidebar_delay.setEnabled(self._sidebar_compact.isChecked())
+        backup_on = self._backup_enabled.isChecked()
+        for widget in (self._backup_interval, self._backup_keep, self._backup_directory):
+            widget.setEnabled(backup_on)
+
+    @staticmethod
+    def _select(combo: QComboBox, value: str) -> None:
+        """Pick the entry whose data is ``value`` (the first entry if there is none)."""
+        combo.setCurrentIndex(max(0, combo.findData(value)))
+
+    def set_values(self, settings: Settings) -> None:
+        """Fill every control from ``settings``."""
+        self._select(self._startup_mode, settings.startup_mode)
+        self._startup_folder.setText(settings.startup_folder)
+        self._select(self._font_family, settings.editor_font_family)
+        self._font_size.setValue(settings.editor_font_size)
+        self._autosave_ms.setValue(settings.autosave_interval_ms)
+        self._show_grid.setChecked(settings.show_grid)
+        self._show_line_numbers.setChecked(settings.show_line_numbers)
+        self._ui_font_size.setValue(settings.ui_font_size)
+        self._sidebar_compact.setChecked(settings.sidebar_compact)
+        self._sidebar_delay.setValue(settings.sidebar_hide_delay_ms)
+        self._backup_enabled.setChecked(settings.backup_enabled)
+        self._backup_interval.setValue(settings.backup_interval_minutes)
+        self._backup_keep.setValue(settings.backup_keep)
+        self._backup_directory.setText(settings.backup_directory)
+        self._update_enabled_states()
+
+    def result_settings(self) -> Settings:
+        """The settings the controls currently show."""
+        return Settings(
+            startup_mode=self._startup_mode.currentData(),
+            startup_folder=self._startup_folder.text().strip(),
+            editor_font_family=self._font_family.currentData() or "",
+            editor_font_size=self._font_size.value(),
+            autosave_interval_ms=self._autosave_ms.value(),
+            show_grid=self._show_grid.isChecked(),
+            show_line_numbers=self._show_line_numbers.isChecked(),
+            ui_font_size=self._ui_font_size.value(),
+            sidebar_compact=self._sidebar_compact.isChecked(),
+            sidebar_hide_delay_ms=self._sidebar_delay.value(),
+            backup_enabled=self._backup_enabled.isChecked(),
+            backup_interval_minutes=self._backup_interval.value(),
+            backup_keep=self._backup_keep.value(),
+            backup_directory=self._backup_directory.text().strip(),
+        )

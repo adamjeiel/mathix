@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""JSON implementation of the library registry (legacy storage, see docs/decisions/0001).
-"""
+"""JSON implementation of the library registry (legacy storage, see docs/decisions/0001)."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Any
 from uuid import UUID
 
 from mathix.core.models import (
@@ -35,13 +35,14 @@ class JsonLibraryRepository(LibraryRepository):
     def __init__(self, registry_path: Path | None = None) -> None:
         self._registry_path = registry_path or (config_dir() / "libraries.json")
 
-    def _load_registry(self) -> dict:
+    def _load_registry(self) -> dict[str, Any]:
         # Repository does not create directories until a write operation occurs
         if not self._registry_path.exists():
             return {"libraries": [], "active_library_id": None}
         try:
             with self._registry_path.open("r", encoding="utf-8") as f:
-                return json.load(f)
+                registry: dict[str, Any] = json.load(f)
+                return registry
         except (json.JSONDecodeError, OSError):
             return {"libraries": [], "active_library_id": None}
 
@@ -79,14 +80,14 @@ class JsonLibraryRepository(LibraryRepository):
         data["libraries"].append(self._library_to_dict(library))
         self._save_registry(data)
 
-    def get(self, library_id: UUID) -> Optional[Library]:
+    def get(self, library_id: UUID) -> Library | None:
         data = self._load_registry()
         for lib_dict in data["libraries"]:
             if str_to_uuid(lib_dict["id"]) == library_id:
                 return self._dict_to_library(lib_dict)
         return None
 
-    def get_by_path(self, root_path: Path) -> Optional[Library]:
+    def get_by_path(self, root_path: Path) -> Library | None:
         data = self._load_registry()
         resolved = root_path.resolve()
         for lib_dict in data["libraries"]:
@@ -114,7 +115,7 @@ class JsonLibraryRepository(LibraryRepository):
             data["active_library_id"] = None
         self._save_registry(data)
 
-    def set_active(self, library_id: Optional[UUID]) -> None:
+    def set_active(self, library_id: UUID | None) -> None:
         data = self._load_registry()
         if library_id is not None:
             # Verify library exists
@@ -125,7 +126,7 @@ class JsonLibraryRepository(LibraryRepository):
             data["active_library_id"] = None
         self._save_registry(data)
 
-    def get_active(self) -> Optional[Library]:
+    def get_active(self) -> Library | None:
         data = self._load_registry()
         active_id = data.get("active_library_id")
         if active_id is None:

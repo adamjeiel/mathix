@@ -14,6 +14,7 @@ example note repositories) translate this error into their own domain errors.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import tempfile
 from pathlib import Path
@@ -97,10 +98,10 @@ def _atomic_write(path: Path, data: bytes) -> None:
         # Restore the original permissions when overwriting an existing file.
         # New files keep the private mode created by ``mkstemp`` (0600).
         if existing_mode is not None:
-            os.chmod(tmp_name, existing_mode)
+            Path(tmp_name).chmod(existing_mode)
 
         # Atomically replace the destination with the fully written temp file.
-        os.replace(tmp_name, path)
+        Path(tmp_name).replace(path)
         # Clear the name so the cleanup block below does not delete the target.
         tmp_name = None
 
@@ -113,10 +114,8 @@ def _atomic_write(path: Path, data: bytes) -> None:
     finally:
         # Clean up the temporary file if it still exists (failure path only).
         if tmp_name is not None:
-            try:
-                os.unlink(tmp_name)
-            except FileNotFoundError:
-                pass
+            with contextlib.suppress(FileNotFoundError):
+                Path(tmp_name).unlink()
 
 
 def atomic_write_bytes(path: Path, data: bytes) -> None:

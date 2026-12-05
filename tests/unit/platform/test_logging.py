@@ -71,7 +71,7 @@ class TestLogging(unittest.TestCase):
         logger = get_logger("test.rotation")
 
         # Write enough messages to trigger rotation
-        for i in range(50):
+        for _ in range(50):
             logger.info("x" * 20)  # ~20 bytes per message
 
         for handler in logging.getLogger().handlers:

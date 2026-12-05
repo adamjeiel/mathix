@@ -12,7 +12,7 @@ from mathix.math.symbols.catalog import (
 )
 
 __all__ = [
-    "SymbolCategory",
     "MathSymbol",
     "SymbolCatalog",
+    "SymbolCategory",
 ]

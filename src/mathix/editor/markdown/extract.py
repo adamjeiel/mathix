@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Functions that find headings, links, math and lists in Markdown text.
-"""
+"""Functions that find headings, links, math and lists in Markdown text."""
 
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 from mathix.editor.markdown.elements import (
     HeadingLevel,
@@ -191,7 +189,7 @@ def extract_external_links(text: str) -> list[tuple[str, str, int, int]]:
     return results
 
 
-def resolve_internal_link_target(target: str, library_notes: dict[str, str]) -> Optional[str]:
+def resolve_internal_link_target(target: str, library_notes: dict[str, str]) -> str | None:
     """Resolve an internal link target to a note ID.
 
     Args:

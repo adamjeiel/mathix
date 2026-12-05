@@ -56,17 +56,25 @@ class MarkdownHighlighter(QSyntaxHighlighter):
 
     def __init__(self, document: QTextDocument, palette: EditorPalette = GRUVBOX_DARK) -> None:
         super().__init__(document)
+        self._base_size: float = 0.0  # 0 = use the document's font size
+        self._palette = palette
         self._formats = self._build_formats(palette)
+
+    def set_base_font_size(self, points: float) -> None:
+        """Set the normal text size (headings are scaled from it) and redraw."""
+        self._base_size = points
+        self.set_palette(self._palette)
 
     def set_palette(self, palette: EditorPalette) -> None:
         """Switch colors and redraw the whole document."""
+        self._palette = palette
         self._formats = self._build_formats(palette)
         self.rehighlight()
 
     def _build_formats(self, p: EditorPalette) -> dict[str, QTextCharFormat]:
         document = self.document()
         base = document.defaultFont().pointSizeF() if document is not None else 11.0
-        base = base if base > 0 else 11.0
+        base = self._base_size or (base if base > 0 else 11.0)
         formats = {
             f"h{level}": _fmt(p.heading, bold=True, size=base * scale)
             for level, scale in _HEADING_SCALE.items()

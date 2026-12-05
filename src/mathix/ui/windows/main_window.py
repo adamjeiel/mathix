@@ -7,12 +7,13 @@ into a cohesive desktop window conforming to the Gruvbox theme and ui-spec.md.
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 from PySide6.QtCore import QFile, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QDockWidget,
     QFileDialog,
     QInputDialog,
@@ -22,20 +23,25 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mathix.core.disk_ops import create_folder, create_note, rename_entry, trash_entry
+from mathix.core.disk_ops import (
+    create_folder,
+    create_note,
+    rename_entry,
+    save_conflict_copy,
+    trash_entry,
+)
 from mathix.core.errors import NoteError
 from mathix.core.models import Library
 from mathix.core.repositories import JsonLibraryRepository
 from mathix.core.services import LibraryService
 from mathix.editor.autosave import AutosaveService
 from mathix.editor.widgets import MarkdownEditor
-from mathix.platform.backup import (
-    DEFAULT_INTERVAL_MINUTES,
-    default_backup_root,
-    run_backup,
-)
+from mathix.platform.backup import default_backup_root, run_backup
+from mathix.platform.config import load_settings, save_settings
 from mathix.platform.logging import get_logger
 from mathix.platform.paths import config_dir
+from mathix.platform.settings import STARTUP_FOLDER, Settings
+from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel, TopBarPanel
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
 
@@ -43,17 +49,19 @@ from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
 class MainWindow(QMainWindow):
     """Main application window."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setWindowTitle("Mathix")
         self.resize(1200, 800)
 
+        self._settings: Settings = load_settings()
+
         # Initialize core services
         registry_path = config_dir() / "libraries.json"
         self._library_service = LibraryService(JsonLibraryRepository(registry_path=registry_path))
-        self._current_library: Optional[Library] = None
-        self._current_note_path: Optional[Path] = None
+        self._current_library: Library | None = None
+        self._current_note_path: Path | None = None
 
         # Initialize panels and editor
         self.topbar = TopBarPanel(self)
@@ -62,8 +70,9 @@ class MainWindow(QMainWindow):
         self.math_toolbar = MathToolbarPanel(self)
 
         # Autosave: created once; every edit in the editor is fed to it.
-        self._autosave = AutosaveService(debounce_ms=1000)
+        self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
         self._autosave.save_failed.connect(self._on_save_failed)
+        self._autosave.external_change_detected.connect(self._on_external_change)
         self.editor.textChanged.connect(self._on_editor_changed)
 
         # Connect math toolbar symbol click to editor insertion
@@ -111,6 +120,7 @@ class MainWindow(QMainWindow):
 
         # Last: bring back the library from the previous session. The sidebar shows
         # for a moment so the user knows it exists, then tucks itself away.
+        self._apply_settings(self._settings)
         self._sidebar_host.show_sidebar(animated=False)
         self._reopen_last_library()
         self._sidebar_host.request_hide(2500)
@@ -127,7 +137,7 @@ class MainWindow(QMainWindow):
         try:
             lib = self._library_service.open_library(Path(folder))
             self._activate_library(lib)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             QMessageBox.warning(self, "Error", f"Could not open library: {exc}")
 
     def _activate_library(self, lib: Library) -> None:
@@ -139,10 +149,15 @@ class MainWindow(QMainWindow):
         self._sidebar_host.request_hide(2500)
 
     def _reopen_last_library(self) -> None:
-        """At startup, reopen the library that was active last time (if it still exists)."""
+        """At startup, open the library chosen in Settings (the last one, or a fixed folder)."""
+        settings = self._settings
+        lib: Library | None
         try:
-            lib = self._library_service.get_active_library()
-        except Exception:  # noqa: BLE001 - a broken registry must never block startup
+            if settings.startup_mode == STARTUP_FOLDER and Path(settings.startup_folder).is_dir():
+                lib = self._library_service.open_library(Path(settings.startup_folder))
+            else:
+                lib = self._library_service.get_active_library()
+        except Exception:  # a broken registry must never block startup
             return
         if lib is not None and lib.root_path.is_dir():
             self._activate_library(lib)
@@ -182,13 +197,32 @@ class MainWindow(QMainWindow):
         self._autosave.on_content_changed(self.editor.toPlainText())
 
     def _open_settings(self) -> None:
-        """Open settings dialog (minimal placeholder)."""
-        QMessageBox.information(
-            self,
-            "Settings",
-            "Settings panel coming soon.\n"
-            "Configure theme, backup interval, and autosave delay here.",
-        )
+        """Open the Settings window; save and apply the changes on OK."""
+        dialog = SettingsDialog(self._settings, self)
+        if not dialog.exec():
+            return
+        new_settings = dialog.result_settings()
+        try:
+            save_settings(new_settings)
+        except OSError as exc:
+            QMessageBox.warning(self, "Error", f"Could not save the settings: {exc}")
+        self._settings = new_settings
+        self._apply_settings(new_settings)
+
+    def _apply_settings(self, settings: Settings) -> None:
+        """Make the whole window follow ``settings`` (used at startup and after OK)."""
+        app = QApplication.instance()
+        if app is not None:
+            interface_font = QFont(app.font())
+            interface_font.setPointSize(settings.ui_font_size)
+            app.setFont(interface_font)
+        self.editor.apply_font(settings.editor_font_family, settings.editor_font_size)
+        self.editor.set_grid_enabled(settings.show_grid)
+        self.editor.set_line_numbers_visible(settings.show_line_numbers)
+        self._autosave.set_debounce_ms(settings.autosave_interval_ms)
+        self._sidebar_host.set_hide_delay(settings.sidebar_hide_delay_ms)
+        self._sidebar_host.set_compact(settings.sidebar_compact)
+        self._apply_backup_settings(settings)
 
     # -----------------------------------------------------------------------
     # Create / rename / delete notes and folders
@@ -208,17 +242,30 @@ class MainWindow(QMainWindow):
     def _start_backup_timer(self) -> None:
         """Back up the open library every few minutes (only if notes changed)."""
         self._backup_timer = QTimer(self)
-        self._backup_timer.setInterval(DEFAULT_INTERVAL_MINUTES * 60 * 1000)
         self._backup_timer.timeout.connect(self._run_backup)
-        self._backup_timer.start()
+        self._apply_backup_settings(self._settings)
+
+    def _apply_backup_settings(self, settings: Settings) -> None:
+        """Start, stop or retime the periodic backup according to the settings."""
+        self._backup_timer.setInterval(settings.backup_interval_minutes * 60 * 1000)
+        if settings.backup_enabled:
+            self._backup_timer.start()
+        else:
+            self._backup_timer.stop()
 
     def _run_backup(self) -> None:
         """Make a backup now. Failures are logged, never shown: this runs by itself."""
-        if self._current_library is None:
+        if self._current_library is None or not self._settings.backup_enabled:
             return
+        settings = self._settings
+        folder = Path(settings.backup_directory).expanduser() if settings.backup_directory else None
         try:
-            run_backup(self._current_library.root_path, default_backup_root())
-        except Exception:  # noqa: BLE001 - a failed backup must never disturb writing notes
+            run_backup(
+                self._current_library.root_path,
+                folder or default_backup_root(),
+                keep=settings.backup_keep,
+            )
+        except Exception:  # a failed backup must never disturb writing notes
             get_logger(__name__).exception("Automatic backup failed")
 
     def _save_now(self) -> None:
@@ -226,14 +273,14 @@ class MainWindow(QMainWindow):
         if self._autosave.is_dirty:
             self._autosave.save_immediately()
 
-    def _library_root(self) -> Optional[Path]:
+    def _library_root(self) -> Path | None:
         """Root of the open library, or tell the user to open one."""
         if self._current_library is None:
             QMessageBox.information(self, "No Library", "Please open a library first.")
             return None
         return self._current_library.root_path
 
-    def _ask_name(self, title: str, label: str, text: str = "") -> Optional[str]:
+    def _ask_name(self, title: str, label: str, text: str = "") -> str | None:
         """Ask the user for a name; None if they cancelled."""
         name, accepted = QInputDialog.getText(self, title, label, text=text)
         return name if accepted else None
@@ -337,7 +384,8 @@ class MainWindow(QMainWindow):
         if affects_open:
             self.editor.setPlainText("")  # autosave has no target, so nothing is written
             self._current_note_path = None
-            self.setWindowTitle(f"Mathix - {self._current_library.name}")
+            name = self._current_library.name if self._current_library else "Mathix"
+            self.setWindowTitle(f"Mathix - {name}")
 
     # -----------------------------------------------------------------------
     # Autosave integration
@@ -351,7 +399,37 @@ class MainWindow(QMainWindow):
             f"Could not save {path.name}:\n{error}",
         )
 
-    def closeEvent(self, event) -> None:
+    def _on_external_change(self, path: Path) -> None:
+        """The open note changed on disk: let the user choose, without losing text."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("Note changed on disk")
+        box.setText(f"“{path.name}” was changed outside Mathix.")
+        box.setInformativeText(
+            "Overwrite it with your version, or keep your text as a separate copy "
+            "and load the version from disk?"
+        )
+        overwrite = box.addButton("Overwrite with mine", QMessageBox.ButtonRole.DestructiveRole)
+        keep_copy = box.addButton(
+            "Save mine as copy and load disk", QMessageBox.ButtonRole.AcceptRole
+        )
+        box.setDefaultButton(keep_copy)  # the non-destructive choice
+        box.setEscapeButton(keep_copy)
+        box.exec()
+        if box.clickedButton() is overwrite:
+            self._autosave.keep_my_version()
+            return
+        content = self._autosave.pending_content or ""
+        stamp = datetime.now().strftime("%Y-%m-%d %H%M%S")
+        try:
+            save_conflict_copy(path, content, stamp=stamp)
+        except OSError as exc:
+            QMessageBox.critical(self, "Error", f"Could not save the copy: {exc}")
+            return  # conflict stays open, so nothing is dropped
+        self._autosave.discard_pending()
+        self._open_file(str(path))
+
+    def closeEvent(self, event: QCloseEvent) -> None:
         """Save pending changes before closing."""
         if self._autosave.is_dirty:
             self._autosave.save_immediately()

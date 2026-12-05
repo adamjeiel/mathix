@@ -16,9 +16,9 @@ Mathix is a native Linux note-taking and knowledge organization application buil
 
 ## Coding Standards & Python Conventions
 
-- **Python Version:** 3.11+ with strict type hinting (`from __future__ import annotations`).
-- **Code Style:** PEP 8 compliance, enforced by Ruff.
-- **Line Length:** Adhere to Ruff configuration limits.
+- **Python Version:** 3.11+ with full type hints on every function signature, checked by `mypy src` (configured in `pyproject.toml`).
+- **Code Style:** PEP 8 compliance, enforced by Ruff (`ruff check` and `ruff format`).
+- **Line Length:** 100 characters (enforced by Ruff).
 - **Naming Conventions:**
   - Classes: `PascalCase`
   - Functions and variables: `snake_case`
@@ -44,6 +44,21 @@ Comments must explain:
 Avoid meaningless comments (`# Increment counter`). Write intent-revealing comments (`# Update the document state after a successful write so the editor no longer reports unsaved changes.`).
 
 All code comments and docstrings must be written in English.
+
+### Why this rule exists and how to apply it well
+
+The project owner is not a programmer and must be able to read the code well enough to stay in
+control of it. Comments are therefore a learning and review tool, not decoration. To keep them
+useful instead of noisy:
+
+- **Write for a non-programmer reader.** Use plain words. Explain the idea ("keep the old file until the
+  new one is fully written") before the technique ("rename the temp file over the target").
+- **Do not restate the code.** If a comment only repeats what the line says, delete it and improve the
+  name of the variable or function instead. Good names come first, comments second.
+- **Prefer small functions with clear names.** A short function with a good name often replaces a comment.
+- **Every module starts with a docstring of 2-4 sentences** in plain language: what the file is for, what
+  it must never do, and which other modules it talks to.
+- **Keep comments true.** When code changes, update or remove the comments next to it in the same change.
 
 ## Communication Language Rule
 
@@ -76,13 +91,14 @@ Every agent must follow this sequence before and during execution:
 1. Read `README.md`.
 2. Read `ARCHITECTURE.md`.
 3. Read `AI-GUIDE.md`.
-3b. Read `docs/development/scope.md` (the single list of what is MVP, next, and later).
-4. Inspect existing code before editing.
-5. Identify the responsible module and make minimal, surgical changes.
-6. Add or update unit/integration tests.
-7. Execute tests and check linting (`ruff`).
-8. Review final diff.
-9. Report results using the required final response format.
+4. Read `docs/development/scope.md` (the single list of what is MVP, next, and later).
+5. Inspect existing code before editing.
+6. Identify the responsible module and make minimal, surgical changes.
+7. Add or update unit/integration tests.
+8. Execute tests and check linting and types (`ruff check`, `ruff format --check`, `mypy src`).
+9. Review final diff.
+10. Update `CHANGELOG.md` when the change is visible to users.
+11. Report results using the required final response format.
 
 If any task could affect user data, architecture, or scope, stop and ask the user.
 

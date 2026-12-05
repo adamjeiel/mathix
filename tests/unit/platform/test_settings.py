@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Tests for typed settings: defaults, validation and saving (nothing touches the real config)."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from mathix.platform.config import load_settings, save_settings
+from mathix.platform.settings import LIMITS, Settings, settings_from_dict, settings_to_dict
+
+
+class TestValidation(unittest.TestCase):
+    def test_empty_data_gives_defaults(self) -> None:
+        self.assertEqual(settings_from_dict({}), Settings())
+
+    def test_valid_values_are_kept(self) -> None:
+        data = {"editor_font_size": 14, "show_grid": False, "startup_mode": "folder"}
+        result = settings_from_dict(data)
+        self.assertEqual(result.editor_font_size, 14)
+        self.assertFalse(result.show_grid)
+        self.assertEqual(result.startup_mode, "folder")
+
+    def test_numbers_are_clamped_to_limits(self) -> None:
+        for name, (low, high) in LIMITS.items():
+            with self.subTest(name=name):
+                self.assertEqual(getattr(settings_from_dict({name: low - 1000}), name), low)
+                self.assertEqual(getattr(settings_from_dict({name: high + 1000}), name), high)
+
+    def test_wrong_types_fall_back_to_defaults(self) -> None:
+        defaults = Settings()
+        bad = {
+            "editor_font_size": "big",
+            "show_grid": "yes",
+            "backup_keep": True,  # a bool is not a number here
+            "startup_folder": 42,
+            "startup_mode": "banana",
+        }
+        result = settings_from_dict(bad)
+        self.assertEqual(result, defaults)
+
+    def test_unknown_keys_are_ignored(self) -> None:
+        self.assertEqual(settings_from_dict({"nope": 1}), Settings())
+
+    def test_dict_round_trip(self) -> None:
+        custom = Settings(editor_font_size=20, backup_enabled=False, startup_folder="/tmp/x")
+        self.assertEqual(settings_from_dict(settings_to_dict(custom)), custom)
+
+
+class TestSaveLoad(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="mathix_settings_")
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        patcher = mock.patch("mathix.platform.config.config_dir", return_value=self.dir)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_defaults_when_no_file(self) -> None:
+        self.assertEqual(load_settings(), Settings())
+
+    def test_save_then_load(self) -> None:
+        custom = Settings(editor_font_size=18, sidebar_compact=False, backup_keep=3)
+        save_settings(custom)
+        self.assertEqual(load_settings(), custom)
+
+    def test_other_keys_of_the_file_survive(self) -> None:
+        (self.dir / "config.json").write_text(json.dumps({"language": "en_US"}), encoding="utf-8")
+        save_settings(Settings(editor_font_size=15))
+        saved = json.loads((self.dir / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["language"], "en_US")
+        self.assertEqual(saved["editor_font_size"], 15)
+
+    def test_corrupt_values_in_the_file_do_not_crash(self) -> None:
+        (self.dir / "config.json").write_text(
+            json.dumps({"editor_font_size": "x", "backup_keep": -5}), encoding="utf-8"
+        )
+        loaded = load_settings()
+        self.assertEqual(loaded.editor_font_size, Settings().editor_font_size)
+        self.assertEqual(loaded.backup_keep, LIMITS["backup_keep"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()

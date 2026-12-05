@@ -7,7 +7,7 @@ panel, emitting LaTeX snippets when clicked to insert them into the active edito
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
@@ -26,9 +26,9 @@ class MathToolbarPanel(QWidget):
 
     def __init__(
         self,
-        parent: Optional[QWidget] = None,
+        parent: QWidget | None = None,
         *,
-        catalog: Optional[SymbolCatalog] = None,
+        catalog: SymbolCatalog | None = None,
     ) -> None:
         super().__init__(parent)
 

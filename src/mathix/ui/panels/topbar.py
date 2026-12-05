@@ -7,9 +7,8 @@ open notes, and access settings, following the Gruvbox theme and Helvetica font.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtCore import Signal
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QWidget
 
 
@@ -26,7 +25,7 @@ class TopBarPanel(QWidget):
     open_note_requested = Signal()
     settings_requested = Signal()
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         layout = QHBoxLayout(self)
@@ -51,7 +50,7 @@ class TopBarPanel(QWidget):
 
         self.setLayout(layout)
 
-    def add_math_toolbar_action(self, action) -> None:
+    def add_math_toolbar_action(self, action: QAction) -> None:
         """Add a toggle action for the math toolbar to the topbar.
 
         Args:

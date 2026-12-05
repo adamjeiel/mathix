@@ -10,9 +10,9 @@ symbols, and provides LaTeX snippets for cursor insertion.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Sequence
 
 
 class SymbolCategory(Enum):
@@ -62,7 +62,7 @@ class MathSymbol:
         description: str = "",
         is_favorite: bool = False,
         cursor_offset: int = 0,
-        symbol_id: Optional[uuid.UUID] = None,
+        symbol_id: uuid.UUID | None = None,
     ) -> MathSymbol:
         """Factory method for creating a MathSymbol."""
         return MathSymbol(
@@ -233,7 +233,7 @@ _DEFAULT_SYMBOLS_DATA: list[tuple[str, str, SymbolCategory, str, str, bool, int]
 class SymbolCatalog:
     """Manager for mathematical symbols, categories, and quick-access favorites."""
 
-    def __init__(self, symbols: Optional[Sequence[MathSymbol]] = None) -> None:
+    def __init__(self, symbols: Sequence[MathSymbol] | None = None) -> None:
         """Initialize the catalog with custom symbols or standard built-in defaults."""
         if symbols is not None:
             self._symbols: dict[uuid.UUID, MathSymbol] = {s.id: s for s in symbols}
@@ -256,7 +256,7 @@ class SymbolCatalog:
             catalog[sym.id] = sym
         return catalog
 
-    def get_symbol(self, symbol_id: uuid.UUID) -> Optional[MathSymbol]:
+    def get_symbol(self, symbol_id: uuid.UUID) -> MathSymbol | None:
         """Retrieve a symbol by its ID."""
         return self._symbols.get(symbol_id)
 
@@ -283,7 +283,7 @@ class SymbolCatalog:
                 results.append(s)
         return results
 
-    def toggle_favorite(self, symbol_id: uuid.UUID) -> Optional[MathSymbol]:
+    def toggle_favorite(self, symbol_id: uuid.UUID) -> MathSymbol | None:
         """Toggle favorite status of a symbol."""
         sym = self._symbols.get(symbol_id)
         if sym is None:

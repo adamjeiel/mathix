@@ -7,26 +7,7 @@ filesystem access while preserving a clear persistence boundary."""
 
 from __future__ import annotations
 
-from mathix.core.repositories.base import (
-    FolderRepository,
-    LibraryRepository,
-    NoteRepository,
-    RepositoryError,
-    TagRepository,
-)
-from mathix.core.repositories.json_folder import JsonFolderRepository
+from mathix.core.repositories.base import LibraryRepository, RepositoryError
 from mathix.core.repositories.json_library import JsonLibraryRepository
-from mathix.core.repositories.json_note import JsonNoteRepository
-from mathix.core.repositories.json_tag import JsonTagRepository
 
-__all__ = [
-    "FolderRepository",
-    "JsonFolderRepository",
-    "JsonLibraryRepository",
-    "JsonNoteRepository",
-    "JsonTagRepository",
-    "LibraryRepository",
-    "NoteRepository",
-    "RepositoryError",
-    "TagRepository",
-]
+__all__ = ["JsonLibraryRepository", "LibraryRepository", "RepositoryError"]

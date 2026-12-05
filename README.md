@@ -18,7 +18,7 @@ Mathix is a native Linux desktop note-taking and knowledge organization applicat
 4. **Markdown as Source of Truth:** Notes are stored as ordinary UTF-8 `.md` files on the filesystem.
 5. **Native Qt Interface:** Crisp rendering, native performance, and a responsive widget-based UI.
 6. **Modular Architecture:** Clear separation of concerns between core logic, editor, math engine, UI, and platform services.
-7. **User Privacy & Data Integrity:** Absolute privacy with local storage and automated background backups.
+7. **User Privacy & Data Integrity:** Absolute privacy with local storage, plus automatic local backups.
 
 ## Technology Stack
 
@@ -26,6 +26,7 @@ Mathix is a native Linux desktop note-taking and knowledge organization applicat
 - **GUI Framework:** PySide6 (Qt Widgets)
 - **Testing:** pytest, pytest-qt
 - **Linting & Formatting:** Ruff
+- **Type Checking:** mypy
 - **Version Control:** Git
 - **Distribution:** Flatpak (future roadmap)
 
@@ -35,14 +36,17 @@ Mathix is in **Phase 5 (UI & Integration)**, still in progress. The foundation, 
 
 **Working today:**
 
-- Native Qt Widgets Markdown editor with math notebook grid background
-- Left sidebar folder tree with auto-hide on typing
-- Compact right-side math symbol toolbar (docked)
-- Topbar with Open Library, Open Note, and Settings
-- Gruvbox (dark) theme with Helvetica font
-- Open a library folder, browse its folders and `.md` notes, edit with autosave (atomic writes)
+- Native Qt Widgets Markdown editor with math notebook grid, line numbers and Markdown highlighting
+- Shortcuts: Ctrl+N (new note), Ctrl+S (save), Ctrl+B / Ctrl+I (bold / italic), Ctrl+\ (sidebar)
+- Compact auto-hide sidebar showing the real folders and `.md` notes of the library
+- Create, rename and delete notes and folders from the app (delete goes to the system trash)
+- Autosave with atomic writes, and a warning if a note is changed outside Mathix while open
+- Automatic periodic backups
+- Settings window (startup library, fonts, autosave delay, grid, backups, ...)
+- Compact right-side math symbol toolbar
+- Gruvbox (dark) theme
 
-**Not done yet (planned for the MVP):** rendering of LaTeX in the editor, automatic periodic backups, light/dark theme switch and Settings, reopening the last library, creating/renaming/deleting notes and folders from the app, keyboard shortcuts, colored tags.
+**Not done yet (see `docs/development/scope.md`):** rendering of LaTeX in the editor (engine still undecided), language selector (PT-BR/EN), release packaging.
 
 The application can be launched with `python3 -m mathix` or `mathix` after installation.
 
@@ -56,7 +60,7 @@ The application can be launched with `python3 -m mathix` or `mathix` after insta
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/username/mathix.git
+   git clone https://github.com/adamjeiel/mathix.git
    cd mathix
    ```
 
@@ -84,7 +88,7 @@ To run the application package bootstrap:
 python3 -m mathix
 ```
 
-## Development Commands
+## Development and Testing Commands
 
 - **Run code quality checks with Ruff:**
   ```bash
@@ -95,22 +99,23 @@ python3 -m mathix
   ```bash
   ruff format src tests
   ```
-- **Run test suite:**
+- **Run type checks with mypy:**
+  ```bash
+  mypy src
+  ```
+- **Run the whole test suite:**
   ```bash
   pytest
   ```
-
-## Testing Commands
-
-Execute unit tests with pytest:
-```bash
-pytest tests/unit
-```
-
-Execute integration tests:
-```bash
-pytest tests/integration
-```
+- **Run only the unit tests, or only the interface tests:**
+  ```bash
+  pytest tests/unit
+  pytest tests/unit/ui
+  ```
+- **Run interface tests without a screen (servers, CI):** set the Qt offscreen platform first.
+  ```bash
+  QT_QPA_PLATFORM=offscreen pytest tests/unit/ui
+  ```
 
 ## Repository Structure
 
@@ -155,41 +160,24 @@ mathix/
 - **The disk is the source of truth:** folders and `.md` files on disk *are* the library. The app never requires its own database to read them, and files edited or moved outside Mathix are simply picked up.
 - **Filesystem Hierarchy:** Free folder and subfolder structure mirroring user libraries.
 - **Atomic Writes:** Temporary file replacement strategy ensures notes are never corrupted during sudden power loss or crashes.
-- **Backups:** Configurable automatic periodic backups stored locally, compatible with third-party sync clients (such as Google Drive desktop clients).
+- **Backups:** Automatic periodic `.zip` backups stored locally in `~/.mathix/backups/` (outside the library), only when notes changed. Compatible with third-party sync clients (such as Google Drive desktop clients).
 
 ## Offline-First Policy
 
 Mathix does not rely on cloud services, remote servers, or online APIs for operation. All files, math rendering symbols, and metadata reside entirely on local storage.
 
-## MVP Scope
+## Scope and Roadmap
 
-- Multiple local libraries (one active at a time).
-- Free folder/subfolder hierarchy with multi-tag color support.
-- Native Qt Widgets Markdown editor with autosave and basic shortcuts (Ctrl+S, Ctrl+B, Ctrl+I).
-- Create, rename and delete notes/folders (delete goes to the system trash).
-- Direct LaTeX input with offline inline and block rendering (engine to be chosen, see `docs/decisions/0002-latex-rendering-engine.md`).
-- Compact right-side math symbol toolbar with auto-hide behavior.
-- Automatic periodic local backups.
-- Light and dark themes.
-
-## Features Explicitly Postponed
-
-The following features are out of scope for the MVP and are not implemented:
-- Plugin system.
-- AI features and assistants.
-- Graph view.
-- Calendar and daily notes.
-- Task aggregation.
-- Advanced global search.
-- Visual formula editor.
-- Interactive graphs and calculations.
-- Direct Google Drive API integration.
-- Tabs and command palette (`Ctrl+P`).
+The single source of truth for what is part of the MVP, what comes next and what is postponed
+is [`docs/development/scope.md`](docs/development/scope.md). It is intentionally not repeated here
+so that the lists cannot drift apart. The choice of the LaTeX rendering engine is tracked in
+`docs/decisions/0002-latex-rendering-engine.md`.
 
 ## References
 
 - See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design and component responsibilities.
 - See [AI-GUIDE.md](AI-GUIDE.md) for guidelines, coding standards, and workflows for AI coding agents.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes and [CHANGELOG.md](CHANGELOG.md) for the history of changes.
 
 ## License
 

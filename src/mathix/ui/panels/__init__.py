@@ -6,7 +6,7 @@ from mathix.ui.panels.sidebar import SidebarPanel
 from mathix.ui.panels.topbar import TopBarPanel
 
 __all__ = [
-    "TopBarPanel",
-    "SidebarPanel",
     "MathToolbarPanel",
+    "SidebarPanel",
+    "TopBarPanel",
 ]

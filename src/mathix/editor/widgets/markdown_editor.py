@@ -3,10 +3,17 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtCore import QRect, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QKeySequence, QPainter, QShortcut, QTextCursor
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QKeyEvent,
+    QKeySequence,
+    QPainter,
+    QPaintEvent,
+    QShortcut,
+    QTextCursor,
+)
 from PySide6.QtWidgets import QPlainTextEdit, QWidget
 
 from mathix.editor.markdown.emphasis import plan_emphasis
@@ -35,7 +42,7 @@ class MarkdownEditor(QPlainTextEdit):
     # Emitted when user requests math symbol insertion
     math_symbol_requested = Signal(str)  # LaTeX text to insert
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # Font setup
@@ -45,6 +52,9 @@ class MarkdownEditor(QPlainTextEdit):
 
         # Grid background state (Math notebook style)
         self._grid_enabled = True
+        self._show_line_numbers = True
+        self._font_family = ""  # "" = the application's default font
+        self._font_size = 11
 
         # Line number area
         self._line_number_area = LineNumberArea(self)
@@ -86,26 +96,48 @@ class MarkdownEditor(QPlainTextEdit):
     def apply_colors(self, colors: EditorPalette) -> None:
         """Use a color palette for background, text, grid, line numbers and highlighting."""
         self._colors = colors
-        # A style sheet on the widget itself wins over the application-wide one.
-        self.setStyleSheet(
-            f"QPlainTextEdit {{ background-color: {colors.background};"
-            f" color: {colors.text};"
-            f" selection-background-color: {colors.selection}; }}"
-        )
+        self._refresh_style_sheet()
         self._highlighter.set_palette(colors)
         self._line_number_area.update()
         self.viewport().update()
 
-    def line_number_area_width(self) -> int:
-        """Calculate width needed for line numbers."""
-        digits = len(str(max(1, self.blockCount())))
-        space = 10 + self.fontMetrics().horizontalAdvance("9") * digits
-        return space
+    def apply_font(self, family: str, size: int) -> None:
+        """Set the editor font (``family`` empty = default) and size in points."""
+        self._font_family, self._font_size = family, size
+        self._refresh_style_sheet()
+        self._highlighter.set_base_font_size(float(size))
+        self._update_line_number_area_width(0)
+        self._line_number_area.update()
 
-    def _update_line_number_area_width(self, _):
+    def _refresh_style_sheet(self) -> None:
+        # A style sheet on the widget itself wins over the application-wide one,
+        # which is also why the font is set here and not with setFont().
+        colors = self._colors
+        family = f" font-family: '{self._font_family}';" if self._font_family else ""
+        self.setStyleSheet(
+            f"QPlainTextEdit {{ background-color: {colors.background};"
+            f" color: {colors.text};"
+            f" selection-background-color: {colors.selection};"
+            f" font-size: {self._font_size}pt;{family} }}"
+        )
+
+    def set_line_numbers_visible(self, visible: bool) -> None:
+        """Show or hide the line numbers strip."""
+        self._show_line_numbers = visible
+        self._line_number_area.setVisible(visible)
+        self._update_line_number_area_width(0)
+
+    def line_number_area_width(self) -> int:
+        """Calculate width needed for line numbers (0 when they are hidden)."""
+        if not self._show_line_numbers:
+            return 0
+        digits = len(str(max(1, self.blockCount())))
+        return 10 + self.fontMetrics().horizontalAdvance("9") * digits
+
+    def _update_line_number_area_width(self, _: int) -> None:
         self.setViewportMargins(self.line_number_area_width(), 0, 0, 0)
 
-    def _update_line_number_area(self, rect: QRect, dy: int):
+    def _update_line_number_area(self, rect: QRect, dy: int) -> None:
         if dy:
             self._line_number_area.scroll(0, dy)
         else:
@@ -115,7 +147,7 @@ class MarkdownEditor(QPlainTextEdit):
         if rect.contains(self.viewport().rect()):
             self._update_line_number_area_width(0)
 
-    def line_number_area_paint_event(self, event):
+    def line_number_area_paint_event(self, event: QPaintEvent) -> None:
         painter = QPainter(self._line_number_area)
         colors = self._colors
         painter.fillRect(event.rect(), QColor(colors.gutter))
@@ -146,13 +178,13 @@ class MarkdownEditor(QPlainTextEdit):
     # Cursor & content handling
     # -----------------------------------------------------------------------
 
-    def _on_cursor_position_changed(self):
+    def _on_cursor_position_changed(self) -> None:
         cursor = self.textCursor()
         line = cursor.blockNumber() + 1
         column = cursor.columnNumber() + 1
         self.cursor_position_changed.emit(line, column)
 
-    def _on_text_changed(self):
+    def _on_text_changed(self) -> None:
         # Emit content change signal (autosave service will debounce)
         self.content_changed.emit(self.toPlainText())
 
@@ -246,7 +278,7 @@ class MarkdownEditor(QPlainTextEdit):
         self._grid_enabled = enabled
         self.viewport().update()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         """Custom paint event to draw math notebook grid lines on the viewport safely."""
         if self._grid_enabled:
             viewport = self.viewport()
@@ -287,7 +319,7 @@ class MarkdownEditor(QPlainTextEdit):
 
         super().paintEvent(event)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         """Handle key press events for indentation and unindentation."""
         # Handle Tab key for indentation
         if event.key() == Qt.Key.Key_Tab and not event.modifiers():
@@ -309,7 +341,7 @@ class MarkdownEditor(QPlainTextEdit):
             return
         super().keyPressEvent(event)
 
-    def _indent_selection(self, cursor: QTextCursor):
+    def _indent_selection(self, cursor: QTextCursor) -> None:
         """Indent all lines in the selection."""
         cursor.beginEditBlock()
         start_line = cursor.selectionStart()
@@ -328,7 +360,7 @@ class MarkdownEditor(QPlainTextEdit):
             block_cursor.insertText("    ")
         cursor.endEditBlock()
 
-    def _unindent_selection(self, cursor: QTextCursor):
+    def _unindent_selection(self, cursor: QTextCursor) -> None:
         """Remove one level of indentation from selected lines."""
         cursor.beginEditBlock()
         start_line = cursor.selectionStart()

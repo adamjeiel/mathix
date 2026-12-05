@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Plain data objects describing Markdown pieces found in a note.
-"""
+"""Plain data objects describing Markdown pieces found in a note."""
 
 from __future__ import annotations
 

@@ -8,9 +8,8 @@ and hides while the user types, reappearing when typing stops.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
-from PySide6.QtCore import QDir, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QDir, QModelIndex, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QFileSystemModel, QMenu, QTreeView, QVBoxLayout, QWidget
 
@@ -35,7 +34,7 @@ class SidebarPanel(QWidget):
     rename_requested = Signal(str)
     delete_requested = Signal(str)
 
-    def __init__(self, parent: Optional[QWidget] = None, *, typing_idle_ms: int = 1000) -> None:
+    def __init__(self, parent: QWidget | None = None, *, typing_idle_ms: int = 1000) -> None:
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
@@ -50,8 +49,8 @@ class SidebarPanel(QWidget):
         self._show_timer.setInterval(typing_idle_ms)
         self._show_timer.timeout.connect(self._reveal_sidebar)
 
-        self._fs_model: Optional[QFileSystemModel] = None
-        self._current_library: Optional[Library] = None
+        self._fs_model: QFileSystemModel | None = None
+        self._current_library: Library | None = None
         self._tree_view.clicked.connect(self._on_item_clicked)
 
         # Right-click menu and keyboard shortcuts (active while the tree has focus)
@@ -81,7 +80,7 @@ class SidebarPanel(QWidget):
         for column in (1, 2, 3):  # keep only the name column
             self._tree_view.hideColumn(column)
 
-    def _on_item_clicked(self, index) -> None:
+    def _on_item_clicked(self, index: QModelIndex) -> None:
         if self._fs_model is None:
             return
         path = Path(self._fs_model.filePath(index))
@@ -92,7 +91,7 @@ class SidebarPanel(QWidget):
     # Create / rename / delete requests
     # -----------------------------------------------------------------------
 
-    def selected_path(self) -> Optional[Path]:
+    def selected_path(self) -> Path | None:
         """Path of the item currently selected in the tree (None if none)."""
         if self._fs_model is None:
             return None
@@ -101,7 +100,7 @@ class SidebarPanel(QWidget):
             return None
         return Path(self._fs_model.filePath(index))
 
-    def folder_for(self, path: Optional[Path]) -> Optional[Path]:
+    def folder_for(self, path: Path | None) -> Path | None:
         """Folder where a new item belongs: the item itself if it is a folder,
         its parent if it is a note, and the library root if nothing is given."""
         if self._current_library is None:
@@ -110,7 +109,7 @@ class SidebarPanel(QWidget):
             return self._current_library.root_path
         return path if path.is_dir() else path.parent
 
-    def selected_folder(self) -> Optional[Path]:
+    def selected_folder(self) -> Path | None:
         """Folder where a new item should go, based on the current selection."""
         return self.folder_for(self.selected_path())
 
@@ -123,7 +122,7 @@ class SidebarPanel(QWidget):
         if self._fs_model is None:
             return
         index = self._tree_view.indexAt(position)
-        path: Optional[Path] = None
+        path: Path | None = None
         if index.isValid():
             self._tree_view.setCurrentIndex(index)
             path = Path(self._fs_model.filePath(index))

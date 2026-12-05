@@ -58,6 +58,17 @@ def unique_path(parent: Path, stem: str, suffix: str = "") -> Path:
     return candidate
 
 
+def save_conflict_copy(path: Path, content: str, *, stamp: str) -> Path:
+    """Write ``content`` next to ``path`` as "<name> (conflito <stamp>).md" and return it.
+
+    Used when a note changed on disk while the user had unsaved edits: their
+    text is kept in a sibling file instead of being lost or overwriting the disk.
+    """
+    copy = unique_path(path.parent, f"{path.stem} (conflito {stamp})", path.suffix)
+    atomic_write_text(copy, content)
+    return copy
+
+
 def _is_inside(root: Path, path: Path, *, allow_root: bool) -> bool:
     """True if ``path`` is inside ``root`` (symlinks and ``..`` resolved)."""
     root_resolved = root.resolve()

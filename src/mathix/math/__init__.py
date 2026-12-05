@@ -28,21 +28,21 @@ from mathix.math.symbols import (
 )
 
 __all__ = [
+    "ExtractedLaTeX",
+    "InsertionResult",
     # LaTeX parsing
     "LaTeXKind",
     "LaTeXValidationResult",
-    "ExtractedLaTeX",
-    "validate_latex_syntax",
-    "normalize_latex",
-    "extract_all_latex",
-    # Symbol catalog
-    "SymbolCategory",
     "MathSymbol",
-    "SymbolCatalog",
     # Snippet insertion
     "MathWrapMode",
-    "InsertionResult",
-    "format_math_snippet",
+    "SymbolCatalog",
+    # Symbol catalog
+    "SymbolCategory",
     "calculate_symbol_insertion",
+    "extract_all_latex",
+    "format_math_snippet",
+    "normalize_latex",
+    "validate_latex_syntax",
     "wrap_selection_in_math",
 ]

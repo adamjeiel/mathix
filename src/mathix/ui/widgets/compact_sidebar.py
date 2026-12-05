@@ -11,8 +11,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
@@ -23,7 +21,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QEnterEvent
+from PySide6.QtGui import QEnterEvent, QResizeEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
 from mathix.ui.themes.gruvbox import GruvboxPalette
@@ -53,17 +51,17 @@ class _EdgeTrigger(QWidget):
 class CompactSidebarHost(QWidget):
     """Shows ``content`` (the editor) full width and floats ``sidebar`` over its left edge."""
 
-    def __init__(
-        self, content: QWidget, sidebar: QWidget, parent: Optional[QWidget] = None
-    ) -> None:
+    def __init__(self, content: QWidget, sidebar: QWidget, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._sidebar = sidebar
         self._shown = False
         self._animated = True
+        self._pinned = False  # True: always visible, next to the editor
+        self._hide_delay_ms = HIDE_DELAY_MS
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(content)
+        self._layout = QHBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.addWidget(content)
 
         # The sidebar is NOT in the layout: it is a free-floating child on top.
         sidebar.setParent(self)
@@ -118,11 +116,24 @@ class CompactSidebarHost(QWidget):
         self._sidebar.raise_()
         self._move_sidebar_to(0, animated=animated)
 
+    def set_compact(self, compact: bool) -> None:
+        """Compact: floats and hides itself. Not compact: always visible beside the editor."""
+        self._pinned = not compact
+        self._layout.setContentsMargins(SIDEBAR_WIDTH if self._pinned else 0, 0, 0, 0)
+        if self._pinned:
+            self.show_sidebar(animated=False)
+        else:
+            self.request_hide()
+
+    def set_hide_delay(self, milliseconds: int) -> None:
+        """How long after the mouse leaves before the sidebar slides out."""
+        self._hide_delay_ms = milliseconds
+
     def hide_sidebar(self, *, animated: bool = True) -> None:
         """Slide the sidebar out."""
         self._reveal_timer.stop()
         self._hide_timer.stop()
-        if not self._shown:
+        if not self._shown or self._pinned:
             return
         self._shown = False
         self._move_sidebar_to(-SIDEBAR_WIDTH, animated=animated)
@@ -134,10 +145,10 @@ class CompactSidebarHost(QWidget):
         else:
             self.show_sidebar()
 
-    def request_hide(self, delay_ms: int = HIDE_DELAY_MS) -> None:
+    def request_hide(self, delay_ms: int | None = None) -> None:
         """Hide after ``delay_ms``, unless the mouse is on the sidebar or a menu is open."""
-        if self._shown:
-            self._hide_timer.start(delay_ms)
+        if self._shown and not self._pinned:
+            self._hide_timer.start(self._hide_delay_ms if delay_ms is None else delay_ms)
 
     # -----------------------------------------------------------------------
     # Internals
@@ -188,9 +199,9 @@ class CompactSidebarHost(QWidget):
                 self._hide_timer.stop()
             elif event.type() == QEvent.Type.Leave:
                 self.request_hide()
-        return super().eventFilter(watched, event)
+        return bool(super().eventFilter(watched, event))
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         height = self.height()
         self._trigger.setGeometry(0, 0, TRIGGER_WIDTH, height)

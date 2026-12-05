@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The user's settings as one typed object, with validation (no Qt).
+
+``Settings`` lists every preference the Settings window offers, with its default.
+``settings_from_dict`` turns whatever is in the config file into a valid
+``Settings``: a missing key gets its default and a wrong type or an
+out-of-range number is replaced or clamped, so a hand-edited or corrupted file
+can never crash the app. Reading and writing the file is done in
+``platform/config.py`` (``load_settings`` / ``save_settings``).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, fields
+from typing import Any
+
+STARTUP_LAST = "last"  # reopen the library used last time
+STARTUP_FOLDER = "folder"  # always open one chosen folder
+STARTUP_MODES = (STARTUP_LAST, STARTUP_FOLDER)
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    """Every user preference, with its default value."""
+
+    # General
+    startup_mode: str = STARTUP_LAST
+    startup_folder: str = ""
+    # Editor
+    editor_font_family: str = ""  # "" = the application's default font
+    editor_font_size: int = 11
+    autosave_interval_ms: int = 1000
+    show_grid: bool = True
+    show_line_numbers: bool = True
+    # Appearance
+    ui_font_size: int = 11
+    sidebar_compact: bool = True  # False = sidebar always visible next to the editor
+    sidebar_hide_delay_ms: int = 600
+    # Backup
+    backup_enabled: bool = True
+    backup_interval_minutes: int = 10
+    backup_keep: int = 10
+    backup_directory: str = ""  # "" = ~/.mathix/backups
+
+
+# (minimum, maximum) for every number; also used by the Settings window.
+LIMITS: dict[str, tuple[int, int]] = {
+    "editor_font_size": (8, 32),
+    "autosave_interval_ms": (500, 10_000),
+    "ui_font_size": (8, 24),
+    "sidebar_hide_delay_ms": (200, 3_000),
+    "backup_interval_minutes": (1, 120),
+    "backup_keep": (1, 100),
+}
+
+
+def settings_to_dict(settings: Settings) -> dict[str, Any]:
+    """Plain dictionary, ready for JSON."""
+    return asdict(settings)
+
+
+def _clean(name: str, value: Any, default: Any) -> Any:
+    """Return ``value`` if it is valid for the setting, otherwise a safe replacement."""
+    if isinstance(default, bool):
+        return value if isinstance(value, bool) else default
+    if isinstance(default, int):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return default
+        low, high = LIMITS.get(name, (value, value))
+        return max(low, min(high, value))
+    if not isinstance(value, str):
+        return default
+    if name == "startup_mode" and value not in STARTUP_MODES:
+        return default
+    return value
+
+
+def settings_from_dict(data: Mapping[str, Any]) -> Settings:
+    """Build valid ``Settings`` from loose data (unknown keys are ignored)."""
+    defaults = Settings()
+    values = {
+        field.name: _clean(
+            field.name,
+            data.get(field.name, getattr(defaults, field.name)),
+            getattr(defaults, field.name),
+        )
+        for field in fields(Settings)
+    }
+    return Settings(**values)

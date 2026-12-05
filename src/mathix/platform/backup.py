@@ -13,11 +13,9 @@ it closes. Only the newest ``keep`` backups are kept.
 from __future__ import annotations
 
 import hashlib
-import os
 import zipfile
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 NOTE_SUFFIX = ".md"
 DEFAULT_KEEP = 10
@@ -36,7 +34,7 @@ def backup_dir_for(backup_root: Path, library_root: Path) -> Path:
     path, so two different libraries called "Notes" never mix their backups.
     """
     resolved = library_root.resolve()
-    fingerprint = hashlib.sha1(str(resolved).encode("utf-8")).hexdigest()[:8]  # noqa: S324
+    fingerprint = hashlib.sha1(str(resolved).encode("utf-8")).hexdigest()[:8]
     return backup_root / f"{resolved.name or 'library'}-{fingerprint}"
 
 
@@ -72,8 +70,8 @@ def needs_backup(library_root: Path, dest_dir: Path) -> bool:
 
 
 def create_backup(
-    library_root: Path, dest_dir: Path, *, now: Optional[datetime] = None
-) -> Optional[Path]:
+    library_root: Path, dest_dir: Path, *, now: datetime | None = None
+) -> Path | None:
     """Zip every note of the library into ``dest_dir``. Returns None if there are none."""
     notes = iter_notes(library_root)
     if not notes:
@@ -91,7 +89,7 @@ def create_backup(
         with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:
             for note in notes:
                 archive.write(note, note.relative_to(library_root).as_posix())
-        os.replace(temp, target)
+        temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)
     return target
@@ -112,8 +110,8 @@ def run_backup(
     *,
     keep: int = DEFAULT_KEEP,
     force: bool = False,
-    now: Optional[datetime] = None,
-) -> Optional[Path]:
+    now: datetime | None = None,
+) -> Path | None:
     """Back up the library if anything changed since the last backup.
 
     Returns the new backup, or None when there was nothing to do.

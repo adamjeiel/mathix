@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Library model: a notes folder registered in Mathix.
-"""
+"""The Library model: a notes folder registered in Mathix."""
 
 from __future__ import annotations
 

@@ -15,10 +15,10 @@ from mathix.math.latex.parser import (
 )
 
 __all__ = [
+    "ExtractedLaTeX",
     "LaTeXKind",
     "LaTeXValidationResult",
-    "ExtractedLaTeX",
-    "validate_latex_syntax",
-    "normalize_latex",
     "extract_all_latex",
+    "normalize_latex",
+    "validate_latex_syntax",
 ]

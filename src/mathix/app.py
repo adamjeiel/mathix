@@ -8,13 +8,25 @@ and diagnostics.
 
 from __future__ import annotations
 
+import os
 import sys
-from typing import Optional
 
 from mathix import __app_name__, __status__, __version__
 
 
-def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
+def prefer_system_dialogs() -> None:
+    """Ask Qt to use the desktop's own file dialogs (through the XDG portal) on Linux.
+
+    Without this, Qt may draw its own generic file chooser, which looks different
+    from the rest of the system. If the portal is not available Qt quietly falls
+    back to its own dialog, and a value already set by the user is never replaced.
+    Must run before the ``QApplication`` is created.
+    """
+    if sys.platform.startswith("linux"):
+        os.environ.setdefault("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
+
+
+def main(headless: bool = False, argv: list[str] | None = None) -> int:
     """Run the Mathix application bootstrap and return an exit code.
 
     Args:
@@ -40,6 +52,7 @@ def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
         from mathix.ui.themes import apply_gruvbox_theme  # noqa: PLC0415
         from mathix.ui.windows import MainWindow  # noqa: PLC0415
 
+        prefer_system_dialogs()
         app = QApplication.instance()
         if app is None:
             app = QApplication(args)
@@ -51,7 +64,7 @@ def main(headless: bool = False, argv: Optional[list[str]] = None) -> int:
         window = MainWindow()
         window.show()
 
-        return app.exec()
+        return int(app.exec())
     except ImportError as exc:
         # Show the REAL cause: any broken import used to be reported as
         # "PySide6 is not available", which hid the actual bug.

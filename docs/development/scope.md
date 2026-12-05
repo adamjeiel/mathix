@@ -15,10 +15,14 @@ of what is in scope. Agents must not build anything not listed under MVP.
 7. Dark Gruvbox theme with the chosen colors.
 8. Automatic periodic backup with fixed values (every 10 min, only if notes changed, keep last 10),
    as `.zip` files in `~/.mathix/backups/<library>/`, outside the library.
-9. `.desktop` launcher and GitHub release.
+9. Settings window: library opened at startup (last one or a fixed folder), editor font and size,
+   autosave delay, grid and line numbers, interface font size, sidebar mode, backup options.
+10. Language selector (Portuguese/English) with every UI text in separate translation files,
+    so adding or removing a language is easy (its own patch, after Settings).
+11. `.desktop` launcher and GitHub release.
 
 ## Next (v0.2)
-Light/dark switch and Settings; colored multi-tags on folders; `[[Note]]` links;
+Light/dark theme switch (added to Settings); colored multi-tags on folders; `[[Note]]` links;
 custom folder order; editable favorites/formulary; read mode / side panel with
 all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX errors.
 

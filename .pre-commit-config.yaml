@@ -1,0 +1,10 @@
+# Runs Ruff automatically before each commit.
+# One-time setup:  pip install pre-commit && pre-commit install
+# Update versions: pre-commit autoupdate
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format

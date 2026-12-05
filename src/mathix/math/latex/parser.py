@@ -176,9 +176,9 @@ def normalize_latex(latex: str, *, is_block: bool = False) -> str:
         text = text[2:-2].strip()
     elif text.startswith("$") and text.endswith("$") and len(text) >= 2:
         text = text[1:-1].strip()
-    elif text.startswith(r"\(") and text.endswith(r"\)") and len(text) >= 4:
-        text = text[2:-2].strip()
-    elif text.startswith(r"\[") and text.endswith(r"\]") and len(text) >= 4:
+    elif (text.startswith(r"\(") and text.endswith(r"\)") and len(text) >= 4) or (
+        text.startswith(r"\[") and text.endswith(r"\]") and len(text) >= 4
+    ):
         text = text[2:-2].strip()
 
     if is_block:
@@ -216,10 +216,7 @@ def extract_all_latex(text: str) -> list[ExtractedLaTeX]:
     covered_spans: list[tuple[int, int]] = []
 
     def is_covered(start: int, end: int) -> bool:
-        for c_start, c_end in covered_spans:
-            if not (end <= c_start or start >= c_end):
-                return True
-        return False
+        return any(not (end <= c_start or start >= c_end) for c_start, c_end in covered_spans)
 
     # 1. Search block double dollars $$...$$
     for m in block_double_dollar.finditer(text):

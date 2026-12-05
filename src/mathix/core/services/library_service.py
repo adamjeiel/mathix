@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Business rules for libraries.
-"""
+"""Business rules for libraries."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence
 from uuid import UUID
 
 from mathix.core.models import (
@@ -67,7 +66,7 @@ class LibraryService:
         self._repo.set_active(library.id)
         return library
 
-    def get_library(self, library_id: UUID) -> Optional[Library]:
+    def get_library(self, library_id: UUID) -> Library | None:
         """Retrieve a library by ID."""
         return self._repo.get(library_id)
 
@@ -90,12 +89,12 @@ class LibraryService:
             raise ServiceError(f"Library {library_id} not found")
         self._repo.remove(library_id)
 
-    def set_active_library(self, library_id: Optional[UUID]) -> None:
+    def set_active_library(self, library_id: UUID | None) -> None:
         """Set the active library (or None to clear)."""
         if library_id is not None and self._repo.get(library_id) is None:
             raise ServiceError(f"Library {library_id} not found")
         self._repo.set_active(library_id)
 
-    def get_active_library(self) -> Optional[Library]:
+    def get_active_library(self) -> Library | None:
         """Get the currently active library."""
         return self._repo.get_active()
