@@ -164,7 +164,7 @@ LaTeX expressions are rendered entirely offline using local rendering engines or
 
 - **Left Sidebar:** Folder tree navigation (implemented).
 - **Central Area:** Writing area (implemented).
-- **Topbar:** General options and note favorites (implemented).
+- **Sidebar footer:** Open Library, Open Note and Settings buttons at the bottom of the sidebar (implemented). There is no topbar.
 - **Right Toolbar:** Compact math symbol insertion toolbar with proximity auto-hide (implemented).
 - **Themes:** Palettes are managed centrally via `ui/themes/`. Implemented: Gruvbox dark only. Planned: light theme and a theme switcher.
 

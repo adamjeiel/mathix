@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The words and numbers shown in the status bar (plain functions, no Qt).
+
+Keeping them out of the window class makes them easy to test and, later, easy to
+translate: this is the only place that decides what the status bar says.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from pathlib import Path
+
+from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
+
+
+class SaveState(Enum):
+    """Whether the open note is safely on disk."""
+
+    SAVED = "saved"
+    EDITING = "editing"
+    FAILED = "failed"
+
+
+NO_NOTE_TEXT = "No note open"
+
+
+def count_words(text: str) -> int:
+    """Number of words (runs of non-space characters) in ``text``."""
+    return len(text.split())
+
+
+def format_words(count: int) -> str:
+    """ "1 word" / "12 words"."""
+    return f"{count} word" if count == 1 else f"{count} words"
+
+
+def format_cursor(line: int, column: int) -> str:
+    """ "Ln 3, Col 14" (both counted from 1)."""
+    return f"Ln {line}, Col {column}"
+
+
+def display_path(note: Path | None, library_root: Path | None) -> str:
+    """Path of the open note relative to its library, e.g. "Calculus/Limits.md"."""
+    if note is None:
+        return NO_NOTE_TEXT
+    if library_root is not None:
+        try:
+            return note.relative_to(library_root).as_posix()
+        except ValueError:
+            pass  # the note lives outside the library: show it by name only
+    return note.name
+
+
+_LABELS = {
+    SaveState.SAVED: "Saved",
+    SaveState.EDITING: "Editing…",
+    SaveState.FAILED: "Not saved",
+}
+
+
+def save_badge(state: SaveState, tokens: Tokens = GRUVBOX_DARK_TOKENS) -> str:
+    """Small rich-text label: a colored dot followed by the state's name."""
+    color = {
+        SaveState.SAVED: tokens.success,
+        SaveState.EDITING: tokens.accent,
+        SaveState.FAILED: tokens.danger,
+    }[state]
+    return f'<span style="color:{color}">●</span> {_LABELS[state]}'

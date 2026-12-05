@@ -8,12 +8,22 @@ and hides while the user types, reappearing when typing stops.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from PySide6.QtCore import QDir, QModelIndex, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QDir, QModelIndex, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QFileSystemModel, QMenu, QTreeView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFileSystemModel,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QTreeView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from mathix.core.models import Library
+from mathix.ui.resources.icons import ThemedFileIcons, make_icon
 
 
 class SidebarPanel(QWidget):
@@ -24,6 +34,8 @@ class SidebarPanel(QWidget):
         new_note_requested / new_folder_requested: Emitted with the folder
             where the new item should be created.
         rename_requested / delete_requested: Emitted with the item's path.
+        open_library_requested / open_note_requested / settings_requested: Emitted by
+            the three buttons at the bottom of the sidebar.
 
     The sidebar only ASKS (emits signals); the main window does the work.
     """
@@ -33,16 +45,29 @@ class SidebarPanel(QWidget):
     new_folder_requested = Signal(str)
     rename_requested = Signal(str)
     delete_requested = Signal(str)
+    open_library_requested = Signal()
+    open_note_requested = Signal()
+    settings_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None, *, typing_idle_ms: int = 1000) -> None:
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 5, 5, 5)
+        layout.setContentsMargins(0, 4, 0, 0)
+        layout.setSpacing(2)
+
+        # Name of the open library, so the tree always says where it comes from.
+        self._header = QLabel("No library", self)
+        self._header.setObjectName("sidebarHeader")
+        layout.addWidget(self._header)
 
         self._tree_view = QTreeView(self)
         self._tree_view.setHeaderHidden(True)
-        layout.addWidget(self._tree_view)
+        self._tree_view.setIndentation(16)
+        self._tree_view.setUniformRowHeights(True)
+        self._tree_view.setIconSize(QSize(16, 16))
+        layout.addWidget(self._tree_view, stretch=1)
+        layout.addWidget(self._build_footer())
 
         self._show_timer = QTimer(self)
         self._show_timer.setSingleShot(True)
@@ -63,12 +88,48 @@ class SidebarPanel(QWidget):
         self._delete_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._delete_shortcut.activated.connect(self._delete_selected)
 
+    def _build_footer(self) -> QWidget:
+        """The three global actions, stacked at the bottom of the sidebar."""
+        footer = QWidget(self)
+        footer.setObjectName("sidebarFooter")
+        footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        layout = QVBoxLayout(footer)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(2)
+
+        def action(icon: str, text: str, tooltip: str, signal: Any) -> QPushButton:
+            button = QPushButton(text, footer)
+            button.setObjectName("sidebarAction")
+            button.setIcon(make_icon(icon))
+            button.setIconSize(QSize(18, 18))
+            button.setToolTip(tooltip)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFlat(True)
+            button.clicked.connect(signal)
+            layout.addWidget(button)
+            return button
+
+        self.btn_open_library = action(
+            "library",
+            "Open Library",
+            "Choose the folder that holds your notes",
+            self.open_library_requested,
+        )
+        self.btn_open_note = action(
+            "note", "Open Note", "Open a note file", self.open_note_requested
+        )
+        self.btn_settings = action("settings", "Settings", "Settings", self.settings_requested)
+        return footer
+
     def set_library(self, library: Library) -> None:
         """Show the real folder tree of a library."""
         self._current_library = library
+        self._header.setText(library.name)
         root = str(library.root_path)
 
         model = QFileSystemModel(self)
+        self._icons = ThemedFileIcons()  # kept alive: the model does not own the provider
+        model.setIconProvider(self._icons)
         model.setNameFilters(["*.md"])
         model.setNameFilterDisables(False)  # hide other files instead of greying
         model.setFilter(QDir.Filter.AllDirs | QDir.Filter.Files | QDir.Filter.NoDotAndDotDot)

@@ -10,6 +10,9 @@ from __future__ import annotations
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
+from mathix.ui.themes.stylesheet import build_stylesheet
+from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS
+
 
 class GruvboxPalette:
     """Universal Gruvbox color definitions."""
@@ -52,46 +55,33 @@ def apply_gruvbox_theme(app: QApplication) -> None:
     font = QFont("Helvetica", 11)
     app.setFont(font)
 
-    # Set up Qt Palette for Gruvbox
+    # The Qt palette gives sensible defaults to widgets the style sheet does not cover.
+    t = GRUVBOX_DARK_TOKENS
     palette = QPalette()
-    p = GruvboxPalette
-
-    palette.setColor(QPalette.ColorRole.Window, QColor(p.BLACK))
-    palette.setColor(QPalette.ColorRole.WindowText, QColor(p.ACCENT))
-    palette.setColor(QPalette.ColorRole.Base, QColor(p.BLACK))
-    palette.setColor(QPalette.ColorRole.AlternateBase, QColor(p.RAISED))
-    palette.setColor(QPalette.ColorRole.Text, QColor(p.ACCENT))
-    palette.setColor(QPalette.ColorRole.Button, QColor(p.RAISED))
-    palette.setColor(QPalette.ColorRole.ButtonText, QColor(p.ACCENT))
-    palette.setColor(QPalette.ColorRole.Highlight, QColor(p.ACCENT))
-    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(p.BLACK))
+    for role, color in (
+        (QPalette.ColorRole.Window, t.canvas),
+        (QPalette.ColorRole.WindowText, t.text),
+        (QPalette.ColorRole.Base, t.canvas),
+        (QPalette.ColorRole.AlternateBase, t.panel),
+        (QPalette.ColorRole.Text, t.text),
+        (QPalette.ColorRole.Button, t.raised),
+        (QPalette.ColorRole.ButtonText, t.text),
+        (QPalette.ColorRole.Highlight, t.accent),
+        (QPalette.ColorRole.HighlightedText, t.on_accent),
+        (QPalette.ColorRole.PlaceholderText, t.text_muted),
+        (QPalette.ColorRole.ToolTipBase, t.chrome),
+        (QPalette.ColorRole.ToolTipText, t.text),
+        (QPalette.ColorRole.Link, t.accent),
+    ):
+        palette.setColor(role, QColor(color))
+    for role in (
+        QPalette.ColorRole.WindowText,
+        QPalette.ColorRole.Text,
+        QPalette.ColorRole.ButtonText,
+    ):
+        palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(t.text_muted))
 
     app.setPalette(palette)
 
-    # Global stylesheet for specific widget adjustments
-    stylesheet = f"""
-        QMainWindow, QWidget {{
-            background-color: {p.BLACK};
-            color: {p.ACCENT};
-            font-family: 'Helvetica';
-        }}
-        QMenuBar, QToolBar, QStatusBar {{
-            background-color: {p.RAISED};
-            color: {p.ACCENT};
-        }}
-        QPushButton {{
-            background-color: {p.RAISED};
-            border: 1px solid {p.RAISED_HOVER};
-            padding: 5px 10px;
-            border-radius: 4px;
-        }}
-        QPushButton:hover {{
-            background-color: {p.RAISED_HOVER};
-        }}
-        QTreeView {{
-            selection-background-color: {p.ACCENT};
-            selection-color: {p.BLACK};
-        }}
-    """
-    # The editor colors itself (see editor/palette.py), so no QPlainTextEdit rule here.
-    app.setStyleSheet(stylesheet)
+    # Rules for every widget kind (buttons, inputs, scroll bars...) come from the tokens.
+    app.setStyleSheet(build_stylesheet(t))

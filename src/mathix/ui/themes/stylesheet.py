@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Builds the application-wide Qt style sheet (QSS) from the design tokens.
+
+Widgets opt in by object name (``#sidebarFooter``, ``#symbolButton``...), so the rules here
+never leak onto widgets that style themselves, such as the Markdown editor.
+Qt style sheets are CSS-like but limited: no shadows, transitions or custom
+properties, which is why every value is filled in by Python below.
+"""
+
+from __future__ import annotations
+
+from mathix.ui.themes.tokens import Tokens
+
+
+def build_stylesheet(t: Tokens) -> str:
+    """Return the full QSS text for ``t``."""
+    return f"""
+/* ---- Base ---- */
+QMainWindow, QDialog {{ background-color: {t.canvas}; }}
+QWidget {{ color: {t.text}; font-family: 'Helvetica'; }}
+QWidget:disabled {{ color: {t.text_muted}; }}
+QLabel {{ background: transparent; }}
+QMainWindow::separator {{ background: {t.border}; width: 1px; height: 1px; }}
+QDockWidget {{ border: none; }}
+
+/* ---- Buttons ---- */
+QPushButton {{
+    background-color: {t.raised};
+    border: 1px solid {t.border};
+    border-radius: {t.radius_small}px;
+    padding: 6px 14px;
+}}
+QPushButton:hover {{ background-color: {t.raised_hover}; }}
+QPushButton:pressed {{ background-color: {t.raised_hover}; }}
+QPushButton:focus {{ border-color: {t.accent}; }}
+QPushButton:disabled {{ color: {t.text_muted}; background-color: {t.panel}; }}
+QPushButton:default {{
+    background-color: {t.accent};
+    border-color: {t.accent};
+    color: {t.on_accent};
+    font-weight: 600;
+}}
+QPushButton:default:hover {{ background-color: {t.text_strong}; border-color: {t.text_strong}; }}
+
+QToolButton {{
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: {t.radius_small}px;
+    padding: 6px 10px;
+}}
+QToolButton:hover {{ background-color: {t.raised}; }}
+QToolButton:pressed {{ background-color: {t.raised_hover}; }}
+QToolButton:checked {{
+    background-color: {t.accent_soft};
+    border-color: {t.accent};
+    color: {t.text_strong};
+}}
+QToolButton:focus {{ border-color: {t.accent}; }}
+
+/* ---- Symbol palette ---- */
+#mathPanel {{
+    background-color: {t.chrome};
+    border-left: 1px solid {t.border};
+}}
+#panelTitle {{
+    color: {t.text_muted};
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 2px 6px 2px;
+}}
+#symbolButton {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+    padding: 0px;
+    font-size: 16px;
+}}
+#symbolButton:hover {{ background-color: {t.raised}; border-color: {t.accent}; }}
+#symbolButton:pressed {{ background-color: {t.accent_soft}; }}
+
+/* ---- Sidebar and file tree ---- */
+#sidebarFooter {{
+    background-color: {t.chrome};
+    border-top: 1px solid {t.border};
+}}
+#sidebarAction {{
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: {t.radius_small}px;
+    padding: 7px 10px;
+    text-align: left;
+}}
+#sidebarAction:hover {{ background-color: {t.raised}; }}
+#sidebarAction:pressed {{ background-color: {t.raised_hover}; }}
+#sidebarAction:focus {{ border-color: {t.accent}; }}
+
+#sidebarHeader {{
+    color: {t.text_strong};
+    font-weight: 600;
+    padding: 10px 12px 4px 12px;
+}}
+QTreeView {{
+    background-color: {t.chrome};
+    border: none;
+    outline: 0;
+}}
+QTreeView::item {{
+    padding: 5px 4px;
+    margin: 1px 6px 1px 2px;
+    border-radius: {t.radius_small}px;
+}}
+QTreeView::item:hover:!selected {{ background-color: {t.raised}; }}
+QTreeView::item:selected {{
+    background-color: {t.accent_soft};
+    color: {t.text_strong};
+}}
+
+/* ---- Settings window lists ---- */
+QListWidget {{
+    background-color: {t.chrome};
+    border: none;
+    border-right: 1px solid {t.border};
+    outline: 0;
+    padding: 8px 6px;
+}}
+QListWidget::item {{
+    padding: 8px 12px;
+    margin: 1px 0px;
+    border-radius: {t.radius_small}px;
+}}
+QListWidget::item:hover:!selected {{ background-color: {t.raised}; }}
+QListWidget::item:selected {{
+    background-color: {t.accent_soft};
+    color: {t.text_strong};
+}}
+
+/* ---- Read-only text (Markdown reference) ---- */
+QTextBrowser {{ background-color: transparent; border: none; }}
+
+/* ---- Inputs ---- */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    border-radius: {t.radius_small}px;
+    padding: 5px 8px;
+    selection-background-color: {t.accent};
+    selection-color: {t.on_accent};
+}}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
+    border-color: {t.accent};
+}}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {{ color: {t.text_muted}; }}
+QComboBox QAbstractItemView {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    outline: 0;
+    selection-background-color: {t.accent_soft};
+    selection-color: {t.text_strong};
+}}
+QCheckBox, QRadioButton {{ spacing: 8px; background: transparent; }}
+QGroupBox {{
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+    margin-top: 12px;
+    padding: 12px;
+}}
+QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 4px; color: {t.text_muted}; }}
+
+/* ---- Menus and tooltips ---- */
+QMenu {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    padding: 6px;
+}}
+QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 4px; }}
+QMenu::item:selected {{ background-color: {t.accent_soft}; color: {t.text_strong}; }}
+QMenu::separator {{ height: 1px; background: {t.border}; margin: 6px 4px; }}
+QToolTip {{
+    background-color: {t.chrome};
+    color: {t.text};
+    border: 1px solid {t.border};
+    padding: 4px 8px;
+}}
+
+/* ---- Status bar ---- */
+#statusToggle {{ padding: 2px 8px; }}
+QStatusBar {{
+    background-color: {t.chrome};
+    border-top: 1px solid {t.border};
+    color: {t.text_muted};
+}}
+QStatusBar::item {{ border: none; }}
+QStatusBar QLabel {{ color: {t.text_muted}; font-size: 12px; padding: 2px 8px; }}
+
+/* ---- Scroll bars: thin, no arrows ---- */
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0px; }}
+QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 0px; }}
+QScrollBar::handle:vertical {{
+    background: {t.raised_hover};
+    border-radius: 4px;
+    min-height: 32px;
+    margin: 2px 2px 2px 2px;
+}}
+QScrollBar::handle:horizontal {{
+    background: {t.raised_hover};
+    border-radius: 4px;
+    min-width: 32px;
+    margin: 2px 2px 2px 2px;
+}}
+QScrollBar::handle:hover {{ background: {t.text_muted}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0px; height: 0px; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+"""

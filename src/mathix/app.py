@@ -49,7 +49,8 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         # Lazy imports on purpose: headless mode must work without PySide6.
         from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
-        from mathix.ui.themes import apply_gruvbox_theme  # noqa: PLC0415
+        from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
+        from mathix.ui.themes.gruvbox import apply_gruvbox_theme  # noqa: PLC0415
         from mathix.ui.windows import MainWindow  # noqa: PLC0415
 
         prefer_system_dialogs()
@@ -59,6 +60,9 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
 
         # Apply Gruvbox theme and Helvetica font across the application
         apply_gruvbox_theme(app)
+        QApplication.setApplicationName("Mathix")
+        QApplication.setDesktopFileName("mathix")  # lets the desktop match window and launcher
+        QApplication.setWindowIcon(app_icon())
 
         # Create and show main window
         window = MainWindow()

@@ -3,10 +3,8 @@
 
 from mathix.ui.panels.mathtoolbar import MathToolbarPanel
 from mathix.ui.panels.sidebar import SidebarPanel
-from mathix.ui.panels.topbar import TopBarPanel
 
 __all__ = [
     "MathToolbarPanel",
     "SidebarPanel",
-    "TopBarPanel",
 ]

@@ -14,7 +14,7 @@ from PySide6.QtGui import (
     QShortcut,
     QTextCursor,
 )
-from PySide6.QtWidgets import QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QFrame, QPlainTextEdit, QWidget
 
 from mathix.editor.markdown.emphasis import plan_emphasis
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
@@ -67,6 +67,10 @@ class MarkdownEditor(QPlainTextEdit):
         self._colors = GRUVBOX_DARK
         self._highlighter = MarkdownHighlighter(self.document(), self._colors)
 
+        # Room around the text: the page should not run into the window edges.
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.document().setDocumentMargin(18)
+
         # Tab behavior: insert 4 spaces
         self.setTabStopDistance(4 * self.fontMetrics().horizontalAdvance(" "))
 
@@ -118,6 +122,7 @@ class MarkdownEditor(QPlainTextEdit):
             f"QPlainTextEdit {{ background-color: {colors.background};"
             f" color: {colors.text};"
             f" selection-background-color: {colors.selection};"
+            " border: none;"
             f" font-size: {self._font_size}pt;{family} }}"
         )
 

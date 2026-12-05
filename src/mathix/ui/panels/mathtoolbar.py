@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from mathix.math.symbols import SymbolCatalog
@@ -35,14 +35,20 @@ class MathToolbarPanel(QWidget):
         self._catalog = catalog or SymbolCatalog()
         self._buttons: list[QPushButton] = []
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 5, 5, 5)
+        # Styled by the application style sheet through these names.
+        self.setObjectName("mathPanel")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
-        title = QLabel("Math Symbols", self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
+
+        title = QLabel("SYMBOLS", self)
+        title.setObjectName("panelTitle")
         layout.addWidget(title)
 
         # Grid for quick-access favorite symbols
         self._grid_layout = QGridLayout()
+        self._grid_layout.setSpacing(6)
         layout.addLayout(self._grid_layout)
         layout.addStretch()
 
@@ -64,7 +70,9 @@ class MathToolbarPanel(QWidget):
         for sym in favorites:
             btn = QPushButton(sym.display_label, self)
             btn.setToolTip(f"{sym.name} ({sym.latex_snippet})")
+            btn.setObjectName("symbolButton")
             btn.setFixedSize(40, 40)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             # Capture latex snippet in closure
             snippet = sym.latex_snippet
             btn.clicked.connect(lambda checked=False, s=snippet: self.symbol_clicked.emit(s))

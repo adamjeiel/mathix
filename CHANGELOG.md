@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Continuous integration (Ruff, mypy, pytest), pre-commit configuration, CONTRIBUTING.md and this changelog.
 
 ### Changed
+- Settings has a "Markdown" page: a reference of every syntax the editor understands (checked by tests
+  against the real highlighter).
+- New look ("Gruvbox refined"): layered surfaces with an amber accent, a status bar
+  (note, save state, words, cursor), a titled file tree with its own icons, a card-style symbol panel,
+  thin scroll bars, a roomier Settings window, and an app icon. See `docs/development/design.md`.
 - The folder tree now reads the real filesystem: the disk is the source of truth.
 - Documentation: single source of truth for scope (`docs/development/scope.md`), explicit module dependency table,
   and architecture decision records in `docs/decisions/`.

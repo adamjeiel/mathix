@@ -46,6 +46,10 @@ mathix = "mathix.__main__:main"
 where = ["src"]
 include = ["mathix*"]
 
+# The app icon images must travel with the package.
+[tool.setuptools.package-data]
+mathix = ["ui/resources/icons/*.png"]
+
 # pytest configuration for the src-layout package. The ``pythonpath`` entry
 # lets plain ``pytest`` import ``mathix`` from ``src`` without requiring an
 # editable install, keeping the test workflow simple during early development.

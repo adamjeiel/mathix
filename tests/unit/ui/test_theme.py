@@ -9,7 +9,7 @@ import unittest
 try:
     from PySide6.QtWidgets import QApplication
 
-    from mathix.ui.themes import apply_gruvbox_theme
+    from mathix.ui.themes.gruvbox import apply_gruvbox_theme
 
     PYSIDE_AVAILABLE = True
 except ImportError:

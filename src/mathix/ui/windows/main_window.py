@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Main application window for Mathix.
 
-Composes the topbar, sidebar, central markdown editor, and docked math toolbar
+Composes the sidebar (tree plus the Open Library, Open Note and Settings buttons), the
+central markdown editor, the docked math toolbar and the status bar
 into a cohesive desktop window conforming to the Gruvbox theme and ui-spec.md.
 """
 
@@ -10,16 +11,17 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QFile, Qt, QTimer
+from PySide6.QtCore import QFile, QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
     QFileDialog,
     QInputDialog,
+    QLabel,
     QMainWindow,
     QMessageBox,
-    QVBoxLayout,
+    QToolButton,
     QWidget,
 )
 
@@ -42,8 +44,17 @@ from mathix.platform.logging import get_logger
 from mathix.platform.paths import config_dir
 from mathix.platform.settings import STARTUP_FOLDER, Settings
 from mathix.ui.dialogs.settings_dialog import SettingsDialog
-from mathix.ui.panels import MathToolbarPanel, SidebarPanel, TopBarPanel
+from mathix.ui.panels import MathToolbarPanel, SidebarPanel
+from mathix.ui.resources.icons import make_icon
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
+from mathix.ui.widgets.status_text import (
+    SaveState,
+    count_words,
+    display_path,
+    format_cursor,
+    format_words,
+    save_badge,
+)
 
 
 class MainWindow(QMainWindow):
@@ -64,7 +75,6 @@ class MainWindow(QMainWindow):
         self._current_note_path: Path | None = None
 
         # Initialize panels and editor
-        self.topbar = TopBarPanel(self)
         self.sidebar = SidebarPanel(self)
         self.editor = MarkdownEditor(self)
         self.math_toolbar = MathToolbarPanel(self)
@@ -78,10 +88,10 @@ class MainWindow(QMainWindow):
         # Connect math toolbar symbol click to editor insertion
         self.math_toolbar.symbol_clicked.connect(self.editor.insert_math_symbol)
 
-        # Connect topbar buttons to actions
-        self.topbar.open_library_requested.connect(self._open_library)
-        self.topbar.open_note_requested.connect(self._open_note)
-        self.topbar.settings_requested.connect(self._open_settings)
+        # The sidebar's bottom buttons
+        self.sidebar.open_library_requested.connect(self._open_library)
+        self.sidebar.open_note_requested.connect(self._open_note)
+        self.sidebar.settings_requested.connect(self._open_settings)
 
         # Clicking a .md file in the sidebar opens it in the editor
         self.sidebar.file_selected.connect(self._open_file)
@@ -103,31 +113,76 @@ class MainWindow(QMainWindow):
             QDockWidget.DockWidgetFeature.DockWidgetClosable
             | QDockWidget.DockWidgetFeature.DockWidgetMovable
         )
+        # The panel names itself ('SYMBOLS'); the button in the status bar shows or hides it.
+        self._math_dock.setTitleBarWidget(QWidget(self._math_dock))
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._math_dock)
 
-        # Add toggle action for math toolbar to topbar
-        self.topbar.add_math_toolbar_action(self._math_dock.toggleViewAction())
+        self.setCentralWidget(self._sidebar_host)
 
-        # Main window outer layout with topbar at the top
-        outer_widget = QWidget(self)
-        outer_layout = QVBoxLayout(outer_widget)
-        outer_layout.setContentsMargins(0, 0, 0, 0)
-        outer_layout.setSpacing(0)
-        outer_layout.addWidget(self.topbar)
-        outer_layout.addWidget(self._sidebar_host, stretch=1)
-
-        self.setCentralWidget(outer_widget)
+        self._build_status_bar()
 
         # Last: bring back the library from the previous session. The sidebar shows
         # for a moment so the user knows it exists, then tucks itself away.
         self._apply_settings(self._settings)
         self._sidebar_host.show_sidebar(animated=False)
-        self._reopen_last_library()
-        self._sidebar_host.request_hide(2500)
+        self._reopen_last_library()  # opening a library also schedules the sidebar to hide
 
     # -----------------------------------------------------------------------
-    # Topbar actions
+    # Status bar
     # -----------------------------------------------------------------------
+
+    def _build_status_bar(self) -> None:
+        """Bottom bar: which note is open, whether it is saved, where the cursor is."""
+        bar = self.statusBar()
+        bar.setSizeGripEnabled(False)
+        self._status_note = QLabel(display_path(None, None))
+        self._status_save = QLabel("")
+        self._status_save.setTextFormat(Qt.TextFormat.RichText)
+        self._status_words = QLabel(format_words(0))
+        self._status_cursor = QLabel(format_cursor(1, 1))
+        bar.addWidget(self._status_note, 1)
+        for label in (self._status_save, self._status_words, self._status_cursor):
+            bar.addPermanentWidget(label)
+        bar.addPermanentWidget(self._build_symbols_toggle())
+
+        self.editor.cursor_position_changed.connect(self._update_cursor_status)
+        self.editor.textChanged.connect(self._update_words_status)
+        self._autosave.dirty_changed.connect(self._on_dirty_status)
+        self._autosave.save_finished.connect(lambda _path: self._set_save_state(SaveState.SAVED))
+        self._autosave.save_failed.connect(lambda *_: self._set_save_state(SaveState.FAILED))
+
+    def _build_symbols_toggle(self) -> QToolButton:
+        """Small button at the right end of the status bar: show or hide the symbol panel."""
+        action = self._math_dock.toggleViewAction()
+        button = QToolButton()
+        button.setObjectName("statusToggle")
+        button.setIcon(make_icon("symbols"))
+        button.setIconSize(QSize(16, 16))
+        button.setToolTip("Show or hide the math symbols")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setCheckable(True)
+        button.setChecked(action.isChecked())
+        button.clicked.connect(lambda _checked=False: action.trigger())
+        action.toggled.connect(button.setChecked)
+        return button
+
+    def _set_save_state(self, state: SaveState | None) -> None:
+        self._status_save.setText("" if state is None else save_badge(state))
+
+    def _on_dirty_status(self, dirty: bool) -> None:
+        if dirty:
+            self._set_save_state(SaveState.EDITING)
+
+    def _update_cursor_status(self, line: int, column: int) -> None:
+        self._status_cursor.setText(format_cursor(line, column))
+
+    def _update_words_status(self) -> None:
+        self._status_words.setText(format_words(count_words(self.editor.toPlainText())))
+
+    def _refresh_note_status(self) -> None:
+        """Show the open note's path (relative to the library) in the status bar."""
+        root = self._current_library.root_path if self._current_library else None
+        self._status_note.setText(display_path(self._current_note_path, root))
 
     def _open_library(self) -> None:
         """Open a library folder and register it."""
@@ -143,6 +198,7 @@ class MainWindow(QMainWindow):
     def _activate_library(self, lib: Library) -> None:
         """Make ``lib`` the library shown in the sidebar."""
         self._current_library = lib
+        self._refresh_note_status()
         self.sidebar.set_library(lib)
         self.setWindowTitle(f"Mathix - {lib.name}")
         self._sidebar_host.show_sidebar()
@@ -191,6 +247,8 @@ class MainWindow(QMainWindow):
         self._autosave.set_target(path)
         self._current_note_path = path
         self.setWindowTitle(f"Mathix - {path.name}")
+        self._refresh_note_status()
+        self._set_save_state(SaveState.SAVED)
 
     def _on_editor_changed(self) -> None:
         """Feed every edit to the autosave service."""
@@ -343,6 +401,7 @@ class MainWindow(QMainWindow):
             new_open = new_path / self._current_note_path.relative_to(path)
             self._autosave.set_target(new_open)
             self._current_note_path = new_open
+            self._refresh_note_status()
             self.setWindowTitle(f"Mathix - {new_open.name}")
 
     @staticmethod
@@ -384,6 +443,8 @@ class MainWindow(QMainWindow):
         if affects_open:
             self.editor.setPlainText("")  # autosave has no target, so nothing is written
             self._current_note_path = None
+            self._refresh_note_status()
+            self._set_save_state(None)
             name = self._current_library.name if self._current_library else "Mathix"
             self.setWindowTitle(f"Mathix - {name}")
 

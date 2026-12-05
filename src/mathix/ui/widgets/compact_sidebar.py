@@ -24,7 +24,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QEnterEvent, QResizeEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
-from mathix.ui.themes.gruvbox import GruvboxPalette
+from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS
 
 SIDEBAR_WIDTH = 280  # pixels
 TRIGGER_WIDTH = 6  # invisible strip on the left edge that reveals the sidebar
@@ -69,8 +69,8 @@ class CompactSidebarHost(QWidget):
         sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         sidebar.setAutoFillBackground(True)  # opaque, so editor text never shows through
         sidebar.setStyleSheet(
-            f"#compactSidebar {{ background-color: {GruvboxPalette.RAISED};"
-            f" border-right: 1px solid {GruvboxPalette.RAISED_HOVER}; }}"
+            f"#compactSidebar {{ background-color: {GRUVBOX_DARK_TOKENS.chrome};"
+            f" border-right: 1px solid {GRUVBOX_DARK_TOKENS.border}; }}"
         )
         sidebar.setGeometry(-SIDEBAR_WIDTH, 0, SIDEBAR_WIDTH, self.height())
         sidebar.hide()

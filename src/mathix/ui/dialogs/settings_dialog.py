@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -20,14 +20,27 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QStackedWidget,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 from mathix.platform.backup import default_backup_root
 from mathix.platform.settings import LIMITS, STARTUP_FOLDER, STARTUP_LAST, Settings
+from mathix.ui.widgets.cheatsheet_html import cheatsheet_html
 
 DEFAULT_FONT_LABEL = "(Default)"
+
+
+def _page_form(page: QWidget) -> QFormLayout:
+    """The form of one settings page, with roomy, consistent spacing."""
+    form = QFormLayout(page)
+    form.setContentsMargins(0, 0, 0, 0)
+    form.setHorizontalSpacing(20)
+    form.setVerticalSpacing(14)
+    form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+    form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    return form
 
 
 def _spin(name: str, *, step: int = 1, suffix: str = "") -> QSpinBox:
@@ -45,7 +58,8 @@ class SettingsDialog(QDialog):
     def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Settings")
-        self.resize(680, 440)
+        self.resize(760, 500)
+        self.setMinimumSize(640, 420)
 
         self._categories = QListWidget()
         self._categories.setFixedWidth(150)
@@ -55,6 +69,7 @@ class SettingsDialog(QDialog):
             ("Editor", self._build_editor_page),
             ("Appearance", self._build_appearance_page),
             ("Backup", self._build_backup_page),
+            ("Markdown", self._build_markdown_page),
         ):
             self._categories.addItem(title)
             self._pages.addWidget(build())
@@ -72,12 +87,18 @@ class SettingsDialog(QDialog):
             lambda: self.set_values(Settings())
         )
 
-        body = QHBoxLayout()
-        body.addWidget(self._categories)
-        body.addWidget(self._pages, stretch=1)
-        layout = QVBoxLayout(self)
-        layout.addLayout(body)
-        layout.addWidget(buttons)
+        # Left column (categories) touches the window edge; the page and the buttons
+        # sit inside a padded area on the right.
+        right = QVBoxLayout()
+        right.setContentsMargins(24, 20, 24, 16)
+        right.setSpacing(16)
+        right.addWidget(self._pages, stretch=1)
+        right.addWidget(buttons)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._categories)
+        layout.addLayout(right, stretch=1)
 
         self.set_values(settings)
 
@@ -105,9 +126,20 @@ class SettingsDialog(QDialog):
         if folder:
             line.setText(folder)
 
+    def _build_markdown_page(self) -> QWidget:
+        """A read-only reference of the Markdown syntax (nothing here is a setting)."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        reference = QTextBrowser()
+        reference.setOpenLinks(False)
+        reference.setHtml(cheatsheet_html())
+        layout.addWidget(reference)
+        return page
+
     def _build_general_page(self) -> QWidget:
         page = QWidget()
-        form = QFormLayout(page)
+        form = _page_form(page)
         self._startup_mode = QComboBox()
         self._startup_mode.addItem("Reopen the last library", STARTUP_LAST)
         self._startup_mode.addItem("Always open this folder", STARTUP_FOLDER)
@@ -120,7 +152,7 @@ class SettingsDialog(QDialog):
 
     def _build_editor_page(self) -> QWidget:
         page = QWidget()
-        form = QFormLayout(page)
+        form = _page_form(page)
         self._font_family = QComboBox()
         self._font_family.addItem(DEFAULT_FONT_LABEL, "")
         for family in QFontDatabase.families():
@@ -138,7 +170,7 @@ class SettingsDialog(QDialog):
 
     def _build_appearance_page(self) -> QWidget:
         page = QWidget()
-        form = QFormLayout(page)
+        form = _page_form(page)
         self._ui_font_size = _spin("ui_font_size", suffix=" pt")
         self._sidebar_compact = QCheckBox(
             "Compact sidebar (floats over the editor; appears at the left edge)"
@@ -152,7 +184,7 @@ class SettingsDialog(QDialog):
 
     def _build_backup_page(self) -> QWidget:
         page = QWidget()
-        form = QFormLayout(page)
+        form = _page_form(page)
         self._backup_enabled = QCheckBox("Back up my notes automatically")
         self._backup_interval = _spin("backup_interval_minutes", suffix=" min")
         self._backup_keep = _spin("backup_keep")
