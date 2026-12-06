@@ -27,26 +27,28 @@ Mathix is a native Linux desktop note-taking and knowledge organization applicat
 - **Testing:** pytest, pytest-qt
 - **Linting & Formatting:** Ruff
 - **Type Checking:** mypy
+- **Formula rendering:** matplotlib mathtext (plus an own layout for matrices, `cases`, `align`)
 - **Version Control:** Git
 - **Distribution:** Flatpak (future roadmap)
 
 ## Current Development Status
 
-Mathix is in **Phase 5 (UI & Integration)**, still in progress. The foundation, core domain, editor and math subsystem exist; the UI is being finished toward the MVP.
+Mathix is in **Phase 6 (formula rendering) just implemented** and ready for real-use testing. The foundation, core domain, editor, math subsystem and UI exist; what is left toward the MVP is the language selector and release packaging.
 
 **Working today:**
 
 - Native Qt Widgets Markdown editor with math notebook grid, line numbers and Markdown highlighting
-- Shortcuts: Ctrl+N (new note), Ctrl+S (save), Ctrl+B / Ctrl+I (bold / italic), Ctrl+\ (sidebar)
+- Shortcuts: Ctrl+N (new note), Ctrl+S (save), Ctrl+B / Ctrl+I (bold / italic), Ctrl+\ (sidebar), Ctrl+Enter (show the formula under the cursor)
 - Compact auto-hide sidebar showing the real folders and `.md` notes of the library
 - Create, rename and delete notes and folders from the app (delete goes to the system trash)
 - Autosave with atomic writes, and a warning if a note is changed outside Mathix while open
 - Automatic periodic backups
 - Settings window (startup library, fonts, autosave delay, grid, backups, ...)
 - Compact right-side math symbol toolbar
+- Formulas drawn in a popup under the cursor: write `$...$` or `$$...$$` and rest the text cursor inside it (or press Ctrl+Enter), or rest the mouse over it; matrices, `cases` and `align` are supported
 - Gruvbox (dark) theme
 
-**Not done yet (see `docs/development/scope.md`):** rendering of LaTeX in the editor (engine still undecided), language selector (PT-BR/EN), release packaging.
+**Not done yet (see `docs/development/scope.md`):** language selector (PT-BR/EN), release packaging. Step-by-step solving is a later project (`docs/decisions/0003-solving-engine.md`).
 
 The application can be launched with `python3 -m mathix` or `mathix` after installation.
 
@@ -144,14 +146,12 @@ mathix/
 │       └── platform/
 │
 ├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── ui/
+│   └── unit/            (interface tests are in unit/ui)
 │
-├── scripts/
+├── scripts/             (helper scripts, when needed)
 │
 └── packaging/
-    └── flatpak/
+    └── flatpak/         (planned)
 ```
 
 ## Data Storage Principles
@@ -170,8 +170,8 @@ Mathix does not rely on cloud services, remote servers, or online APIs for opera
 
 The single source of truth for what is part of the MVP, what comes next and what is postponed
 is [`docs/development/scope.md`](docs/development/scope.md). It is intentionally not repeated here
-so that the lists cannot drift apart. The choice of the LaTeX rendering engine is tracked in
-`docs/decisions/0002-latex-rendering-engine.md`.
+so that the lists cannot drift apart. Important choices (disk as source of truth, how formulas are drawn, the future solving
+engine) are recorded in `docs/decisions/`.
 
 ## References
 

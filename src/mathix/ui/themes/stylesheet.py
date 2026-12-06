@@ -182,6 +182,14 @@ QToolTip {{
     padding: 4px 8px;
 }}
 
+/* ---- Formula popup (the card under the cursor) ---- */
+#formulaPopup {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+}}
+#formulaPopup QLabel {{ background: transparent; color: {t.text}; }}
+
 /* ---- Status bar ---- */
 #statusToggle {{ padding: 2px 8px; }}
 QStatusBar {{

@@ -97,6 +97,11 @@ class MarkdownEditor(QPlainTextEdit):
         """The colors currently used by the editor."""
         return self._colors
 
+    @property
+    def font_size(self) -> int:
+        """The editor font size in points."""
+        return self._font_size
+
     def apply_colors(self, colors: EditorPalette) -> None:
         """Use a color palette for background, text, grid, line numbers and highlighting."""
         self._colors = colors

@@ -5,6 +5,7 @@ Modules here recognize, validate, and prepare LaTeX expressions for fully offlin
 rendering.
 """
 
+from mathix.math.latex.cursor import FormulaSpan, find_formula_at, utf16_to_index
 from mathix.math.latex.parser import (
     ExtractedLaTeX,
     LaTeXKind,
@@ -16,9 +17,12 @@ from mathix.math.latex.parser import (
 
 __all__ = [
     "ExtractedLaTeX",
+    "FormulaSpan",
     "LaTeXKind",
     "LaTeXValidationResult",
     "extract_all_latex",
+    "find_formula_at",
     "normalize_latex",
+    "utf16_to_index",
     "validate_latex_syntax",
 ]

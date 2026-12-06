@@ -1,26 +1,78 @@
 # 0002 - LaTeX rendering engine
 
-Status: OPEN (decision postponed until the rest of the MVP works)
+Status: ACCEPTED (2026-12-05, project owner). Implemented 2026-12-06.
 
-## Fixed requirements (decided by the project owner, 2026-12-03)
-- Offline, native, no Chromium / Qt WebEngine (also forbidden by AI-GUIDE).
-- The engine sits behind one interface: `render(latex, size, color) -> image/SVG`.
-  Swapping engines must not touch the rest of the app.
-- If a formula cannot be rendered, show the raw text, never an error dialog.
-- Must cover engineering math: matrices, align, cases, vectors, integrals.
-  (Future "show answers" via SymPy produces such LaTeX.)
-- License compatible with GPL-3.
+## Decision
+Formulas are drawn with **matplotlib's mathtext** (Computer Modern look), plus a small
+**own layout step for grid-like environments** (matrices, `cases`, `align`), because
+mathtext cannot draw those. The result is a PNG shown in a **popup next to the cursor**.
+Everything sits behind one interface, so the engine can be replaced later without
+touching the rest of the app.
 
-## Candidates to evaluate (not yet verified)
-- MicroTeX (C++, needs a bridge; check backend, build, Flatpak impact).
-- ziamath (pure Python, MIT, SVG output; check matrix/align/cases support).
-- RaTeX (check bindings and maturity).
-- matplotlib mathtext: fallback only; lacks matrix/align/cases.
+Why: it is offline, pure Python, has no Chromium/Qt WebEngine, is GPL-3 compatible,
+needs no build step or bridge, and is fast enough to render while the user writes.
 
-## Display (MVP)
-Fixed preview strip below the editor showing the formula at the cursor, or the
-last closed formula. Read/side-by-side mode is for v0.2.
+## Evidence (measured 2026-12-05)
+- 23 typical engineering formulas were tested. 19 rendered: fractions, roots (also n-th),
+  integrals, sums, limits, partial derivatives, vectors (`\vec`, `\nabla`), `\left( \right)`,
+  `\binom`, `\overline`, `\hat`/`\bar`/`\dot`, Greek letters, `\mathbf`, `\mathbb`,
+  `\text{...}`, `\operatorname`.
+- 4 failed: `matrix`, `pmatrix`, `cases`, `align`. All four are the same kind of thing
+  (a grid of cells), so one own layout step covers them (see below).
+- Speed: about 26 ms per formula once warm (first one about 137 ms). Importing matplotlib
+  takes about 0.4 s, so it is imported on first use, not at startup. About 74 MB of RAM
+  in the test process.
+
+## Interface (the only thing the rest of the app may use)
+```
+render(latex: str, *, font_size: float, color: str, dpi: int) -> RenderedFormula
+RenderedFormula: PNG bytes, width, height
+raises FormulaRenderError   (the caller then shows the raw text)
+```
+- Lives in `math/rendering/` (no Qt: it returns bytes). The Qt widget that shows the image
+  lives in `ui/widgets/`. `math/` still must not depend on `core/` or `ui/`.
+- Results are cached by (latex, size, color, dpi).
+
+## Grid environments (own layout step)
+Read `\begin{pmatrix} ... \end{pmatrix}` ourselves: split rows on `\\` and cells on `&`,
+draw each cell with mathtext, place the cells in a grid and draw the brackets, braces or
+alignment ourselves.
+- First version: `matrix`, `pmatrix`, `bmatrix`, `vmatrix`, `cases`, `align` / `aligned`.
+- Nested grids and rare environments are not required for the MVP.
+
+## Fallback
+If a formula cannot be drawn (unknown command, unbalanced braces), show the raw text in
+the popup, never an error dialog. Explained errors are planned for v0.2.
 
 ## Detection
-Standard Markdown delimiters `$...$` and `$$...$$`; render when the closing
-delimiter is typed or the cursor leaves the formula. A lone `$5` is not math.
+Standard Markdown delimiters `$...$` and `$$...$$` (also over several lines). A lone `$5`
+is not math (the highlighter already follows the same rule). Finding "the formula under the
+cursor" is a pure function written and owned by the project owner, tested without Qt.
+
+## Display (MVP): popup at the cursor
+- Appears when the cursor rests inside a formula (about 300 ms) or on a shortcut
+  (proposed: Ctrl+Enter); disappears when typing continues or the cursor leaves the formula.
+  These two details are a starting point and may change after the first real test.
+- Shown just below the cursor line without hiding what is being typed; same surface style
+  as menus (see `docs/development/design.md`).
+- A read mode / side panel with every formula of the note rendered is planned for v0.2 and
+  reuses the same renderer and cache.
+
+## Dependencies
+Adds `matplotlib` (which brings numpy, pillow, fonttools, kiwisolver and others). It is much
+lighter than any web engine. It is added to `pyproject.toml` together with the implementation.
+
+## Alternatives considered
+- MicroTeX (C++), RaTeX, ziamath: not rejected for quality, only not chosen now (bridge or
+  build cost, or maturity unknown). Because of the interface above, any of them can replace
+  matplotlib later.
+- KaTeX / MathJax: need a web engine. Forbidden by the project rules.
+- Qt-only drawing of every LaTeX construct: too much work for the MVP.
+
+## Consequences
+- The MVP promise is "formulas, matrices, systems (`cases`) and alignments are drawn";
+  unusual commands fall back to text.
+- mathtext is not full LaTeX: packages, macros (`\newcommand`) and some commands are
+  unsupported. The Markdown reference in Settings says what is shown.
+- A future solver ("show answers", ADR 0003) only has to produce LaTeX text; it is not tied
+  to this renderer.

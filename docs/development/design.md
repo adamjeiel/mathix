@@ -20,5 +20,8 @@ No other file should contain a color, a radius or a font size of its own.
 - Icons: add the drawing to `icon_art.py` (24 x 24 grid, 1.8 px round lines) and use `make_icon(name)`.
 - The Markdown editor styles itself from `editor/palette.py`; the global style sheet must not touch it.
 
+## Floating surfaces (menus, tooltips, the formula popup)
+Use the `panel` level, a 1 px `border` line and the control radius. They never use `accent` as a background.
+
 ## Not possible with Qt style sheets (do not try)
 Shadows, transitions, gradients on borders, custom properties, letter spacing.

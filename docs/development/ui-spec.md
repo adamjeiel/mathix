@@ -13,7 +13,7 @@ This document records the user-defined UI requirements for the Mathix desktop ap
 
 ## 3. Editor & Navigation
 - **Tabs / Windows:** No tabs or multi-windows. Opening a note replaces the current view.
-- **External File Changes:** Loaded silently without prompting.
+- **External File Changes:** If the open note is changed on disk by another program, nothing is overwritten. At the next save Mathix asks: overwrite with my version, or keep my text as a "conflito" copy and load the disk version (default, loses nothing).
 - **Background Style:** Math notebook grid style (fine lines, low contrast).
 - **Font:** Helvetica across the entire UI.
 
@@ -22,5 +22,12 @@ This document records the user-defined UI requirements for the Mathix desktop ap
 
 ## 5. Behavior & Shortcuts
 - **Autosave / Backup:** Fixed second intervals; backup defaults to standard local location.
-- **Shortcuts:** `Ctrl+S` (save), `Ctrl+B` (bold), `Ctrl+I` (italic), etc.
+- **Shortcuts:** `Ctrl+S` (save), `Ctrl+N` (new note), `Ctrl+B` (bold), `Ctrl+I` (italic), `Ctrl+\` (show/hide sidebar), `Ctrl+Enter` (show the formula under the cursor now).
 - **Math Symbols:** Favorites supported, manual reordering postponed.
+
+## 6. Formula popup (decision: `docs/decisions/0002-latex-rendering-engine.md`)
+- **What:** a formula written between `$...$` or `$$...$$` is drawn as an image in a small popup, either just below the text cursor line or just below the mouse pointer. The note on disk stays plain text.
+- **When it shows:** when the text cursor rests inside a formula (about 300 ms) or on a shortcut (Ctrl+Enter); or when the mouse pointer rests over a formula (about 400 ms). **When it hides:** as soon as the user types or scrolls, the editor loses focus, the cursor leaves the formula, or the mouse moves or leaves. These details are a starting point, to be adjusted after the first real test.
+- **Look:** same surface as menus (`panel` level with a thin border and rounded corners), text color from the theme, so it never looks pasted on top.
+- **When a formula cannot be drawn:** the popup shows the raw text. No error dialog.
+- **Not in the MVP:** reading mode with all formulas drawn (v0.2), step-by-step answers (ADR 0003).

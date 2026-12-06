@@ -33,6 +33,7 @@ class Settings:
     autosave_interval_ms: int = 1000
     show_grid: bool = True
     show_line_numbers: bool = True
+    show_formula_popup: bool = True  # draw the formula under the cursor in a small card
     # Appearance
     ui_font_size: int = 11
     sidebar_compact: bool = True  # False = sidebar always visible next to the editor

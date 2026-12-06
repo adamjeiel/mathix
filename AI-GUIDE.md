@@ -11,7 +11,7 @@ Mathix is a native Linux note-taking and knowledge organization application buil
 1. **Core Domain (`core/`):** Must not import UI or PySide6 modules. Contains pure business logic.
 2. **UI (`ui/`):** Contains presentation logic only. Must delegate business operations to Core services.
 3. **Platform (`platform/`):** Encapsulates all OS-specific filesystem interactions, atomic writes, paths, and backups.
-4. **Math (`math/`):** Independent module handling LaTeX and symbol insertion.
+4. **Math (`math/`):** Independent module handling LaTeX, symbol insertion and formula rendering (an image from text, no Qt).
 5. **Editor (`editor/`):** Manages text editing, markdown handling, and autosave.
 
 ## Coding Standards & Python Conventions
@@ -82,7 +82,8 @@ This rule does not change the language of code: all code comments and docstrings
 - Do not introduce new dependencies (especially heavy ones or web frameworks) without explicit user approval.
 - Do not introduce SQLite or other databases unless authorized by architecture.
 - Do not use Qt WebEngine or web-based editors.
-- Do not add or choose a math rendering engine/dependency (matplotlib, MicroTeX, KaTeX, etc.) until `docs/decisions/0002-latex-rendering-engine.md` is marked accepted.
+- Formula rendering uses matplotlib mathtext behind the interface defined in `docs/decisions/0002-latex-rendering-engine.md` (accepted). Do not add or switch to another rendering engine (MicroTeX, KaTeX, ...) without a new decision record.
+- Do not implement, stub or add dependencies for the step-by-step solving engine; it is the owner's own project (`docs/decisions/0003-solving-engine.md`).
 - Do not implement features outside `docs/development/scope.md` (plugins, AI, graph view, calendar, daily notes, task aggregation, global search, visual formula editor, interactive graphs, Google Drive API integration).
 
 ## AI Agent Workflow

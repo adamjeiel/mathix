@@ -3,6 +3,7 @@
 Goal: a native, offline virtual notebook (Markdown on disk) with conveniences
 for working with equations, for engineering study. This file is the single list
 of what is in scope. Agents must not build anything not listed under MVP.
+Decisions behind the list are in `docs/decisions/`.
 
 ## MVP (v0.1)
 1. Open a folder as a library; reopen the last one at startup.
@@ -10,8 +11,12 @@ of what is in scope. Agents must not build anything not listed under MVP.
 3. Create, rename, delete (system trash) notes and folders.
 4. Markdown editor with safe autosave.
 5. Shortcuts: Ctrl+S, Ctrl+B, Ctrl+I.
-6. Math: symbol toolbar (done) and rendering of `$...$` / `$$...$$` in a
-   preview strip (engine per ADR 0002, still open).
+6. Math: symbol toolbar (done) and rendering of `$...$` / `$$...$$` in a popup next to the
+   cursor, using matplotlib mathtext plus an own layout for matrices, `cases` and `align`
+   (ADR 0002, accepted). Done: (a) find the formula under the cursor (`math/latex/cursor.py`,
+   first version written by the assistant so the popup works; the owner may rewrite it, the
+   tests in `tests/unit/math/test_formula_cursor.py` define what it must do), (b) renderer
+   behind an interface, with cache and text fallback, (c) popup, with an on/off setting.
 7. Dark Gruvbox theme with the chosen colors.
 8. Automatic periodic backup with fixed values (every 10 min, only if notes changed, keep last 10),
    as `.zip` files in `~/.mathix/backups/<library>/`, outside the library.
@@ -27,5 +32,7 @@ custom folder order; editable favorites/formulary; read mode / side panel with
 all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX errors.
 
 ## Later (no date)
-"Show answers" and step checking (SymPy), numeric calculator, units (pint),
-function plots, global search, plugins, visual formula editor, Drive, Flatpak.
+Step-by-step solving engine and the "show answers" box: the owner's own engine in C, working
+on the formula as text (ADR 0003; SymPy only as a development-time checker, never shipped).
+Numeric calculator, units (pint), function plots, global search, plugins, visual formula
+editor, Drive, Flatpak.

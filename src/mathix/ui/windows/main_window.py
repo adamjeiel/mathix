@@ -47,6 +47,7 @@ from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel
 from mathix.ui.resources.icons import make_icon
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
+from mathix.ui.widgets.formula_popup_controller import FormulaPopupController
 from mathix.ui.widgets.status_text import (
     SaveState,
     count_words,
@@ -78,6 +79,7 @@ class MainWindow(QMainWindow):
         self.sidebar = SidebarPanel(self)
         self.editor = MarkdownEditor(self)
         self.math_toolbar = MathToolbarPanel(self)
+        self._formula_popup = FormulaPopupController(self.editor)
 
         # Autosave: created once; every edit in the editor is fed to it.
         self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
@@ -277,6 +279,7 @@ class MainWindow(QMainWindow):
         self.editor.apply_font(settings.editor_font_family, settings.editor_font_size)
         self.editor.set_grid_enabled(settings.show_grid)
         self.editor.set_line_numbers_visible(settings.show_line_numbers)
+        self._formula_popup.set_enabled(settings.show_formula_popup)
         self._autosave.set_debounce_ms(settings.autosave_interval_ms)
         self._sidebar_host.set_hide_delay(settings.sidebar_hide_delay_ms)
         self._sidebar_host.set_compact(settings.sidebar_compact)

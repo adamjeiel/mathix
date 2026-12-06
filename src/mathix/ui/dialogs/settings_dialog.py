@@ -161,11 +161,15 @@ class SettingsDialog(QDialog):
         self._autosave_ms = _spin("autosave_interval_ms", step=100, suffix=" ms")
         self._show_grid = QCheckBox("Show the notebook grid")
         self._show_line_numbers = QCheckBox("Show line numbers")
+        self._show_formula_popup = QCheckBox(
+            "Show formulas in a popup (under the text cursor and the mouse pointer)"
+        )
         form.addRow("Font:", self._font_family)
         form.addRow("Font size:", self._font_size)
         form.addRow("Save after you stop typing for:", self._autosave_ms)
         form.addRow(self._show_grid)
         form.addRow(self._show_line_numbers)
+        form.addRow(self._show_formula_popup)
         return page
 
     def _build_appearance_page(self) -> QWidget:
@@ -229,6 +233,7 @@ class SettingsDialog(QDialog):
         self._autosave_ms.setValue(settings.autosave_interval_ms)
         self._show_grid.setChecked(settings.show_grid)
         self._show_line_numbers.setChecked(settings.show_line_numbers)
+        self._show_formula_popup.setChecked(settings.show_formula_popup)
         self._ui_font_size.setValue(settings.ui_font_size)
         self._sidebar_compact.setChecked(settings.sidebar_compact)
         self._sidebar_delay.setValue(settings.sidebar_hide_delay_ms)
@@ -248,6 +253,7 @@ class SettingsDialog(QDialog):
             autosave_interval_ms=self._autosave_ms.value(),
             show_grid=self._show_grid.isChecked(),
             show_line_numbers=self._show_line_numbers.isChecked(),
+            show_formula_popup=self._show_formula_popup.isChecked(),
             ui_font_size=self._ui_font_size.value(),
             sidebar_compact=self._sidebar_compact.isChecked(),
             sidebar_hide_delay_ms=self._sidebar_delay.value(),

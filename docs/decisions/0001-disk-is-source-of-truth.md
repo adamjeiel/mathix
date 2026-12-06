@@ -12,5 +12,5 @@ into the app: no hidden database is required to see or edit notes.
   to the system trash (QFile.moveToTrash), never a permanent delete.
 - JSON metadata in `.mathix/` holds only extras (tag colors, favorites, optional
   ordering). If it disagrees with the disk, the disk wins.
-- The JSON folder/note repositories that mirrored the structure are legacy and
-  are to be retired, not repaired (including the old `__root__` entry).
+- The JSON folder/note/tag repositories and services that mirrored the structure were
+  removed (2026-12-04), not repaired. Only the registry of libraries remains.
