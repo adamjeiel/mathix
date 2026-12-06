@@ -82,6 +82,7 @@ This rule does not change the language of code: all code comments and docstrings
 - Do not introduce new dependencies (especially heavy ones or web frameworks) without explicit user approval.
 - Do not introduce SQLite or other databases unless authorized by architecture.
 - Do not use Qt WebEngine or web-based editors.
+- Never write text the user reads directly in the code. Add a key to every file in `src/mathix/i18n/locales/` and use `tr("key")` (see `docs/development/translations.md`). A test fails if a language is missing a key.
 - Formula rendering uses matplotlib mathtext behind the interface defined in `docs/decisions/0002-latex-rendering-engine.md` (accepted). Do not add or switch to another rendering engine (MicroTeX, KaTeX, ...) without a new decision record.
 - Do not implement, stub or add dependencies for the step-by-step solving engine; it is the owner's own project (`docs/decisions/0003-solving-engine.md`).
 - Do not implement features outside `docs/development/scope.md` (plugins, AI, graph view, calendar, daily notes, task aggregation, global search, visual formula editor, interactive graphs, Google Drive API integration).

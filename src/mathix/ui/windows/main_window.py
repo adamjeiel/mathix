@@ -38,6 +38,7 @@ from mathix.core.repositories import JsonLibraryRepository
 from mathix.core.services import LibraryService
 from mathix.editor.autosave import AutosaveService
 from mathix.editor.widgets import MarkdownEditor
+from mathix.i18n import tr
 from mathix.platform.backup import default_backup_root, run_backup
 from mathix.platform.config import load_settings, save_settings
 from mathix.platform.logging import get_logger
@@ -108,7 +109,7 @@ class MainWindow(QMainWindow):
         self._toggle_sidebar_shortcut.activated.connect(self._sidebar_host.toggle_sidebar)
 
         # Set up dock widget for math toolbar (right side, docked)
-        self._math_dock = QDockWidget("Math Toolbar", self)
+        self._math_dock = QDockWidget(tr("main.math_dock"), self)
         self._math_dock.setAllowedAreas(Qt.DockWidgetArea.RightDockWidgetArea)
         self._math_dock.setWidget(self.math_toolbar)
         self._math_dock.setFeatures(
@@ -160,7 +161,7 @@ class MainWindow(QMainWindow):
         button.setObjectName("statusToggle")
         button.setIcon(make_icon("symbols"))
         button.setIconSize(QSize(16, 16))
-        button.setToolTip("Show or hide the math symbols")
+        button.setToolTip(tr("main.symbols_toggle_tip"))
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setCheckable(True)
         button.setChecked(action.isChecked())
@@ -188,14 +189,14 @@ class MainWindow(QMainWindow):
 
     def _open_library(self) -> None:
         """Open a library folder and register it."""
-        folder = QFileDialog.getExistingDirectory(self, "Choose Library Root", str(Path.home()))
+        folder = QFileDialog.getExistingDirectory(self, tr("main.choose_library"), str(Path.home()))
         if not folder:
             return
         try:
             lib = self._library_service.open_library(Path(folder))
             self._activate_library(lib)
         except Exception as exc:
-            QMessageBox.warning(self, "Error", f"Could not open library: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_open_library", error=exc))
 
     def _activate_library(self, lib: Library) -> None:
         """Make ``lib`` the library shown in the sidebar."""
@@ -223,13 +224,15 @@ class MainWindow(QMainWindow):
     def _open_note(self) -> None:
         """Choose a .md file and open it in the editor."""
         if self._current_library is None:
-            QMessageBox.information(self, "No Library", "Please open a library first.")
+            QMessageBox.information(
+                self, tr("common.no_library_title"), tr("common.no_library_text")
+            )
             return
         file_path, _ = QFileDialog.getOpenFileName(
             self,
-            "Open Note",
+            tr("main.open_note_title"),
             str(self._current_library.root_path),
-            "Markdown Files (*.md);;All Files (*)",
+            tr("main.open_note_filter"),
         )
         if file_path:
             self._open_file(file_path)
@@ -240,7 +243,7 @@ class MainWindow(QMainWindow):
         try:
             content = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
-            QMessageBox.warning(self, "Error", f"Could not open note: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_open_note", error=exc))
             return
         # Order matters: flush the previous file, load the text with no target
         # attached (so it is not written anywhere), then attach the new file.
@@ -265,9 +268,14 @@ class MainWindow(QMainWindow):
         try:
             save_settings(new_settings)
         except OSError as exc:
-            QMessageBox.warning(self, "Error", f"Could not save the settings: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_save_settings", error=exc))
+        language_changed = new_settings.language != self._settings.language
         self._settings = new_settings
         self._apply_settings(new_settings)
+        if language_changed:  # texts are chosen at start-up, so the change waits for a restart
+            QMessageBox.information(
+                self, tr("main.language_restart_title"), tr("main.language_restart_text")
+            )
 
     def _apply_settings(self, settings: Settings) -> None:
         """Make the whole window follow ``settings`` (used at startup and after OK)."""
@@ -337,7 +345,9 @@ class MainWindow(QMainWindow):
     def _library_root(self) -> Path | None:
         """Root of the open library, or tell the user to open one."""
         if self._current_library is None:
-            QMessageBox.information(self, "No Library", "Please open a library first.")
+            QMessageBox.information(
+                self, tr("common.no_library_title"), tr("common.no_library_text")
+            )
             return None
         return self._current_library.root_path
 
@@ -355,13 +365,13 @@ class MainWindow(QMainWindow):
     def _new_note(self, folder: str) -> None:
         """Create a note in ``folder`` and open it."""
         root = self._library_root()
-        title = self._ask_name("New note", "Note name:")
+        title = self._ask_name(tr("main.new_note_title"), tr("main.new_note_label"))
         if root is None or title is None:
             return
         try:
             path = create_note(Path(folder), title, library_root=root)
         except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, "Error", f"Could not create the note: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_create_note", error=exc))
             return
         self.sidebar.expand_folder(path.parent)
         self._open_file(str(path))
@@ -369,13 +379,13 @@ class MainWindow(QMainWindow):
     def _new_folder(self, folder: str) -> None:
         """Create a sub-folder in ``folder``."""
         root = self._library_root()
-        name = self._ask_name("New folder", "Folder name:")
+        name = self._ask_name(tr("main.new_folder_title"), tr("main.new_folder_label"))
         if root is None or name is None:
             return
         try:
             created = create_folder(Path(folder), name, library_root=root)
         except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, "Error", f"Could not create the folder: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_create_folder", error=exc))
             return
         self.sidebar.expand_folder(created.parent)
 
@@ -389,7 +399,7 @@ class MainWindow(QMainWindow):
         root = self._library_root()
         path = Path(path_str)
         old_name = path.stem if path.is_file() else path.name
-        new_name = self._ask_name("Rename", "New name:", old_name)
+        new_name = self._ask_name(tr("main.rename_title"), tr("main.rename_label"), old_name)
         if root is None or new_name is None or new_name.strip() == old_name:
             return
         affects_open = self._affects_open_note(path)
@@ -398,7 +408,7 @@ class MainWindow(QMainWindow):
         try:
             new_path = rename_entry(path, new_name, library_root=root)
         except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, "Error", f"Could not rename: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_rename", error=exc))
             return
         if affects_open and self._current_note_path is not None:
             new_open = new_path / self._current_note_path.relative_to(path)
@@ -420,11 +430,11 @@ class MainWindow(QMainWindow):
         path = Path(path_str)
         if root is None:
             return
-        kind = "folder" if path.is_dir() else "note"
+        question = "main.trash_question_folder" if path.is_dir() else "main.trash_question_note"
         answer = QMessageBox.question(
             self,
-            "Move to trash",
-            f'Move the {kind} "{path.name}" to the trash?',
+            tr("main.trash_title"),
+            tr(question, name=path.name),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -439,7 +449,7 @@ class MainWindow(QMainWindow):
         try:
             trash_entry(path, self._move_to_trash, library_root=root)
         except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, "Error", f"Could not delete: {exc}")
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_delete", error=exc))
             if affects_open:
                 self._autosave.set_target(open_path)  # nothing was deleted: re-attach
             return
@@ -459,24 +469,21 @@ class MainWindow(QMainWindow):
         """Show error when autosave fails."""
         QMessageBox.critical(
             self,
-            "Save Failed",
-            f"Could not save {path.name}:\n{error}",
+            tr("main.save_failed_title"),
+            tr("main.save_failed_text", name=path.name, error=error),
         )
 
     def _on_external_change(self, path: Path) -> None:
         """The open note changed on disk: let the user choose, without losing text."""
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setWindowTitle("Note changed on disk")
-        box.setText(f"“{path.name}” was changed outside Mathix.")
-        box.setInformativeText(
-            "Overwrite it with your version, or keep your text as a separate copy "
-            "and load the version from disk?"
+        box.setWindowTitle(tr("main.conflict_title"))
+        box.setText(tr("main.conflict_text", name=path.name))
+        box.setInformativeText(tr("main.conflict_info"))
+        overwrite = box.addButton(
+            tr("main.conflict_overwrite"), QMessageBox.ButtonRole.DestructiveRole
         )
-        overwrite = box.addButton("Overwrite with mine", QMessageBox.ButtonRole.DestructiveRole)
-        keep_copy = box.addButton(
-            "Save mine as copy and load disk", QMessageBox.ButtonRole.AcceptRole
-        )
+        keep_copy = box.addButton(tr("main.conflict_keep_copy"), QMessageBox.ButtonRole.AcceptRole)
         box.setDefaultButton(keep_copy)  # the non-destructive choice
         box.setEscapeButton(keep_copy)
         box.exec()
@@ -488,7 +495,7 @@ class MainWindow(QMainWindow):
         try:
             save_conflict_copy(path, content, stamp=stamp)
         except OSError as exc:
-            QMessageBox.critical(self, "Error", f"Could not save the copy: {exc}")
+            QMessageBox.critical(self, tr("common.error"), tr("main.error_save_copy", error=exc))
             return  # conflict stays open, so nothing is dropped
         self._autosave.discard_pending()
         self._open_file(str(path))

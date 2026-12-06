@@ -12,6 +12,8 @@ import os
 import sys
 
 from mathix import __app_name__, __status__, __version__
+from mathix.i18n import resolve_language, set_language
+from mathix.platform.config import load_settings
 
 
 def prefer_system_dialogs() -> None:
@@ -51,12 +53,17 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
 
         from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
         from mathix.ui.themes.gruvbox import apply_gruvbox_theme  # noqa: PLC0415
+        from mathix.ui.translations import install_qt_translations  # noqa: PLC0415
         from mathix.ui.windows import MainWindow  # noqa: PLC0415
+
+        # The language is chosen before any window exists, so every text is built in it.
+        language = set_language(resolve_language(load_settings().language))
 
         prefer_system_dialogs()
         app = QApplication.instance()
         if app is None:
             app = QApplication(args)
+        install_qt_translations(app, language)
 
         # Apply Gruvbox theme and Helvetica font across the application
         apply_gruvbox_theme(app)

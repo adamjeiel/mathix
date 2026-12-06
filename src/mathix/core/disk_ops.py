@@ -19,6 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from mathix.core.errors import NoteError
+from mathix.i18n import tr
 from mathix.platform.atomic_write import atomic_write_text
 
 NOTE_SUFFIX = ".md"
@@ -35,13 +36,13 @@ def sanitize_name(raw: str) -> str:
     """
     name = raw.strip()
     if not name:
-        raise NoteError("The name cannot be empty.")
+        raise NoteError(tr("error.name_empty"))
     if "/" in name or "\\" in name or "\0" in name:
-        raise NoteError('The name cannot contain "/" or "\\".')
+        raise NoteError(tr("error.name_slash"))
     if name.startswith("."):
-        raise NoteError("The name cannot start with a dot (it would be hidden).")
+        raise NoteError(tr("error.name_dot"))
     if len(name.encode("utf-8")) > _MAX_NAME_BYTES:
-        raise NoteError("The name is too long.")
+        raise NoteError(tr("error.name_long"))
     return name
 
 
@@ -80,7 +81,7 @@ def _is_inside(root: Path, path: Path, *, allow_root: bool) -> bool:
 
 def _require_inside(root: Path, path: Path, *, allow_root: bool) -> None:
     if not _is_inside(root, path, allow_root=allow_root):
-        raise NoteError("That location is outside the current library.")
+        raise NoteError(tr("error.outside_library"))
 
 
 def create_note(parent: Path, title: str, *, library_root: Path) -> Path:
@@ -91,7 +92,7 @@ def create_note(parent: Path, title: str, *, library_root: Path) -> Path:
     """
     _require_inside(library_root, parent, allow_root=True)
     if not parent.is_dir():
-        raise NoteError("The destination folder does not exist.")
+        raise NoteError(tr("error.destination_missing"))
     name = sanitize_name(title)
     if name.lower().endswith(NOTE_SUFFIX):  # avoid "Title.md.md"
         name = sanitize_name(name[: -len(NOTE_SUFFIX)])
@@ -104,7 +105,7 @@ def create_folder(parent: Path, name: str, *, library_root: Path) -> Path:
     """Create a new sub-folder inside ``parent`` and return its path."""
     _require_inside(library_root, parent, allow_root=True)
     if not parent.is_dir():
-        raise NoteError("The destination folder does not exist.")
+        raise NoteError(tr("error.destination_missing"))
     target = unique_path(parent, sanitize_name(name))
     target.mkdir()
     return target
@@ -118,7 +119,7 @@ def rename_entry(path: Path, new_name: str, *, library_root: Path) -> Path:
     """
     _require_inside(library_root, path, allow_root=False)
     if not path.exists():
-        raise NoteError("The item no longer exists.")
+        raise NoteError(tr("error.item_missing"))
     name = sanitize_name(new_name)
     if path.is_file():
         if name.lower().endswith(path.suffix.lower()) and path.suffix:
@@ -129,7 +130,7 @@ def rename_entry(path: Path, new_name: str, *, library_root: Path) -> Path:
         return path
     # Path.rename silently replaces an existing file on Linux, so check first.
     if target.exists():
-        raise NoteError(f'"{name}" already exists in this folder.')
+        raise NoteError(tr("error.already_exists", name=name))
     path.rename(target)
     return target
 
@@ -142,6 +143,6 @@ def trash_entry(path: Path, trasher: Callable[[str], bool], *, library_root: Pat
     """
     _require_inside(library_root, path, allow_root=False)
     if not path.exists():
-        raise NoteError("The item no longer exists.")
+        raise NoteError(tr("error.item_missing"))
     if not trasher(str(path)):
-        raise NoteError("Could not move the item to the trash.")
+        raise NoteError(tr("error.trash_failed"))

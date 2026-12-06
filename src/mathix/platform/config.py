@@ -25,7 +25,6 @@ from mathix.platform.settings import Settings, settings_from_dict, settings_to_d
 # exist yet or when a specific key is missing.
 _DEFAULTS: dict[str, Any] = {
     "theme": "system",  # "light", "dark", or "system"
-    "language": "pt_BR",
     "math_toolbar_hide_delay_ms": 2000,
     # Everything the Settings window edits (see platform/settings.py)
     **settings_to_dict(Settings()),

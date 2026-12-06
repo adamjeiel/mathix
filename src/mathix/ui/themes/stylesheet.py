@@ -68,6 +68,10 @@ QToolButton:focus {{ border-color: {t.accent}; }}
     font-weight: 600;
     padding: 2px 2px 6px 2px;
 }}
+#settingsHint {{
+    color: {t.text_muted};
+    font-size: 11px;
+}}
 #symbolButton {{
     background-color: {t.panel};
     border: 1px solid {t.border};
@@ -158,6 +162,24 @@ QComboBox QAbstractItemView {{
     selection-color: {t.text_strong};
 }}
 QCheckBox, QRadioButton {{ spacing: 8px; background: transparent; }}
+QCheckBox:disabled, QRadioButton:disabled {{ color: {t.text_muted}; }}
+QCheckBox::indicator, QRadioButton::indicator {{
+    width: 16px;
+    height: 16px;
+    background-color: {t.canvas};
+    border: 2px solid {t.text_muted};
+    border-radius: {t.radius_small}px;
+}}
+QRadioButton::indicator {{ border-radius: 10px; }}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {t.accent}; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
+    background-color: {t.accent};
+    border-color: {t.accent};
+}}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{
+    background-color: {t.panel};
+    border-color: {t.border};
+}}
 QGroupBox {{
     border: 1px solid {t.border};
     border-radius: {t.radius}px;

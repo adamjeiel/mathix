@@ -18,10 +18,10 @@ from collections.abc import Callable
 from enum import Enum, auto
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
-from PySide6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QShortcut
+from PySide6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QShortcut, QTextCursor
 
 from mathix.editor.widgets import MarkdownEditor
-from mathix.math.latex.cursor import FormulaSpan, find_formula_at, utf16_to_index
+from mathix.math.latex.cursor import FormulaSpan, find_formula_at, index_to_utf16, utf16_to_index
 from mathix.ui.widgets.formula_popup import FormulaPopup
 
 DEFAULT_DELAY_MS = 300
@@ -115,7 +115,7 @@ class FormulaPopupController(QObject):
             return
         text = self._editor.toPlainText()
         index = utf16_to_index(text, self._editor.textCursor().position())
-        self._show(find_formula_at(text, index), self._editor.cursorRect(), _Source.CURSOR)
+        self._show(find_formula_at(text, index), self._editor.cursorRect(), _Source.CURSOR, text)
 
     # -- mouse pointer ----------------------------------------------------------------
 
@@ -138,7 +138,7 @@ class FormulaPopupController(QObject):
         cursor = self._editor.cursorForPosition(self._pointer)
         span = find_formula_at(text, utf16_to_index(text, cursor.position()))
         anchor = QRect(self._pointer.x(), self._pointer.y(), 1, _POINTER_HEIGHT)
-        self._show(span, anchor, _Source.MOUSE)
+        self._show(span, anchor, _Source.MOUSE, text)
 
     def _pointer_is_over_text(self) -> bool:
         """False for the empty space after the end of a line, where Qt still names a position."""
@@ -151,18 +151,30 @@ class FormulaPopupController(QObject):
 
     # -- shared -----------------------------------------------------------------------
 
-    def _show(self, span: FormulaSpan | None, anchor: QRect, source: _Source) -> None:
+    def _show(self, span: FormulaSpan | None, anchor: QRect, source: _Source, text: str) -> None:
         if span is None:
             if self._source is source:
                 self._hide_card()
             return
         self._popup.show_formula(
             span.latex,
-            anchor,
+            self._below_formula(span, anchor, text),
             color=self._editor.editor_colors.text,
             font_size=self._editor.font_size * _PREVIEW_SCALE,
         )
         self._source = source
+
+    def _below_formula(self, span: FormulaSpan, anchor: QRect, text: str) -> QRect:
+        """Move the anchor down to the last line of the formula, so the card never covers it.
+
+        A formula that fits on one line keeps the anchor it came with.
+        """
+        if "\n" not in text[span.start : span.end]:
+            return anchor
+        end = QTextCursor(self._editor.document())
+        end.setPosition(index_to_utf16(text, span.end))
+        last_line = self._editor.cursorRect(end)
+        return QRect(anchor.left(), last_line.top(), anchor.width(), last_line.height())
 
     def _hide_card(self) -> None:
         self._popup.hide()

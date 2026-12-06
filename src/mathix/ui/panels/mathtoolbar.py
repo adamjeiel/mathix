@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from mathix.i18n import tr, tr_symbol
 from mathix.math.symbols import SymbolCatalog
 
 
@@ -42,7 +43,7 @@ class MathToolbarPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
 
-        title = QLabel("SYMBOLS", self)
+        title = QLabel(tr("toolbar.title").upper(), self)
         title.setObjectName("panelTitle")
         layout.addWidget(title)
 
@@ -69,7 +70,7 @@ class MathToolbarPanel(QWidget):
 
         for sym in favorites:
             btn = QPushButton(sym.display_label, self)
-            btn.setToolTip(f"{sym.name} ({sym.latex_snippet})")
+            btn.setToolTip(f"{tr_symbol(sym.name)} ({sym.latex_snippet})")
             btn.setObjectName("symbolButton")
             btn.setFixedSize(40, 40)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)

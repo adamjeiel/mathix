@@ -24,6 +24,15 @@ class TestValidation(unittest.TestCase):
         self.assertFalse(result.show_grid)
         self.assertEqual(result.startup_mode, "folder")
 
+    def test_language_accepts_system_and_the_supported_codes_only(self) -> None:
+        self.assertEqual(Settings().language, "system")
+        for code in ("system", "en", "pt_BR", "es", "de"):
+            with self.subTest(code=code):
+                self.assertEqual(settings_from_dict({"language": code}).language, code)
+        for bad in ("klingon", "pt-br", "", 5):
+            with self.subTest(bad=bad):
+                self.assertEqual(settings_from_dict({"language": bad}).language, "system")
+
     def test_numbers_are_clamped_to_limits(self) -> None:
         for name, (low, high) in LIMITS.items():
             with self.subTest(name=name):
@@ -68,10 +77,10 @@ class TestSaveLoad(unittest.TestCase):
         self.assertEqual(load_settings(), custom)
 
     def test_other_keys_of_the_file_survive(self) -> None:
-        (self.dir / "config.json").write_text(json.dumps({"language": "en_US"}), encoding="utf-8")
+        (self.dir / "config.json").write_text(json.dumps({"theme": "dark"}), encoding="utf-8")
         save_settings(Settings(editor_font_size=15))
         saved = json.loads((self.dir / "config.json").read_text(encoding="utf-8"))
-        self.assertEqual(saved["language"], "en_US")
+        self.assertEqual(saved["theme"], "dark")
         self.assertEqual(saved["editor_font_size"], 15)
 
     def test_corrupt_values_in_the_file_do_not_crash(self) -> None:

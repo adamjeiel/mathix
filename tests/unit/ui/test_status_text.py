@@ -8,7 +8,6 @@ from pathlib import Path
 
 from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS as T
 from mathix.ui.widgets.status_text import (
-    NO_NOTE_TEXT,
     SaveState,
     count_words,
     display_path,
@@ -38,7 +37,7 @@ class TestStatusText(unittest.TestCase):
         self.assertEqual(display_path(root / "Calculus" / "Limits.md", root), "Calculus/Limits.md")
 
     def test_path_without_note_or_outside_library(self) -> None:
-        self.assertEqual(display_path(None, Path("/x")), NO_NOTE_TEXT)
+        self.assertEqual(display_path(None, Path("/x")), "No note open")
         self.assertEqual(display_path(Path("/tmp/a.md"), Path("/home/u/Notes")), "a.md")
         self.assertEqual(display_path(Path("/tmp/a.md"), None), "a.md")
 

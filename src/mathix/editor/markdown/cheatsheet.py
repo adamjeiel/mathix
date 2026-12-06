@@ -6,22 +6,38 @@ while typing. A unit test runs every example through the real highlighter, so th
 reference can never promise a color or style the editor does not actually produce.
 Entries with ``style=None`` are standard Markdown that other programs understand
 but that Mathix does not style (or display) yet.
+
+The words (names, notes, section titles) are not here: they live in the translation
+files under the keys ``cheat.<id>.name`` / ``cheat.<id>.note`` / ``cheat.section.<id>``.
+What is typed (``syntax``) is the same in every language.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mathix.i18n import tr
+
 
 @dataclass(frozen=True, slots=True)
 class CheatEntry:
     """One thing the user can write."""
 
-    name: str  # what it is, in plain words
+    id: str  # key prefix in the translation files
     syntax: str  # what to type (may span lines)
-    note: str = ""  # a tip, a shortcut, or a limitation
     example: str = ""  # one line used by the tests (defaults to ``syntax``)
     style: str | None = None  # style name the highlighter must give ``example``
+    has_note: bool = True  # False when the entry has no tip to show
+
+    @property
+    def name(self) -> str:
+        """What it is, in plain words, in the current language."""
+        return tr(f"cheat.{self.id}.name")
+
+    @property
+    def note(self) -> str:
+        """A tip, a shortcut, or a limitation, in the current language."""
+        return tr(f"cheat.{self.id}.note") if self.has_note else ""
 
     @property
     def sample(self) -> str:
@@ -33,122 +49,91 @@ class CheatEntry:
 class CheatSection:
     """A titled group of entries."""
 
-    title: str
+    id: str
     entries: tuple[CheatEntry, ...]
 
+    @property
+    def title(self) -> str:
+        return tr(f"cheat.section.{self.id}")
 
-INTRO = (
-    "Your notes are plain Markdown files, so any program can open them. "
-    "Mathix colors what it understands while you type."
-)
+
+def intro() -> str:
+    """The sentence above the reference, in the current language."""
+    return tr("cheat.intro")
+
 
 CHEAT_SHEET: tuple[CheatSection, ...] = (
     CheatSection(
-        "Text",
+        "text",
         (
-            CheatEntry("Bold", "**text**", "Select text and press Ctrl+B.", style="bold"),
-            CheatEntry("Italic", "*text*", "Select text and press Ctrl+I.", style="italic"),
-            CheatEntry(
-                "Bold and italic",
-                "***text***",
-                "Three asterisks on each side.",
-                style="bold_italic",
-            ),
-            CheatEntry("Strikethrough", "~~text~~", "", style="strike"),
-            CheatEntry(
-                "Inline code", "`code`", "Backticks, for short snippets.", style="code_inline"
-            ),
+            CheatEntry("bold", "**text**", style="bold"),
+            CheatEntry("italic", "*text*", style="italic"),
+            CheatEntry("bold_italic", "***text***", style="bold_italic"),
+            CheatEntry("strike", "~~text~~", style="strike", has_note=False),
+            CheatEntry("code_inline", "`code`", style="code_inline"),
         ),
     ),
     CheatSection(
-        "Headings",
+        "headings",
+        (CheatEntry("heading", "# Title", style="h1"),),
+    ),
+    CheatSection(
+        "lists",
         (
-            CheatEntry(
-                "Heading",
-                "# Title",
-                "From # (largest) to ###### (smallest). Always leave a space after the #.",
-                style="h1",
-            ),
+            CheatEntry("bullets", "- item", style="list_marker"),
+            CheatEntry("numbered", "1. item", style="list_marker"),
+            CheatEntry("todo", "- [ ] task\n- [x] done", example="- [ ] task"),
         ),
     ),
     CheatSection(
-        "Lists",
+        "quotes_code",
         (
-            CheatEntry(
-                "Bulleted list",
-                "- item",
-                "Also works with * or +. Always leave a space after the symbol. "
-                "The symbol is shown in orange.",
-                style="list_marker",
-            ),
-            CheatEntry(
-                "Numbered list",
-                "1. item",
-                "A number, a dot and a space.",
-                style="list_marker",
-            ),
-            CheatEntry(
-                "To-do list",
-                "- [ ] task\n- [x] done",
-                "The dash is colored; the box is not drawn yet.",
-                example="- [ ] task",
-            ),
+            CheatEntry("quote", "> quoted text", style="quote", has_note=False),
+            CheatEntry("code_block", "```\ncode\n```", example="```", style="code_block"),
         ),
     ),
     CheatSection(
-        "Quotes and code",
+        "links",
         (
-            CheatEntry("Quote", "> quoted text", "", style="quote"),
-            CheatEntry(
-                "Code block",
-                "```\ncode\n```",
-                "Three backticks on their own line, before and after.",
-                example="```",
-                style="code_block",
-            ),
+            CheatEntry("web_link", "[text](https://site.com)", style="external_link"),
+            CheatEntry("note_link", "[[Note name]]", style="link"),
+            CheatEntry("image", "![description](picture.png)"),
         ),
     ),
     CheatSection(
-        "Links",
+        "math",
         (
+            CheatEntry("formula_inline", "$x^2 + 1$", style="math_inline"),
+            CheatEntry("formula_block", "$$x = \\frac{-b}{2a}$$", style="math_inline"),
+            CheatEntry("formula_parts", "\\frac{a}{b}  \\sqrt{x}  x^2  x_1  \\alpha"),
             CheatEntry(
-                "Web link",
-                "[text](https://site.com)",
-                "Bold works inside the text: [**text**](https://site.com).",
-                style="external_link",
-            ),
-            CheatEntry(
-                "Link to a note",
-                "[[Note name]]",
-                "Colored now; jumping to the note comes in a later version.",
-                style="link",
-            ),
-            CheatEntry("Image", "![description](picture.png)", "Not displayed yet."),
-        ),
-    ),
-    CheatSection(
-        "Math",
-        (
-            CheatEntry(
-                "Formula in a line",
-                "$x^2 + 1$",
-                "Dollar signs with no space inside. Shown as colored text for now; "
-                "drawing it as a formula comes later.",
+                "formula_matrix",
+                "$$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$$",
                 style="math_inline",
             ),
             CheatEntry(
-                "Formula on its own",
-                "$$x = \\frac{-b}{2a}$$",
-                "Two dollar signs on each side.",
+                "formula_cases",
+                "$$f(x)=\\begin{cases} x & x>0 \\\\ 0 & x\\le 0 \\end{cases}$$",
                 style="math_inline",
             ),
         ),
     ),
     CheatSection(
-        "Other",
+        "shortcuts",
         (
-            CheatEntry("Horizontal line", "---", "On its own line. Not styled yet."),
-            CheatEntry("Table", "| a | b |\n|---|---|\n| 1 | 2 |", "Not styled yet."),
+            CheatEntry("new_note", "Ctrl+N"),
+            CheatEntry("save", "Ctrl+S"),
+            CheatEntry("sidebar", "Ctrl+\\"),
+            CheatEntry("show_formula", "Ctrl+Enter"),
+            CheatEntry("rename", "F2"),
+            CheatEntry("trash", "Del"),
+        ),
+    ),
+    CheatSection(
+        "other",
+        (
+            CheatEntry("hr", "---"),
+            CheatEntry("table", "| a | b |\n|---|---|\n| 1 | 2 |"),
         ),
     ),
 )

@@ -47,14 +47,19 @@ the popup, never an error dialog. Explained errors are planned for v0.2.
 ## Detection
 Standard Markdown delimiters `$...$` and `$$...$$` (also over several lines). A lone `$5`
 is not math (the highlighter already follows the same rule). Finding "the formula under the
-cursor" is a pure function written and owned by the project owner, tested without Qt.
+cursor" is a pure function (`math/latex/cursor.py`), tested without Qt. The first version was
+written by the assistant so the popup could work; the owner may rewrite it, and its tests
+define what it must do.
 
 ## Display (MVP): popup at the cursor
-- Appears when the cursor rests inside a formula (about 300 ms) or on a shortcut
-  (proposed: Ctrl+Enter); disappears when typing continues or the cursor leaves the formula.
-  These two details are a starting point and may change after the first real test.
-- Shown just below the cursor line without hiding what is being typed; same surface style
-  as menus (see `docs/development/design.md`).
+- Appears when the text cursor rests inside a formula (about 300 ms), on a shortcut
+  (Ctrl+Enter), or when the mouse pointer rests over a formula (about 400 ms); disappears
+  when typing continues, the cursor leaves the formula, or the mouse moves away.
+  These details are a starting point and may change after real use.
+- Shown just below the cursor line (or the pointer), and below the last line of a
+  multi-line formula, so it never hides what is being typed; same surface style as menus
+  (see `docs/development/design.md`).
+- How it is built, step by step: `docs/development/formula-rendering.md`.
 - A read mode / side panel with every formula of the note rendered is planned for v0.2 and
   reuses the same renderer and cache.
 

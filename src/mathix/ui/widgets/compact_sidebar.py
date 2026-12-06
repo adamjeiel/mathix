@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS
 
 SIDEBAR_WIDTH = 280  # pixels
-TRIGGER_WIDTH = 6  # invisible strip on the left edge that reveals the sidebar
+TRIGGER_WIDTH = 24  # invisible strip on the left edge that reveals the sidebar
 REVEAL_DELAY_MS = 120  # the mouse must rest on the edge this long (avoids accidents)
 HIDE_DELAY_MS = 600  # how long after the mouse leaves before sliding out
 STAY_CHECK_MS = 300  # re-check interval while a menu or dialog is open

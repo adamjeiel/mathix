@@ -5,7 +5,12 @@ from __future__ import annotations
 
 import pytest
 
-from mathix.math.latex.cursor import FormulaSpan, find_formula_at, utf16_to_index
+from mathix.math.latex.cursor import (
+    FormulaSpan,
+    find_formula_at,
+    index_to_utf16,
+    utf16_to_index,
+)
 
 
 def test_cursor_inside_inline_formula() -> None:
@@ -77,3 +82,14 @@ def test_qt_positions_after_an_emoji_are_one_unit_further() -> None:
     index = utf16_to_index(text, qt_position_inside_formula)
     assert index == 3
     assert find_formula_at(text, index) is not None
+
+
+def test_index_to_utf16_is_the_inverse_of_utf16_to_index() -> None:
+    text = "😀 a 😀 $x$"
+    for index in range(len(text) + 1):
+        assert utf16_to_index(text, index_to_utf16(text, index)) == index
+
+
+def test_index_to_utf16_counts_an_emoji_as_two_units() -> None:
+    assert index_to_utf16("😀x", 1) == 2
+    assert index_to_utf16("abc", 2) == 2

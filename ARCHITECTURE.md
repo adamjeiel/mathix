@@ -50,6 +50,9 @@ mathix/
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── app.py
+│       ├── i18n/
+│       │   ├── catalog.py
+│       │   └── locales/     (en.json, pt_BR.json, es.json, de.json)
 │       ├── core/
 │       │   ├── models/
 │       │   ├── services/
@@ -92,6 +95,7 @@ mathix/
 - **`editor/`**: Implements the native Markdown text editor, parsing utilities, rendering widgets, and autosave management.
 - **`math/`**: Manages LaTeX handling, mathematical symbol definitions, cursor insertion logic, finding the formula under the cursor and turning a formula into an image. Independent of core domain services and of Qt.
 - **`ui/`**: Qt-based windows, panels, dialogs, custom widgets, and theme definitions.
+- **`i18n/`**: Every text the user reads, in the chosen language (English, Português, Español, Deutsch). Standard library only, so every other module may use it. See `docs/development/translations.md`.
 - **`platform/`**: OS-specific filesystem interactions, path resolution, atomic writes, backup scheduling, and logging.
 
 ## Dependency Direction Rules
@@ -104,7 +108,10 @@ The arrows in the diagram above are the **only allowed dependencies**. Anything 
 | `editor/`   | `platform/`                            | `ui/`, `core/`              |
 | `math/`     | standard library, matplotlib (rendering only) | `ui/`, `core/`, Qt   |
 | `core/`     | `platform/`                            | `ui/`, `editor/`, Qt        |
-| `platform/` | standard library only                  | every other Mathix module   |
+| `platform/` | standard library, `i18n/`              | every other Mathix module   |
+| `i18n/`     | standard library only                  | every other Mathix module   |
+
+`i18n/` is a leaf that every module above may import: it only turns a key into a text.
 
 Rules:
 

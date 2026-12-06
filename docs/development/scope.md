@@ -22,8 +22,9 @@ Decisions behind the list are in `docs/decisions/`.
    as `.zip` files in `~/.mathix/backups/<library>/`, outside the library.
 9. Settings window: library opened at startup (last one or a fixed folder), editor font and size,
    autosave delay, grid and line numbers, interface font size, sidebar mode, backup options.
-10. Language selector (Portuguese/English) with every UI text in separate translation files,
-    so adding or removing a language is easy (its own patch, after Settings).
+10. Language selector (English, Portuguese, Spanish, German) with every UI text in separate
+    translation files, so adding or removing a language is easy (done; see
+    `docs/development/translations.md`). The language is applied the next time Mathix starts.
 11. `.desktop` launcher and GitHub release.
 
 ## Next (v0.2)

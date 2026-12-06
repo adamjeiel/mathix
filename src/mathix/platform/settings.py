@@ -15,6 +15,8 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
+from mathix.i18n import LANGUAGES, SYSTEM_LANGUAGE
+
 STARTUP_LAST = "last"  # reopen the library used last time
 STARTUP_FOLDER = "folder"  # always open one chosen folder
 STARTUP_MODES = (STARTUP_LAST, STARTUP_FOLDER)
@@ -27,6 +29,7 @@ class Settings:
     # General
     startup_mode: str = STARTUP_LAST
     startup_folder: str = ""
+    language: str = SYSTEM_LANGUAGE  # "system" or a code from mathix.i18n.LANGUAGES
     # Editor
     editor_font_family: str = ""  # "" = the application's default font
     editor_font_size: int = 11
@@ -44,6 +47,12 @@ class Settings:
     backup_keep: int = 10
     backup_directory: str = ""  # "" = ~/.mathix/backups
 
+
+# The only values a text setting may have (when it is a choice and not free text).
+CHOICES: dict[str, tuple[str, ...]] = {
+    "startup_mode": STARTUP_MODES,
+    "language": (SYSTEM_LANGUAGE, *LANGUAGES),
+}
 
 # (minimum, maximum) for every number; also used by the Settings window.
 LIMITS: dict[str, tuple[int, int]] = {
@@ -72,7 +81,8 @@ def _clean(name: str, value: Any, default: Any) -> Any:
         return max(low, min(high, value))
     if not isinstance(value, str):
         return default
-    if name == "startup_mode" and value not in STARTUP_MODES:
+    choices = CHOICES.get(name)
+    if choices is not None and value not in choices:
         return default
     return value
 

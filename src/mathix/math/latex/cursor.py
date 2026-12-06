@@ -81,3 +81,10 @@ def utf16_to_index(text: str, qt_position: int) -> int:
         return qt_position
     prefix = text.encode("utf-16-le")[: qt_position * 2]
     return len(prefix.decode("utf-16-le", errors="ignore"))
+
+
+def index_to_utf16(text: str, index: int) -> int:
+    """The opposite of :func:`utf16_to_index`: a Python index as a Qt cursor position."""
+    if not text or max(text) <= "\uffff":
+        return index
+    return len(text[:index].encode("utf-16-le")) // 2

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QListWidget,
     QPushButton,
@@ -25,11 +26,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from mathix.i18n import LANGUAGE_NAMES, LANGUAGES, SYSTEM_LANGUAGE, tr
 from mathix.platform.backup import default_backup_root
 from mathix.platform.settings import LIMITS, STARTUP_FOLDER, STARTUP_LAST, Settings
 from mathix.ui.widgets.cheatsheet_html import cheatsheet_html
-
-DEFAULT_FONT_LABEL = "(Default)"
 
 
 def _page_form(page: QWidget) -> QFormLayout:
@@ -57,7 +57,7 @@ class SettingsDialog(QDialog):
 
     def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Settings")
+        self.setWindowTitle(tr("settings.title"))
         self.resize(760, 500)
         self.setMinimumSize(640, 420)
 
@@ -65,11 +65,11 @@ class SettingsDialog(QDialog):
         self._categories.setFixedWidth(150)
         self._pages = QStackedWidget()
         for title, build in (
-            ("General", self._build_general_page),
-            ("Editor", self._build_editor_page),
-            ("Appearance", self._build_appearance_page),
-            ("Backup", self._build_backup_page),
-            ("Markdown", self._build_markdown_page),
+            (tr("settings.cat_general"), self._build_general_page),
+            (tr("settings.cat_editor"), self._build_editor_page),
+            (tr("settings.cat_appearance"), self._build_appearance_page),
+            (tr("settings.cat_backup"), self._build_backup_page),
+            (tr("settings.cat_markdown"), self._build_markdown_page),
         ):
             self._categories.addItem(title)
             self._pages.addWidget(build())
@@ -108,7 +108,7 @@ class SettingsDialog(QDialog):
 
     def _folder_row(self, line: QLineEdit, *extra: QPushButton) -> QWidget:
         """A text box with a "Browse..." button (and optional extra buttons)."""
-        browse = QPushButton("Browse...")
+        browse = QPushButton(tr("settings.browse"))
         browse.clicked.connect(lambda: self._browse_folder(line))
         row = QWidget()
         layout = QHBoxLayout(row)
@@ -121,7 +121,7 @@ class SettingsDialog(QDialog):
 
     def _browse_folder(self, line: QLineEdit) -> None:
         folder = QFileDialog.getExistingDirectory(
-            self, "Choose a folder", line.text() or str(Path.home())
+            self, tr("settings.choose_folder"), line.text() or str(Path.home())
         )
         if folder:
             line.setText(folder)
@@ -141,32 +141,38 @@ class SettingsDialog(QDialog):
         page = QWidget()
         form = _page_form(page)
         self._startup_mode = QComboBox()
-        self._startup_mode.addItem("Reopen the last library", STARTUP_LAST)
-        self._startup_mode.addItem("Always open this folder", STARTUP_FOLDER)
+        self._startup_mode.addItem(tr("settings.startup_last"), STARTUP_LAST)
+        self._startup_mode.addItem(tr("settings.startup_folder"), STARTUP_FOLDER)
+        self._language = QComboBox()
+        self._language.addItem(tr("settings.language_system"), SYSTEM_LANGUAGE)
+        for code in LANGUAGES:
+            self._language.addItem(LANGUAGE_NAMES[code], code)
         self._startup_folder = QLineEdit()
         self._startup_folder_row = self._folder_row(self._startup_folder)
         self._startup_mode.currentIndexChanged.connect(self._update_enabled_states)
-        form.addRow("When Mathix starts:", self._startup_mode)
-        form.addRow("Library folder:", self._startup_folder_row)
+        form.addRow(tr("settings.when_starts"), self._startup_mode)
+        form.addRow(tr("settings.library_folder"), self._startup_folder_row)
+        form.addRow(tr("settings.language"), self._language)
+        note = QLabel(tr("settings.language_note"))
+        note.setObjectName("settingsHint")
+        form.addRow("", note)
         return page
 
     def _build_editor_page(self) -> QWidget:
         page = QWidget()
         form = _page_form(page)
         self._font_family = QComboBox()
-        self._font_family.addItem(DEFAULT_FONT_LABEL, "")
+        self._font_family.addItem(tr("settings.default_font"), "")
         for family in QFontDatabase.families():
             self._font_family.addItem(family, family)
         self._font_size = _spin("editor_font_size", suffix=" pt")
         self._autosave_ms = _spin("autosave_interval_ms", step=100, suffix=" ms")
-        self._show_grid = QCheckBox("Show the notebook grid")
-        self._show_line_numbers = QCheckBox("Show line numbers")
-        self._show_formula_popup = QCheckBox(
-            "Show formulas in a popup (under the text cursor and the mouse pointer)"
-        )
-        form.addRow("Font:", self._font_family)
-        form.addRow("Font size:", self._font_size)
-        form.addRow("Save after you stop typing for:", self._autosave_ms)
+        self._show_grid = QCheckBox(tr("settings.show_grid"))
+        self._show_line_numbers = QCheckBox(tr("settings.show_line_numbers"))
+        self._show_formula_popup = QCheckBox(tr("settings.show_formula_popup"))
+        form.addRow(tr("settings.font"), self._font_family)
+        form.addRow(tr("settings.font_size"), self._font_size)
+        form.addRow(tr("settings.autosave"), self._autosave_ms)
         form.addRow(self._show_grid)
         form.addRow(self._show_line_numbers)
         form.addRow(self._show_formula_popup)
@@ -176,31 +182,31 @@ class SettingsDialog(QDialog):
         page = QWidget()
         form = _page_form(page)
         self._ui_font_size = _spin("ui_font_size", suffix=" pt")
-        self._sidebar_compact = QCheckBox(
-            "Compact sidebar (floats over the editor; appears at the left edge)"
-        )
+        self._sidebar_compact = QCheckBox(tr("settings.sidebar_compact"))
         self._sidebar_delay = _spin("sidebar_hide_delay_ms", step=100, suffix=" ms")
         self._sidebar_compact.toggled.connect(self._update_enabled_states)
-        form.addRow("Interface font size:", self._ui_font_size)
+        form.addRow(tr("settings.ui_font_size"), self._ui_font_size)
         form.addRow(self._sidebar_compact)
-        form.addRow("Hide the sidebar after:", self._sidebar_delay)
+        form.addRow(tr("settings.sidebar_delay"), self._sidebar_delay)
         return page
 
     def _build_backup_page(self) -> QWidget:
         page = QWidget()
         form = _page_form(page)
-        self._backup_enabled = QCheckBox("Back up my notes automatically")
+        self._backup_enabled = QCheckBox(tr("settings.backup_enabled"))
         self._backup_interval = _spin("backup_interval_minutes", suffix=" min")
         self._backup_keep = _spin("backup_keep")
         self._backup_directory = QLineEdit()
         self._backup_directory.setPlaceholderText(str(default_backup_root()))
-        open_button = QPushButton("Open folder")
+        open_button = QPushButton(tr("settings.open_folder"))
         open_button.clicked.connect(self._open_backup_folder)
         self._backup_enabled.toggled.connect(self._update_enabled_states)
         form.addRow(self._backup_enabled)
-        form.addRow("Back up every:", self._backup_interval)
-        form.addRow("Keep the latest:", self._backup_keep)
-        form.addRow("Backup folder:", self._folder_row(self._backup_directory, open_button))
+        form.addRow(tr("settings.backup_interval"), self._backup_interval)
+        form.addRow(tr("settings.backup_keep"), self._backup_keep)
+        form.addRow(
+            tr("settings.backup_folder"), self._folder_row(self._backup_directory, open_button)
+        )
         return page
 
     def _open_backup_folder(self) -> None:
@@ -228,6 +234,7 @@ class SettingsDialog(QDialog):
         """Fill every control from ``settings``."""
         self._select(self._startup_mode, settings.startup_mode)
         self._startup_folder.setText(settings.startup_folder)
+        self._select(self._language, settings.language)
         self._select(self._font_family, settings.editor_font_family)
         self._font_size.setValue(settings.editor_font_size)
         self._autosave_ms.setValue(settings.autosave_interval_ms)
@@ -248,6 +255,7 @@ class SettingsDialog(QDialog):
         return Settings(
             startup_mode=self._startup_mode.currentData(),
             startup_folder=self._startup_folder.text().strip(),
+            language=self._language.currentData(),
             editor_font_family=self._font_family.currentData() or "",
             editor_font_size=self._font_size.value(),
             autosave_interval_ms=self._autosave_ms.value(),

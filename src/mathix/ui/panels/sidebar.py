@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from mathix.core.models import Library
+from mathix.i18n import tr
 from mathix.ui.resources.icons import ThemedFileIcons, make_icon
 
 
@@ -57,7 +58,7 @@ class SidebarPanel(QWidget):
         layout.setSpacing(2)
 
         # Name of the open library, so the tree always says where it comes from.
-        self._header = QLabel("No library", self)
+        self._header = QLabel(tr("sidebar.no_library"), self)
         self._header.setObjectName("sidebarHeader")
         layout.addWidget(self._header)
 
@@ -111,14 +112,16 @@ class SidebarPanel(QWidget):
 
         self.btn_open_library = action(
             "library",
-            "Open Library",
-            "Choose the folder that holds your notes",
+            tr("sidebar.open_library"),
+            tr("sidebar.open_library_tip"),
             self.open_library_requested,
         )
         self.btn_open_note = action(
-            "note", "Open Note", "Open a note file", self.open_note_requested
+            "note", tr("sidebar.open_note"), tr("sidebar.open_note_tip"), self.open_note_requested
         )
-        self.btn_settings = action("settings", "Settings", "Settings", self.settings_requested)
+        self.btn_settings = action(
+            "settings", tr("sidebar.settings"), tr("sidebar.settings_tip"), self.settings_requested
+        )
         return footer
 
     def set_library(self, library: Library) -> None:
@@ -192,12 +195,16 @@ class SidebarPanel(QWidget):
             return
 
         menu = QMenu(self)
-        menu.addAction("New note", lambda: self.new_note_requested.emit(str(folder)))
-        menu.addAction("New folder", lambda: self.new_folder_requested.emit(str(folder)))
+        menu.addAction(
+            tr("sidebar.menu_new_note"), lambda: self.new_note_requested.emit(str(folder))
+        )
+        menu.addAction(
+            tr("sidebar.menu_new_folder"), lambda: self.new_folder_requested.emit(str(folder))
+        )
         if path is not None:
             menu.addSeparator()
-            menu.addAction("Rename (F2)", lambda: self.rename_requested.emit(str(path)))
-            menu.addAction("Move to trash (Del)", lambda: self.delete_requested.emit(str(path)))
+            menu.addAction(tr("sidebar.menu_rename"), lambda: self.rename_requested.emit(str(path)))
+            menu.addAction(tr("sidebar.menu_trash"), lambda: self.delete_requested.emit(str(path)))
         menu.exec(self._tree_view.viewport().mapToGlobal(position))
 
     def _rename_selected(self) -> None:

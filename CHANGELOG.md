@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Language selector with English, Português (Brasil), Español and Deutsch; every text lives in translation files
+  (`src/mathix/i18n/locales/`). The choice applies the next time Mathix starts.
 - Formulas drawn in a popup under the cursor (matplotlib mathtext, with own layout for matrices, `cases`
   and `align`); shows when the text cursor rests inside `$...$` / `$$...$$` (or with Ctrl+Enter) or when the mouse rests over a formula, and can be turned off in Settings.
 - Create, rename and delete notes and folders from the app (delete goes to the system trash).
@@ -18,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Continuous integration (Ruff, mypy, pytest), pre-commit configuration, CONTRIBUTING.md and this changelog.
 
 ### Changed
+- The formula popup now opens below the last line of a multi-line formula, so it no longer covers the formula.
 - Documentation brought up to date with the current strategy: formula rendering decided (matplotlib mathtext
   plus an own layout for matrices, `cases` and `align`, shown in a popup at the cursor; ADR 0002 accepted),
   the step-by-step solving engine recorded as a separate future project (ADR 0003), scope, architecture,

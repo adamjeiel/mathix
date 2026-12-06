@@ -35,6 +35,7 @@ class TestSettingsDialog(unittest.TestCase):
             show_grid=False,
             show_line_numbers=False,
             show_formula_popup=False,
+            language="de",
             ui_font_size=13,
             sidebar_compact=False,
             sidebar_hide_delay_ms=900,

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from html import escape
 
-from mathix.editor.markdown.cheatsheet import CHEAT_SHEET, INTRO, CheatSection
+from mathix.editor.markdown.cheatsheet import CHEAT_SHEET, CheatSection, intro
 from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
 
 # The orange used for math and list markers in the editor, so the page matches what you type.
@@ -32,7 +32,7 @@ def cheatsheet_html(
     tokens: Tokens = GRUVBOX_DARK_TOKENS,
 ) -> str:
     """The whole reference as one HTML string."""
-    parts = [f'<p style="color:{tokens.text_muted};">{escape(INTRO)}</p>']
+    parts = [f'<p style="color:{tokens.text_muted};">{escape(intro())}</p>']
     for section in sections:
         parts.append(
             f'<h3 style="color:{tokens.accent}; margin-top:18px; margin-bottom:4px;">'

@@ -47,8 +47,9 @@ Mathix is in **Phase 6 (formula rendering) just implemented** and ready for real
 - Compact right-side math symbol toolbar
 - Formulas drawn in a popup under the cursor: write `$...$` or `$$...$$` and rest the text cursor inside it (or press Ctrl+Enter), or rest the mouse over it; matrices, `cases` and `align` are supported
 - Gruvbox (dark) theme
+- Four languages: English, Português (Brasil), Español, Deutsch (Settings > General; applied on the next start)
 
-**Not done yet (see `docs/development/scope.md`):** language selector (PT-BR/EN), release packaging. Step-by-step solving is a later project (`docs/decisions/0003-solving-engine.md`).
+**Not done yet (see `docs/development/scope.md`):** release packaging (`.desktop` launcher, GitHub release). Step-by-step solving is a later project (`docs/decisions/0003-solving-engine.md`).
 
 The application can be launched with `python3 -m mathix` or `mathix` after installation.
 
@@ -139,6 +140,7 @@ mathix/
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── app.py
+│       ├── i18n/            (texts in English, Português, Español, Deutsch)
 │       ├── core/
 │       ├── editor/
 │       ├── math/
