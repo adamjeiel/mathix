@@ -5,7 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
+First release: the MVP described in `docs/development/scope.md`.
+
 ### Added
+- Application-menu launcher: `mathix --install-desktop` (and `--uninstall-desktop`), plus `--version` and `--help`.
 - Language selector with English, Português (Brasil), Español and Deutsch; every text lives in translation files
   (`src/mathix/i18n/locales/`). The choice applies the next time Mathix starts.
 - Formulas drawn in a popup under the cursor (matplotlib mathtext, with own layout for matrices, `cases`
@@ -39,3 +44,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Removed
 - The unused topbar module and its test (its buttons now live in the sidebar footer).
 - Unused legacy code: folder, note and tag services and JSON repositories, and their models.
+
+[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.0

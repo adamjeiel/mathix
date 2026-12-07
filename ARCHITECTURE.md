@@ -79,6 +79,7 @@ mathix/
 │           ├── paths.py
 │           ├── atomic_write.py
 │           ├── backup.py
+│           ├── desktop_entry.py
 │           └── logging.py
 ├── tests/
 │   ├── unit/
@@ -96,7 +97,7 @@ mathix/
 - **`math/`**: Manages LaTeX handling, mathematical symbol definitions, cursor insertion logic, finding the formula under the cursor and turning a formula into an image. Independent of core domain services and of Qt.
 - **`ui/`**: Qt-based windows, panels, dialogs, custom widgets, and theme definitions.
 - **`i18n/`**: Every text the user reads, in the chosen language (English, Português, Español, Deutsch). Standard library only, so every other module may use it. See `docs/development/translations.md`.
-- **`platform/`**: OS-specific filesystem interactions, path resolution, atomic writes, backup scheduling, and logging.
+- **`platform/`**: OS-specific filesystem interactions, path resolution, atomic writes, backup scheduling, the application-menu launcher, and logging.
 
 ## Dependency Direction Rules
 
@@ -200,9 +201,9 @@ Packaged as a Flatpak application to ensure dependency isolation and easy instal
 2. **Phase 2 (Core Domain):** Libraries and safe disk operations on folders and notes. (COMPLETE)
 3. **Phase 3 (Editor & Markdown):** Native Qt text editor, autosave, and Markdown persistence. (COMPLETE)
 4. **Phase 4 (Math Subsystem):** LaTeX handling, symbol toolbar, and insertion logic. (COMPLETE)
-5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (COMPLETE except formula rendering)
-6. **Phase 6 (Formula rendering):** Find the formula at the cursor, renderer with grid environments, popup. (IMPLEMENTED; needs real-use tuning of the timing)
-7. **Phase 7 (Release):** Language selector, `.desktop` launcher, version 0.1.0 and GitHub release.
+5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (COMPLETE)
+6. **Phase 6 (Formula rendering):** Find the formula at the cursor, renderer with grid environments, popup. (COMPLETE; the timing values may be tuned after real use)
+7. **Phase 7 (Release):** Language selector, `.desktop` launcher, version 0.1.0 and GitHub release. (COMPLETE in 0.1.0)
 
 ## Features Not Yet Implemented
 

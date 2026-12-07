@@ -17,4 +17,4 @@ __app_name__ = "Mathix"
 
 # Explicit development-stage marker. The bootstrap entry point reports this so
 # that users and agents are never led to believe unfinished features exist.
-__status__ = "foundation"
+__status__ = "mvp"

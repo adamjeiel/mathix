@@ -1,186 +1,131 @@
 # Mathix
 
-Mathix is a native Linux desktop note-taking and knowledge organization application inspired by Obsidian, initially focused on studying and eventually specialized in mathematics.
+**A native Linux notebook for studying math and engineering.** Plain Markdown notes on your own disk, formulas drawn as you write them, and nothing that needs the internet.
 
-## Project Goals
+[Português (Brasil)](README.pt-BR.md) · [Changelog](CHANGELOG.md) · [Architecture](ARCHITECTURE.md)
 
-- Provide a reliable, stable, fully offline note-taking environment for Linux.
-- Prioritize local-first data storage with Markdown as the sole source of truth.
-- Deliver a native Qt desktop interface using PySide6 and Qt Widgets (no Electron, no web-based editors).
-- Support direct LaTeX input and offline mathematical rendering.
-- Maintain a clean, modular, and extensible architecture designed to be easily maintained by AI coding agents and human developers alike.
+## What you get
 
-## Core Principles
+- **Your notes are ordinary `.md` files** in ordinary folders. Mathix reads the disk as it is: move or edit files with any other program and Mathix simply shows them.
+- **Formulas drawn where you write them.** Type `$x^2$` or `$$\frac{a}{b}$$` and rest the text cursor or the mouse on it: a popup shows the formula typeset like a LaTeX document, including matrices, `cases` and aligned equations. The file keeps the plain text.
+- **A symbol panel** (Greek letters, integrals, sums, limits, sets, arrows...) that inserts LaTeX at the cursor.
+- **Safe by design.** Autosave with atomic writes, a warning (never a lost text) when a note changes on disk behind your back, deletes go to the system trash, and automatic `.zip` backups of your notes.
+- **Native and offline.** Qt Widgets (PySide6): no Electron, no web view, no account, no network.
+- **Four languages:** English, Português (Brasil), Español and Deutsch.
+- **A calm Gruvbox look** with a compact sidebar that slides in from the left edge.
 
-1. **Reliability and Stability:** Predictable behavior, robust error handling, and atomic writes to prevent data corruption.
-2. **Fully Offline Operation:** No internet connection required for any core feature, note editing, or math rendering.
-3. **Local-First Data Storage:** Users have full ownership of their files stored on local disks.
-4. **Markdown as Source of Truth:** Notes are stored as ordinary UTF-8 `.md` files on the filesystem.
-5. **Native Qt Interface:** Crisp rendering, native performance, and a responsive widget-based UI.
-6. **Modular Architecture:** Clear separation of concerns between core logic, editor, math engine, UI, and platform services.
-7. **User Privacy & Data Integrity:** Absolute privacy with local storage, plus automatic local backups.
+## Install
 
-## Technology Stack
+You need **Linux** and **Python 3.11 or newer** (built and tested on Zorin OS / Ubuntu 24.04).
 
-- **Language:** Python 3.11+
-- **GUI Framework:** PySide6 (Qt Widgets)
-- **Testing:** pytest, pytest-qt
-- **Linting & Formatting:** Ruff
-- **Type Checking:** mypy
-- **Formula rendering:** matplotlib mathtext (plus an own layout for matrices, `cases`, `align`)
-- **Version Control:** Git
-- **Distribution:** Flatpak (future roadmap)
-
-## Current Development Status
-
-Mathix is in **Phase 6 (formula rendering) just implemented** and ready for real-use testing. The foundation, core domain, editor, math subsystem and UI exist; what is left toward the MVP is the language selector and release packaging.
-
-**Working today:**
-
-- Native Qt Widgets Markdown editor with math notebook grid, line numbers and Markdown highlighting
-- Shortcuts: Ctrl+N (new note), Ctrl+S (save), Ctrl+B / Ctrl+I (bold / italic), Ctrl+\ (sidebar), Ctrl+Enter (show the formula under the cursor)
-- Compact auto-hide sidebar showing the real folders and `.md` notes of the library
-- Create, rename and delete notes and folders from the app (delete goes to the system trash)
-- Autosave with atomic writes, and a warning if a note is changed outside Mathix while open
-- Automatic periodic backups
-- Settings window (startup library, fonts, autosave delay, grid, backups, ...)
-- Compact right-side math symbol toolbar
-- Formulas drawn in a popup under the cursor: write `$...$` or `$$...$$` and rest the text cursor inside it (or press Ctrl+Enter), or rest the mouse over it; matrices, `cases` and `align` are supported
-- Gruvbox (dark) theme
-- Four languages: English, Português (Brasil), Español, Deutsch (Settings > General; applied on the next start)
-
-**Not done yet (see `docs/development/scope.md`):** release packaging (`.desktop` launcher, GitHub release). Step-by-step solving is a later project (`docs/decisions/0003-solving-engine.md`).
-
-The application can be launched with `python3 -m mathix` or `mathix` after installation.
-
-## Requirements
-
-- Python 3.11 or higher
-- PySide6
-- Linux operating system (initially optimized and tested on Zorin OS)
-
-## Environment Setup Instructions
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/adamjeiel/mathix.git
-   cd mathix
-   ```
-
-2. Create and activate a Python virtual environment:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-
-3. Install development dependencies:
-   ```bash
-   pip install --upgrade pip
-   pip install -e .[dev]
-   ```
-
-## Installation Instructions
-
-To install Mathix in editable mode for development:
 ```bash
-pip install -e .
+sudo apt install python3-venv          # only if the next command complains about venv
+git clone https://github.com/adamjeiel/mathix.git
+cd mathix
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+mathix
 ```
 
-To run the application package bootstrap:
+Each time you open a new terminal, run `source .venv/bin/activate` inside the `mathix` folder before using `mathix`.
+
+If Qt says it cannot load the platform plugin `xcb`, install one missing system library and try again:
+
 ```bash
-python3 -m mathix
+sudo apt install libxcb-cursor0
 ```
 
-## Development and Testing Commands
+**Add Mathix to the application menu** (only for your user, no administrator rights):
 
-- **Run code quality checks with Ruff:**
-  ```bash
-  ruff check src tests
-  ruff format --check src tests
-  ```
-- **Format code with Ruff:**
-  ```bash
-  ruff format src tests
-  ```
-- **Run type checks with mypy:**
-  ```bash
-  mypy src
-  ```
-- **Run the whole test suite:**
-  ```bash
-  pytest
-  ```
-- **Run only the unit tests, or only the interface tests:**
-  ```bash
-  pytest tests/unit
-  pytest tests/unit/ui
-  ```
-- **Run interface tests without a screen (servers, CI):** set the Qt offscreen platform first.
-  ```bash
-  QT_QPA_PLATFORM=offscreen pytest tests/unit/ui
-  ```
+```bash
+mathix --install-desktop      # undo with: mathix --uninstall-desktop
+```
 
-## Repository Structure
+Other options: `mathix --version`, `mathix --help`.
+
+## Quick start
+
+1. Click **Open Library** (bottom of the sidebar) and choose a folder that holds your notes, or an empty one. Mathix remembers it.
+2. Press **Ctrl+N** to create a note. Type. It is saved by itself a moment after you stop typing.
+3. Write a formula between dollar signs and rest the cursor or the mouse on it.
+4. Open **Settings** (bottom of the sidebar) to change fonts, autosave, the grid, the sidebar, backups and the language. The **Markdown** page there is a quick reference of everything the editor understands.
+
+### Shortcuts
+
+| Keys | What it does |
+| --- | --- |
+| Ctrl+N | New note (in the selected folder) |
+| Ctrl+S | Save now |
+| Ctrl+B / Ctrl+I | Bold / italic for the selected text |
+| Ctrl+\ | Show or hide the sidebar |
+| Ctrl+Enter | Draw the formula under the cursor right away |
+| F2 / Del | Rename / move to trash (in the sidebar) |
+
+### Formulas
+
+- `$...$` is a formula inside a line. The opening `$` is not followed by a space and the closing one does not follow a space, so `it costs $5 and $6` is not math. `\$` is a plain dollar sign.
+- `$$...$$` is a formula on its own and may span several lines.
+- Supported: fractions, roots, powers and subscripts, sums, products, integrals, limits, Greek letters, vectors, `\text{...}`, `\mathbb`, `\mathbf`, and the grids `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases`, `align` and `aligned`.
+- If a formula cannot be drawn, the popup shows its raw text. Nothing is lost and no error window appears.
+- Not yet: grids inside grids, `array`, `\left\{ ... \right.` around an `aligned` block. More in [`docs/development/formula-rendering.md`](docs/development/formula-rendering.md).
+
+### Where things are stored
+
+| What | Where |
+| --- | --- |
+| Your notes | The library folder you chose |
+| Backups | `~/.mathix/backups/<library>/` (outside the library; changeable in Settings) |
+| Settings | `~/.config/mathix/config.json` |
+
+## For developers
+
+```bash
+git clone https://github.com/adamjeiel/mathix.git && cd mathix
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .[dev]
+pre-commit install
+
+ruff check src tests          # lint
+ruff format --check src tests # formatting
+mypy src                      # types
+pytest                        # tests (QT_QPA_PLATFORM=offscreen on a server)
+```
+
+- Python 3.11+, PySide6 (Qt Widgets), matplotlib (formula drawing only), pytest, Ruff, mypy.
+- The layers are `ui → core / editor / math / platform`, with strict dependency rules: see [ARCHITECTURE.md](ARCHITECTURE.md).
+- Every text the user reads goes through `tr("key")`: see [`docs/development/translations.md`](docs/development/translations.md).
+- Rules for people and AI agents who write code: [AI-GUIDE.md](AI-GUIDE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- What is in scope, what comes next: [`docs/development/scope.md`](docs/development/scope.md). Why things were decided as they were: [`docs/decisions/`](docs/decisions/).
+- Publishing a version: [`docs/development/release-checklist.md`](docs/development/release-checklist.md).
 
 ```text
 mathix/
-├── README.md
-├── ARCHITECTURE.md
-├── AI-GUIDE.md
-├── pyproject.toml
-├── .gitignore
-├── LICENSE
-│
-├── docs/
-│   ├── decisions/
-│   └── development/
-│
-├── src/
-│   └── mathix/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── app.py
-│       ├── i18n/            (texts in English, Português, Español, Deutsch)
-│       ├── core/
-│       ├── editor/
-│       ├── math/
-│       ├── ui/
-│       └── platform/
-│
-├── tests/
-│   └── unit/            (interface tests are in unit/ui)
-│
-├── scripts/             (helper scripts, when needed)
-│
-└── packaging/
-    └── flatpak/         (planned)
+├── src/mathix/
+│   ├── app.py, __main__.py   start-up and command-line options
+│   ├── i18n/                 translations (English, Português, Español, Deutsch)
+│   ├── core/                 libraries and safe operations on notes and folders
+│   ├── editor/               Markdown editor, highlighting, autosave
+│   ├── math/                 LaTeX, symbols, formula under the cursor, formula drawing
+│   ├── ui/                   windows, panels, dialogs, themes
+│   └── platform/             paths, atomic writes, backups, settings, desktop launcher
+├── tests/unit/               unit and interface tests
+├── docs/                     decisions and development notes
+└── packaging/flatpak/        (planned)
 ```
 
-## Data Storage Principles
+## Principles
 
-- **Markdown Files:** All notes are plain UTF-8 text files (`.md`).
-- **The disk is the source of truth:** folders and `.md` files on disk *are* the library. The app never requires its own database to read them, and files edited or moved outside Mathix are simply picked up.
-- **Filesystem Hierarchy:** Free folder and subfolder structure mirroring user libraries.
-- **Atomic Writes:** Temporary file replacement strategy ensures notes are never corrupted during sudden power loss or crashes.
-- **Backups:** Automatic periodic `.zip` backups stored locally in `~/.mathix/backups/` (outside the library), only when notes changed. Compatible with third-party sync clients (such as Google Drive desktop clients).
+1. **Reliability first:** atomic writes, backups, nothing is deleted for good.
+2. **Fully offline:** no feature needs the network.
+3. **Your files, your disk:** Markdown is the source of truth; Mathix has no database of your notes.
+4. **Native interface:** Qt Widgets, no web technology.
+5. **Small, clear modules:** easy for people and for AI agents to maintain.
 
-## Offline-First Policy
+## Roadmap
 
-Mathix does not rely on cloud services, remote servers, or online APIs for operation. All files, math rendering symbols, and metadata reside entirely on local storage.
-
-## Scope and Roadmap
-
-The single source of truth for what is part of the MVP, what comes next and what is postponed
-is [`docs/development/scope.md`](docs/development/scope.md). It is intentionally not repeated here
-so that the lists cannot drift apart. Important choices (disk as source of truth, how formulas are drawn, the future solving
-engine) are recorded in `docs/decisions/`.
-
-## References
-
-- See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed system design and component responsibilities.
-- See [AI-GUIDE.md](AI-GUIDE.md) for guidelines, coding standards, and workflows for AI coding agents.
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes and [CHANGELOG.md](CHANGELOG.md) for the history of changes.
+The list of what is in, what is next and what is postponed lives in [`docs/development/scope.md`](docs/development/scope.md). The step-by-step solving of math problems is planned as a separate project ([ADR 0003](docs/decisions/0003-solving-engine.md)).
 
 ## License
 
-Mathix is free software licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for the full license text.
+Mathix is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).

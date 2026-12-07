@@ -25,7 +25,8 @@ Decisions behind the list are in `docs/decisions/`.
 10. Language selector (English, Portuguese, Spanish, German) with every UI text in separate
     translation files, so adding or removing a language is easy (done; see
     `docs/development/translations.md`). The language is applied the next time Mathix starts.
-11. `.desktop` launcher and GitHub release.
+11. `.desktop` launcher (`mathix --install-desktop`) and GitHub release (done in 0.1.0; steps in
+    `docs/development/release-checklist.md`).
 
 ## Next (v0.2)
 Light/dark theme switch (added to Settings); colored multi-tags on folders; `[[Note]]` links;

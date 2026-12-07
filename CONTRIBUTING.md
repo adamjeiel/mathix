@@ -1,6 +1,6 @@
 # Contributing to Mathix
 
-Thank you for your interest. Mathix is in an early stage (pre-alpha), so please open an issue to discuss an idea
+Thank you for your interest. Mathix is young (version 0.1), so please open an issue to discuss an idea
 before investing time in a large change.
 
 ## Before you start
@@ -36,6 +36,7 @@ All of these also run automatically in GitHub Actions.
 - Notes are always written with the atomic write helper, never with a plain `open(..., "w")`.
 - Add or update tests together with the code.
 - Add a line to `CHANGELOG.md` for user-visible changes.
+- Never write text the user reads directly in the code: add it to every language file and use `tr("key")` (see [`docs/development/translations.md`](docs/development/translations.md)).
 
 ## License
 

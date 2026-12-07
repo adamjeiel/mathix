@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import os
 import sys
+from importlib import resources
+from pathlib import Path
 
 from mathix import __app_name__, __status__, __version__
 from mathix.i18n import resolve_language, set_language
 from mathix.platform.config import load_settings
+from mathix.platform.desktop_entry import ICON_SIZES, install_launcher, uninstall_launcher
 
 
 def prefer_system_dialogs() -> None:
@@ -28,6 +31,53 @@ def prefer_system_dialogs() -> None:
         os.environ.setdefault("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
 
 
+HELP_TEXT = """Usage: mathix [option]
+
+  --version            print the version and exit
+  --install-desktop    add Mathix to the application menu (this user only)
+  --uninstall-desktop  remove it from the application menu
+  --headless           start without a window (diagnostics)
+  --help               show this help
+"""
+
+
+def _icon_files() -> dict[int, Path]:
+    """The icon images shipped inside the package, by pixel size."""
+    folder = resources.files("mathix.ui.resources").joinpath("icons")
+    files = {}
+    for size in ICON_SIZES:
+        image = folder.joinpath(f"mathix-{size}.png")
+        if image.is_file():
+            files[size] = Path(str(image))
+    return files
+
+
+def _run_option(args: list[str]) -> int | None:
+    """Handle ``--version``, ``--help`` and the launcher options; ``None`` if there is none."""
+    if "--version" in args:
+        print(f"{__app_name__} {__version__}")
+        return 0
+    if "--help" in args or "-h" in args:
+        print(HELP_TEXT, end="")
+        return 0
+    if "--install-desktop" in args:
+        command = [sys.executable, "-m", "mathix"]
+        try:
+            written = install_launcher(command, _icon_files())
+        except OSError as exc:
+            print(f"Could not install the launcher: {exc}", file=sys.stderr)
+            return 1
+        print("Mathix was added to the application menu:")
+        for path in written:
+            print(f"  {path}")
+        return 0
+    if "--uninstall-desktop" in args:
+        removed = uninstall_launcher(ICON_SIZES)
+        print(f"Removed {len(removed)} file(s) from the application menu.")
+        return 0
+    return None
+
+
 def main(headless: bool = False, argv: list[str] | None = None) -> int:
     """Run the Mathix application bootstrap and return an exit code.
 
@@ -39,6 +89,11 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         ``0`` when execution completes successfully.
     """
     args = argv if argv is not None else sys.argv
+
+    # Options that only print something and leave (no window, no Qt needed).
+    handled = _run_option(args)
+    if handled is not None:
+        return handled
 
     # Report development stage to terminal
     print(f"{__app_name__} {__version__} (development status: {__status__})")
