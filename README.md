@@ -2,6 +2,8 @@
 
 **A native Linux notebook for studying math and engineering.** Plain Markdown notes on your own disk, formulas drawn as you write them, and nothing that needs the internet.
 
+![Mathix App Screenshot](assets/mathix-print.png)
+
 [Português (Brasil)](README.pt-BR.md) · [Changelog](CHANGELOG.md) · [Architecture](ARCHITECTURE.md)
 
 ## What you get
