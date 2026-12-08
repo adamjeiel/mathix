@@ -5,6 +5,49 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+These fixes come from an external audit and will ship in **0.2**. The most serious problems
+fixed here (also described in the 0.1.0 release text) affected data safety.
+
+### Removed
+- Unused code: Markdown extraction helpers, the LaTeX text parser, `EditorState` and the unused
+  editor signal. `[[note]]` links are still only highlighted; real links come in 0.2 (ADR 0001).
+
+### Fixed
+- Unsaved text could be lost when opening, renaming or deleting a note, or closing the window,
+  if the save failed. Now the operation is cancelled and the text stays (closing asks what to do).
+- Opening and saving a note no longer changes its line endings (CRLF) or removes its BOM.
+- Backups: a note with a date before 1980 no longer breaks the backup; a new note with an old
+  date, or a deleted note, now triggers a backup (it compares a list of notes, not only dates);
+  symlinks pointing outside the library are not copied; restoring a backup with folder entries works.
+- The automatic backup runs in the background, so the window does not freeze, and a small warning
+  appears in the status bar when backups keep failing.
+- One default backup folder, `~/.mathix/backups` (the internal helper pointed to another place).
+- A damaged `config.json` (valid JSON that is not an object) or an out-of-range autosave delay no longer
+  causes errors; the unused `theme` setting was removed.
+- A damaged `libraries.json` is kept as `libraries.json.corrupt-<time>` and Mathix starts with an empty
+  list instead of failing; unreadable entries and a bad active-library id are skipped.
+- Startup problems are now visible: an error dialog (or stderr and the log), a non-zero exit code when
+  the GUI cannot be imported, and the "development status" line is printed only with `--headless`.
+- Formulas: `text.usetex` is forced off (a user's matplotlibrc could make Mathix run an external `latex`),
+  and absurdly large formulas such as `\hspace{100000}x` are refused instead of building a huge image.
+- Symbols from the toolbar now place the cursor in the first `{}` slot, put selected text inside it,
+  and return the focus to the editor.
+- Pressing Enter on a note in the sidebar opens it (a click still opens it only once).
+- A note that is a symbolic link opens read-only, with a warning shown once per note.
+- Names for notes and folders reject control and invisible characters (such as the right-to-left override),
+  `< > : " | ? *`, Windows device names (`CON`, `NUL`...) and a trailing dot.
+- The "conflict" word in the name of a saved conflict copy is translated.
+- A one-line ```code``` no longer makes the rest of the note look like code; the highlighting of
+  `$...$` now follows the same rules as the formula popup.
+- Typing in big notes is lighter: the text is no longer copied on every keystroke, the word count
+  waits for a pause, and the highlighter formats stretches instead of single characters.
+- The editor grid no longer paints on the viewport while a second painter is active.
+- `safe_copy_tree` reported the wrong error text (a typo hid the real cause).
+- The version is now written only in `src/mathix/__init__.py`; `pyproject.toml` reads it from there.
+- Continuous integration: mypy now blocks, Python 3.13 is tested, and a job builds the wheel, installs
+  it in a clean environment and runs `mathix --version` and `--headless`. Added `SECURITY.md` and Dependabot.
+- Only one Mathix can run per user (a lock file in the config folder); a second start shows a message.
+
 ## [0.1.0] - 2026-12-06
 
 First release: the MVP described in `docs/development/scope.md`.

@@ -9,6 +9,7 @@ into a cohesive desktop window conforming to the Gruvbox theme and ui-spec.md.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import Enum, auto
 from pathlib import Path
 
 from PySide6.QtCore import QFile, QSize, Qt, QTimer
@@ -39,11 +40,19 @@ from mathix.core.services import LibraryService
 from mathix.editor.autosave import AutosaveService
 from mathix.editor.widgets import MarkdownEditor
 from mathix.i18n import tr
-from mathix.platform.backup import default_backup_root, run_backup
+from mathix.math.insertion import MathWrapMode, calculate_symbol_insertion
+from mathix.math.symbols.catalog import MathSymbol
+from mathix.platform.backup import (
+    BackupFailureTracker,
+    BackupOutcome,
+    default_backup_root,
+    run_backup_safely,
+)
 from mathix.platform.config import load_settings, save_settings
-from mathix.platform.logging import get_logger
 from mathix.platform.paths import config_dir
 from mathix.platform.settings import STARTUP_FOLDER, Settings
+from mathix.platform.text_file import read_text_file
+from mathix.ui.backup_runner import BackupRunner
 from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel
 from mathix.ui.resources.icons import make_icon
@@ -59,8 +68,20 @@ from mathix.ui.widgets.status_text import (
 )
 
 
+class UnsavedChoice(Enum):
+    """What the user picked when the text could not be saved on close."""
+
+    RETRY = auto()
+    COPY = auto()
+    DISCARD = auto()
+    CANCEL = auto()
+
+
 class MainWindow(QMainWindow):
     """Main application window."""
+
+    _closing = False  # True while the close dialog runs (it replaces the save-failed popup)
+    _last_save_error = ""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -69,6 +90,7 @@ class MainWindow(QMainWindow):
         self.resize(1200, 800)
 
         self._settings: Settings = load_settings()
+        self._symlink_warned: set[Path] = set()  # notes already warned about (shown once)
 
         # Initialize core services
         registry_path = config_dir() / "libraries.json"
@@ -86,10 +108,11 @@ class MainWindow(QMainWindow):
         self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
         self._autosave.save_failed.connect(self._on_save_failed)
         self._autosave.external_change_detected.connect(self._on_external_change)
+        self._autosave.set_text_provider(self.editor.toPlainText)  # read only when saving
         self.editor.textChanged.connect(self._on_editor_changed)
 
-        # Connect math toolbar symbol click to editor insertion
-        self.math_toolbar.symbol_clicked.connect(self.editor.insert_math_symbol)
+        # A click on a symbol inserts it (with the cursor placed and the focus returned)
+        self.math_toolbar.symbol_chosen.connect(self._insert_symbol)
 
         # The sidebar's bottom buttons
         self.sidebar.open_library_requested.connect(self._open_library)
@@ -143,13 +166,22 @@ class MainWindow(QMainWindow):
         self._status_save.setTextFormat(Qt.TextFormat.RichText)
         self._status_words = QLabel(format_words(0))
         self._status_cursor = QLabel(format_cursor(1, 1))
+        self._status_backup = QLabel(tr("main.backup_warning"))
+        self._status_backup.setToolTip(tr("main.backup_warning_tip"))
+        self._status_backup.setVisible(False)
         bar.addWidget(self._status_note, 1)
+        bar.addPermanentWidget(self._status_backup)
         for label in (self._status_save, self._status_words, self._status_cursor):
             bar.addPermanentWidget(label)
         bar.addPermanentWidget(self._build_symbols_toggle())
 
         self.editor.cursor_position_changed.connect(self._update_cursor_status)
-        self.editor.textChanged.connect(self._update_words_status)
+        # The word count is recomputed only after a short pause in typing.
+        self._words_timer = QTimer(self)
+        self._words_timer.setSingleShot(True)
+        self._words_timer.setInterval(300)
+        self._words_timer.timeout.connect(self._update_words_status)
+        self.editor.textChanged.connect(self._words_timer.start)
         self._autosave.dirty_changed.connect(self._on_dirty_status)
         self._autosave.save_finished.connect(lambda _path: self._set_save_state(SaveState.SAVED))
         self._autosave.save_failed.connect(lambda *_: self._set_save_state(SaveState.FAILED))
@@ -241,23 +273,47 @@ class MainWindow(QMainWindow):
         """Load a .md file into the editor and attach autosave to it."""
         path = Path(file_path)
         try:
-            content = path.read_text(encoding="utf-8")
+            content, text_format = read_text_file(path)
         except (OSError, UnicodeDecodeError) as exc:
             QMessageBox.warning(self, tr("common.error"), tr("main.error_open_note", error=exc))
             return
-        # Order matters: flush the previous file, load the text with no target
+        # Order matters. First save what was typed in the current note: if that fails,
+        # stay on it (the text is still pending). Then load the new text with no target
         # attached (so it is not written anywhere), then attach the new file.
-        self._autosave.set_target(None)
+        if not self._flush_pending() or not self._autosave.set_target(None):
+            return
+        # A note that is a symbolic link is shown read-only: writing "through" it would
+        # change a file elsewhere (or be refused). The warning appears once per note.
+        read_only = path.is_symlink()
+        self.editor.setReadOnly(read_only)
         self.editor.setPlainText(content)
-        self._autosave.set_target(path)
+        self._autosave.set_target(None if read_only else path, text_format)
+        if read_only and path not in self._symlink_warned:
+            self._symlink_warned.add(path)
+            QMessageBox.information(
+                self, tr("main.symlink_title"), tr("main.symlink_text", name=path.name)
+            )
         self._current_note_path = path
         self.setWindowTitle(f"Mathix - {path.name}")
         self._refresh_note_status()
         self._set_save_state(SaveState.SAVED)
 
     def _on_editor_changed(self) -> None:
-        """Feed every edit to the autosave service."""
-        self._autosave.on_content_changed(self.editor.toPlainText())
+        """Tell autosave that the text changed (it reads the text only when saving)."""
+        self._autosave.on_edited()
+
+    def _insert_symbol(self, symbol: MathSymbol) -> None:
+        """Insert a symbol from the toolbar: place the cursor in its first slot.
+
+        With text selected and a ``{}`` slot in the symbol, the selection goes inside it
+        (``\\sqrt{}`` becomes ``\\sqrt{x}``). Otherwise the selection is kept and the
+        symbol goes right after it.
+        """
+        selected = self.editor.selected_text()
+        wraps = bool(selected.strip()) and "{}" in symbol.latex_snippet
+        result = calculate_symbol_insertion(symbol, MathWrapMode.RAW, selected if wraps else "")
+        back = 0 if wraps else max(-result.cursor_offset_from_end, 0)
+        self.editor.insert_snippet(result.text_to_insert, cursor_back=back, replace_selection=wraps)
 
     def _open_settings(self) -> None:
         """Open the Settings window; save and apply the changes on OK."""
@@ -312,6 +368,9 @@ class MainWindow(QMainWindow):
         """Back up the open library every few minutes (only if notes changed)."""
         self._backup_timer = QTimer(self)
         self._backup_timer.timeout.connect(self._run_backup)
+        self._backup_runner = BackupRunner(self)
+        self._backup_runner.finished.connect(self._on_backup_finished)
+        self._backup_failures = BackupFailureTracker()
         self._apply_backup_settings(self._settings)
 
     def _apply_backup_settings(self, settings: Settings) -> None:
@@ -322,20 +381,40 @@ class MainWindow(QMainWindow):
         else:
             self._backup_timer.stop()
 
-    def _run_backup(self) -> None:
-        """Make a backup now. Failures are logged, never shown: this runs by itself."""
+    def _backup_target(self) -> tuple[Path, Path, int] | None:
+        """(library, backup folder, how many to keep), or None when backups are off."""
         if self._current_library is None or not self._settings.backup_enabled:
-            return
+            return None
         settings = self._settings
         folder = Path(settings.backup_directory).expanduser() if settings.backup_directory else None
-        try:
-            run_backup(
-                self._current_library.root_path,
-                folder or default_backup_root(),
-                keep=settings.backup_keep,
-            )
-        except Exception:  # a failed backup must never disturb writing notes
-            get_logger(__name__).exception("Automatic backup failed")
+        return (
+            self._current_library.root_path,
+            folder or default_backup_root(),
+            settings.backup_keep,
+        )
+
+    def _run_backup(self) -> None:
+        """Periodic backup, in a worker thread. Failures are logged and shown in the status bar."""
+        target = self._backup_target()
+        if target is not None:
+            self._backup_runner.start(*target)
+
+    def _on_backup_finished(self, outcome: BackupOutcome) -> None:
+        """Show a small warning in the status bar while backups keep failing."""
+        self._status_backup.setVisible(self._backup_failures.record(ok=outcome.ok))
+
+    def _run_final_backup(self) -> None:
+        """Last safety copy when closing: waits for a running backup, then runs one here."""
+        self._backup_runner.wait()
+        target = self._backup_target()
+        if target is not None:
+            run_backup_safely(*target[:2], keep=target[2])  # logs its own failures
+
+    def _flush_pending(self) -> bool:
+        """Write the typed text now. False means it is still unsaved (the caller must stop)."""
+        if not self._autosave.is_dirty:
+            return True
+        return self._autosave.save_immediately()
 
     def _save_now(self) -> None:
         """Ctrl+S: write pending changes immediately instead of waiting for autosave."""
@@ -403,8 +482,8 @@ class MainWindow(QMainWindow):
         if root is None or new_name is None or new_name.strip() == old_name:
             return
         affects_open = self._affects_open_note(path)
-        if affects_open and self._autosave.is_dirty:
-            self._autosave.save_immediately()  # nothing pending under the old name
+        if affects_open and not self._flush_pending():
+            return  # the text is not on disk yet: renaming now could lose it
         try:
             new_path = rename_entry(path, new_name, library_root=root)
         except (NoteError, OSError) as exc:
@@ -443,8 +522,8 @@ class MainWindow(QMainWindow):
         affects_open = self._affects_open_note(path)
         open_path = self._current_note_path
         if affects_open:
-            if self._autosave.is_dirty:
-                self._autosave.save_immediately()
+            if not self._flush_pending():
+                return  # keep the note and its unsaved text instead of trashing it
             self._autosave.set_target(None)  # stop autosave from recreating the file
         try:
             trash_entry(path, self._move_to_trash, library_root=root)
@@ -467,6 +546,9 @@ class MainWindow(QMainWindow):
 
     def _on_save_failed(self, path: Path, error: str) -> None:
         """Show error when autosave fails."""
+        self._last_save_error = error
+        if self._closing:
+            return  # the close dialog explains it and offers choices
         QMessageBox.critical(
             self,
             tr("main.save_failed_title"),
@@ -500,9 +582,65 @@ class MainWindow(QMainWindow):
         self._autosave.discard_pending()
         self._open_file(str(path))
 
+    def _ask_unsaved_choice(self, name: str, error: str) -> UnsavedChoice:
+        """Ask what to do with text that could not be saved before closing."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(tr("main.unsaved_title"))
+        box.setText(tr("main.unsaved_text", name=name))
+        box.setInformativeText(tr("main.unsaved_info", error=error))
+        retry = box.addButton(tr("main.unsaved_retry"), QMessageBox.ButtonRole.AcceptRole)
+        copy = box.addButton(tr("main.unsaved_copy"), QMessageBox.ButtonRole.ActionRole)
+        discard = box.addButton(tr("main.unsaved_discard"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(tr("main.unsaved_cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(cancel)  # the safe choice: stay and keep the text
+        box.setEscapeButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is retry:
+            return UnsavedChoice.RETRY
+        if clicked is copy:
+            return UnsavedChoice.COPY
+        if clicked is discard:
+            return UnsavedChoice.DISCARD
+        return UnsavedChoice.CANCEL
+
+    def _may_close(self) -> bool:
+        """Save the typed text; if that is impossible, let the user decide. False = stay open."""
+        if not self._autosave.is_dirty:
+            return True
+        path = self._current_note_path
+        name = path.name if path is not None else ""
+        self._closing = True
+        try:
+            while True:
+                if self._autosave.save_immediately():
+                    return True
+                choice = self._ask_unsaved_choice(name, self._last_save_error)
+                if choice is UnsavedChoice.CANCEL:
+                    return False
+                if choice is UnsavedChoice.DISCARD:
+                    self._autosave.discard_pending()
+                    return True
+                if choice is UnsavedChoice.COPY and path is not None:
+                    stamp = datetime.now().strftime("%Y-%m-%d %H%M%S")
+                    try:
+                        save_conflict_copy(path, self._autosave.pending_content or "", stamp=stamp)
+                    except OSError as exc:
+                        QMessageBox.critical(
+                            self, tr("common.error"), tr("main.error_save_copy", error=exc)
+                        )
+                        continue  # nothing was dropped; ask again
+                    self._autosave.discard_pending()
+                    return True
+                # RETRY: loop and try to save again
+        finally:
+            self._closing = False
+
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Save pending changes before closing."""
-        if self._autosave.is_dirty:
-            self._autosave.save_immediately()
-        self._run_backup()  # last safety copy before leaving
+        """Save pending changes before closing; stay open if they cannot be saved."""
+        if not self._may_close():
+            event.ignore()
+            return
+        self._run_final_backup()  # last safety copy before leaving
         super().closeEvent(event)

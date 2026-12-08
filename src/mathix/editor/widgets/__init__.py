@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Qt widgets for the Mathix note editor.
 
-The pure-Python parts (EditorState) always import; the Qt widgets need PySide6.
+These widgets need PySide6.
 """
 
 from __future__ import annotations
-
-from mathix.editor.widgets.state import EditorState
 
 try:
     from mathix.editor.widgets.highlighter import MarkdownHighlighter
@@ -19,7 +17,6 @@ except ImportError:
 
 __all__ = [
     "PYSIDE_AVAILABLE",
-    "EditorState",
     "LineNumberArea",
     "MarkdownEditor",
     "MarkdownHighlighter",

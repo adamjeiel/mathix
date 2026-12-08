@@ -77,10 +77,12 @@ class TestSaveLoad(unittest.TestCase):
         self.assertEqual(load_settings(), custom)
 
     def test_other_keys_of_the_file_survive(self) -> None:
-        (self.dir / "config.json").write_text(json.dumps({"theme": "dark"}), encoding="utf-8")
+        (self.dir / "config.json").write_text(
+            json.dumps({"math_toolbar_hide_delay_ms": 3000}), encoding="utf-8"
+        )
         save_settings(Settings(editor_font_size=15))
         saved = json.loads((self.dir / "config.json").read_text(encoding="utf-8"))
-        self.assertEqual(saved["theme"], "dark")
+        self.assertEqual(saved["math_toolbar_hide_delay_ms"], 3000)
         self.assertEqual(saved["editor_font_size"], 15)
 
     def test_corrupt_values_in_the_file_do_not_crash(self) -> None:

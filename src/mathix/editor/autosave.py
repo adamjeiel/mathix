@@ -12,19 +12,15 @@ without blocking the writing surface.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
-try:
-    from PySide6.QtCore import QObject, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
-    PYSIDE_AVAILABLE = True
-except ImportError:
-    PYSIDE_AVAILABLE = False
-    QObject = object  # type: ignore
-
-from mathix.platform.atomic_write import AtomicWriteError, atomic_write_text
-from mathix.platform.config import get_config_value
+from mathix.platform.atomic_write import AtomicWriteError
+from mathix.platform.config import load_settings
 from mathix.platform.file_stamp import FileStamp, changed_since, take_stamp
+from mathix.platform.text_file import TextFormat, write_text_file
 
 
 class AutosaveService(QObject):
@@ -61,12 +57,16 @@ class AutosaveService(QObject):
         self._is_dirty: bool = False
         self._stamp: FileStamp | None = None  # fingerprint of the file as we last saw it
         self._conflict: bool = False  # disk changed under us; writing is blocked
+        self._text_format = TextFormat()  # line ending and BOM of the open note
+        # Where to read the text when it is time to save (the editor), so typing does not
+        # have to copy the whole document on every keystroke.
+        self._text_provider: Callable[[], str] | None = None
 
         # Debounce timer
         interval = (
             debounce_ms
             if debounce_ms is not None
-            else get_config_value("autosave_interval_ms", 1000)
+            else load_settings().autosave_interval_ms  # clamped to the allowed range
         )
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -83,6 +83,11 @@ class AutosaveService(QObject):
         return self._target_path
 
     @property
+    def text_format(self) -> TextFormat:
+        """Line ending and BOM the open note had on disk (kept when saving)."""
+        return self._text_format
+
+    @property
     def is_dirty(self) -> bool:
         """True if there are unsaved pending changes."""
         return self._is_dirty
@@ -90,6 +95,8 @@ class AutosaveService(QObject):
     @property
     def pending_content(self) -> str | None:
         """Text typed but not yet written to disk, if any."""
+        if self._pending_content is None and self._is_dirty and self._text_provider is not None:
+            return self._text_provider()
         return self._pending_content
 
     @property
@@ -101,30 +108,40 @@ class AutosaveService(QObject):
     # Public API
     # -----------------------------------------------------------------------
 
+    def set_text_provider(self, provider: Callable[[], str] | None) -> None:
+        """Say where the current text can be read when saving (see ``on_edited``)."""
+        self._text_provider = provider
+
     def set_debounce_ms(self, milliseconds: int) -> None:
         """Change how long to wait after the last keystroke before saving."""
         self._timer.setInterval(milliseconds)
 
-    def set_target(self, target_path: Path | None) -> None:
+    def set_target(self, target_path: Path | None, text_format: TextFormat | None = None) -> bool:
         """Set or change the file path to be saved.
 
-        If a previous file has pending changes, it is saved immediately before
-        switching targets.
+        If the current file has pending changes, they are written first. When that
+        write fails (disk full, permission, or the file changed on disk), the target
+        is **not** changed and the typed text stays pending, so nothing is lost.
 
         Args:
             target_path: Absolute path to the destination note file, or None
                 to detach the autosave service.
+            text_format: Line ending and BOM to use when saving the new target.
+
+        Returns:
+            True if the target was changed, False if the old one was kept.
         """
-        # Save any unsaved changes for the old target before switching
-        if self._is_dirty and self._target_path is not None:
-            self.save_immediately()
+        if self._is_dirty and self._target_path is not None and not self.save_immediately():
+            return False
 
         self._timer.stop()
         self._target_path = target_path
+        self._text_format = text_format or TextFormat()
         self._pending_content = None
         self._stamp = take_stamp(target_path) if target_path is not None else None
         self._conflict = False
         self._set_dirty(False)
+        return True
 
     @Slot(str)
     def on_content_changed(self, new_content: str) -> None:
@@ -143,6 +160,18 @@ class AutosaveService(QObject):
         self._set_dirty(True)
 
         # Restart debounced timer
+        self._timer.start()
+
+    def on_edited(self) -> None:
+        """The text changed. Only marks it unsaved and restarts the timer.
+
+        Unlike ``on_content_changed`` it does not receive the text: it is read from the
+        provider (see ``set_text_provider``) when the save happens.
+        """
+        if self._target_path is None or self._text_provider is None:
+            return
+        self._pending_content = None
+        self._set_dirty(True)
         self._timer.start()
 
     def keep_my_version(self) -> bool:
@@ -184,7 +213,8 @@ class AutosaveService(QObject):
 
     def _perform_save(self) -> bool:
         """Execute the atomic write operation."""
-        if not self._is_dirty or self._target_path is None or self._pending_content is None:
+        content = self.pending_content
+        if not self._is_dirty or self._target_path is None or content is None:
             return True
 
         if self._conflict:
@@ -199,7 +229,7 @@ class AutosaveService(QObject):
 
         try:
             # Execute atomic write using the platform layer
-            atomic_write_text(self._target_path, self._pending_content)
+            write_text_file(self._target_path, content, self._text_format)
             self._stamp = take_stamp(self._target_path)
             self._set_dirty(False)
             self.save_finished.emit(self._target_path)

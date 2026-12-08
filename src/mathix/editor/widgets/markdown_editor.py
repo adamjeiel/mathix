@@ -20,7 +20,6 @@ from mathix.editor.markdown.emphasis import plan_emphasis
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
 from mathix.editor.widgets.highlighter import MarkdownHighlighter
 from mathix.editor.widgets.line_numbers import LineNumberArea
-from mathix.editor.widgets.state import EditorState
 
 
 class MarkdownEditor(QPlainTextEdit):
@@ -36,7 +35,6 @@ class MarkdownEditor(QPlainTextEdit):
     """
 
     # Emitted when content changes (after debounce in autosave service)
-    content_changed = Signal(str)
     # Emitted when cursor position changes
     cursor_position_changed = Signal(int, int)  # line, column
     # Emitted when user requests math symbol insertion
@@ -61,7 +59,6 @@ class MarkdownEditor(QPlainTextEdit):
         self.blockCountChanged.connect(self._update_line_number_area_width)
         self.updateRequest.connect(self._update_line_number_area)
         self.cursorPositionChanged.connect(self._on_cursor_position_changed)
-        self.textChanged.connect(self._on_text_changed)
 
         # Syntax highlighter
         self._colors = GRUVBOX_DARK
@@ -194,10 +191,6 @@ class MarkdownEditor(QPlainTextEdit):
         column = cursor.columnNumber() + 1
         self.cursor_position_changed.emit(line, column)
 
-    def _on_text_changed(self) -> None:
-        # Emit content change signal (autosave service will debounce)
-        self.content_changed.emit(self.toPlainText())
-
     def insert_math_symbol(self, latex: str) -> None:
         """Insert LaTeX text at current cursor position.
 
@@ -207,6 +200,34 @@ class MarkdownEditor(QPlainTextEdit):
         cursor = self.textCursor()
         cursor.insertText(latex)
         self.setTextCursor(cursor)
+        self.ensureCursorVisible()
+
+    def selected_text(self) -> str:
+        """The selected text with real line breaks (empty if nothing is selected)."""
+        return self.textCursor().selectedText().replace("\u2029", "\n")
+
+    def insert_snippet(
+        self, text: str, *, cursor_back: int = 0, replace_selection: bool = False
+    ) -> None:
+        """Insert ``text``, put the cursor ``cursor_back`` characters before its end, and
+        give the focus back to the editor (so the user can keep typing).
+
+        A selection is replaced only when ``replace_selection`` is True (the caller
+        already put it inside ``text``); otherwise the selection is kept and the text goes
+        right after it.
+        """
+        cursor = self.textCursor()
+        if cursor.hasSelection() and not replace_selection:
+            cursor.setPosition(cursor.selectionEnd())
+        cursor.insertText(text)
+        if cursor_back > 0:
+            cursor.movePosition(
+                QTextCursor.MoveOperation.PreviousCharacter,
+                QTextCursor.MoveMode.MoveAnchor,
+                cursor_back,
+            )
+        self.setTextCursor(cursor)
+        self.setFocus()
         self.ensureCursorVisible()
 
     # -----------------------------------------------------------------------
@@ -257,23 +278,6 @@ class MarkdownEditor(QPlainTextEdit):
         cursor.setPosition(new_start)
         cursor.setPosition(new_end, keep)
         self.setTextCursor(cursor)
-
-    def get_state(self) -> EditorState:
-        """Return current editor state for persistence."""
-        cursor = self.textCursor()
-        return EditorState(
-            content=self.toPlainText(),
-            cursor_position=cursor.position(),
-            scroll_position=self.verticalScrollBar().value(),
-        )
-
-    def restore_state(self, state: EditorState) -> None:
-        """Restore editor state from persistence."""
-        self.setPlainText(state.content)
-        cursor = self.textCursor()
-        cursor.setPosition(min(state.cursor_position, len(state.content)))
-        self.setTextCursor(cursor)
-        self.verticalScrollBar().setValue(state.scroll_position)
 
     # -----------------------------------------------------------------------
     # Key handling
@@ -326,6 +330,7 @@ class MarkdownEditor(QPlainTextEdit):
                 y += grid_size
 
             painter.restore()
+            painter.end()  # must finish before the base class paints on the same viewport
 
         super().paintEvent(event)
 

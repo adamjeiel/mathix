@@ -13,14 +13,6 @@ from mathix.math.insertion import (
     format_math_snippet,
     wrap_selection_in_math,
 )
-from mathix.math.latex import (
-    ExtractedLaTeX,
-    LaTeXKind,
-    LaTeXValidationResult,
-    extract_all_latex,
-    normalize_latex,
-    validate_latex_syntax,
-)
 from mathix.math.symbols import (
     MathSymbol,
     SymbolCatalog,
@@ -28,11 +20,7 @@ from mathix.math.symbols import (
 )
 
 __all__ = [
-    "ExtractedLaTeX",
     "InsertionResult",
-    # LaTeX parsing
-    "LaTeXKind",
-    "LaTeXValidationResult",
     "MathSymbol",
     # Snippet insertion
     "MathWrapMode",
@@ -40,9 +28,6 @@ __all__ = [
     # Symbol catalog
     "SymbolCategory",
     "calculate_symbol_insertion",
-    "extract_all_latex",
     "format_math_snippet",
-    "normalize_latex",
-    "validate_latex_syntax",
     "wrap_selection_in_math",
 ]

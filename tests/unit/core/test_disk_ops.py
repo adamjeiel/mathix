@@ -168,7 +168,7 @@ class TestSaveConflictCopy(unittest.TestCase):
         note = self.dir / "Limits.md"
         copy = save_conflict_copy(note, "my text", stamp="2026-12-04 100000")
         self.assertEqual(copy.parent, self.dir)
-        self.assertEqual(copy.name, "Limits (conflito 2026-12-04 100000).md")
+        self.assertEqual(copy.name, "Limits (conflict 2026-12-04 100000).md")
         self.assertEqual(copy.read_text(encoding="utf-8"), "my text")
 
     def test_existing_copy_is_never_overwritten(self) -> None:

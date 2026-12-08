@@ -103,7 +103,7 @@ def safe_copy_tree(src: Path, dst: Path) -> None:
     try:
         shutil.copytree(src, dst, symlinks=False)
     except OSError as exc:
-        raise FilesystemError(str(exec)) from exc
+        raise FilesystemError(str(exc)) from exc
 
 
 def list_files(directory: Path, *, pattern: str = "*", recursive: bool = False) -> list[Path]:

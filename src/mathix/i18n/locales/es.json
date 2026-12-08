@@ -202,5 +202,22 @@
   "cheat.rename.name": "Cambiar nombre",
   "cheat.rename.note": "En la nota o carpeta seleccionada en la barra lateral.",
   "cheat.trash.name": "Mover a la papelera",
-  "cheat.trash.note": "Pregunta antes y nunca borra definitivamente."
+  "cheat.trash.note": "Pregunta antes y nunca borra definitivamente.",
+  "main.unsaved_title": "Texto sin guardar",
+  "main.unsaved_text": "No se pudo guardar el texto de \"{name}\".",
+  "main.unsaved_info": "{error}\n\nElige qué hacer con el texto escrito.",
+  "main.unsaved_retry": "Intentar de nuevo",
+  "main.unsaved_copy": "Guardar una copia",
+  "main.unsaved_discard": "Descartar el texto",
+  "main.unsaved_cancel": "Seguir editando",
+  "main.backup_warning": "Copia de seguridad fallando",
+  "main.backup_warning_tip": "Las últimas copias de seguridad automáticas fallaron. Consulta el archivo de registro.",
+  "app.already_running_title": "Mathix ya está abierto",
+  "app.already_running_text": "Ya hay otra ventana de Mathix abierta. Ciérrala antes de abrir una nueva.",
+  "app.startup_failed_title": "Mathix no pudo iniciar",
+  "app.startup_failed_text": "{error}\n\nLos detalles están en el archivo de registro.",
+  "error.name_chars": "El nombre tiene caracteres no permitidos (como < > : \" | ? *), es un nombre reservado del sistema o termina en punto.",
+  "main.conflict_word": "conflicto",
+  "main.symlink_title": "Nota de solo lectura",
+  "main.symlink_text": "\"{name}\" es un enlace a otro archivo, por eso Mathix la muestra de solo lectura para no cambiar el archivo al que apunta. Abre el archivo original para editarla."
 }

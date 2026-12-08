@@ -38,7 +38,14 @@ MAX_LATEX_LENGTH = 2000
 _CACHE_SIZE = 128
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-_MATHTEXT_SETTINGS = {"mathtext.fontset": "cm"}  # the look of a LaTeX document
+# ``text.usetex`` is forced off: a matplotlibrc of the user (or MATPLOTLIBRC) could turn it on,
+# and then every formula would run an external ``latex`` program on text from the notes.
+_MATHTEXT_SETTINGS = {"mathtext.fontset": "cm", "text.usetex": False}
+
+# Largest picture accepted, in pixels at 96 dpi (scaled with ``dpi``). A formula such as
+# ``\hspace{100000}x`` would otherwise ask matplotlib for an image millions of pixels wide.
+MAX_WIDTH_PX = 4096
+MAX_HEIGHT_PX = 1024
 
 # Commands that mean "use a bigger/smaller style" and that mathtext does not know.
 # Dropping them keeps the formula drawable; only the size of fractions and sums changes.
@@ -278,6 +285,8 @@ def _draw(latex: str, font_size: float, color: str, dpi: int) -> RenderedFormula
         descent = max(box.descent for box in boxes)
         width = math.ceil(inner_width + 2 * pad)
         height = math.ceil(ascent + descent + 2 * pad)
+        if width > MAX_WIDTH_PX * dpi / 96 or height > MAX_HEIGHT_PX * dpi / 96:
+            raise FormulaRenderError("the formula is too large to draw")
 
         figure = tools.figure_class(figsize=(width / dpi, height / dpi), dpi=dpi)
         tools.canvas_class(figure)

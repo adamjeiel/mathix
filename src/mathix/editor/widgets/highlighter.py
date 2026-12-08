@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextDocument
 
-from mathix.editor.markdown.highlighting import scan_line
+from mathix.editor.markdown.highlighting import scan_line, style_runs
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
 
 # Heading size relative to the normal text size.
@@ -59,9 +59,12 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         self._base_size: float = 0.0  # 0 = use the document's font size
         self._palette = palette
         self._formats = self._build_formats(palette)
+        self._merged: dict[tuple[str, ...], QTextCharFormat] = {}  # style combos, built once
 
     def set_base_font_size(self, points: float) -> None:
         """Set the normal text size (headings are scaled from it) and redraw."""
+        if points == self._base_size:
+            return  # nothing changed: do not re-read the whole document
         self._base_size = points
         self.set_palette(self._palette)
 
@@ -69,6 +72,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         """Switch colors and redraw the whole document."""
         self._palette = palette
         self._formats = self._build_formats(palette)
+        self._merged = {}
         self.rehighlight()
 
     def _build_formats(self, p: EditorPalette) -> dict[str, QTextCharFormat]:
@@ -102,13 +106,20 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         """Format one line (called by Qt whenever the line changes)."""
         spans, new_state = scan_line(text, max(self.previousBlockState(), 0))
         self.setCurrentBlockState(new_state)
-        for span in spans:
-            fmt = self._formats.get(span.style)
-            if fmt is None:
-                continue
-            # Merge on top of what is already there so a dimmed "**" marker keeps
-            # the bold weight and a heading keeps its size.
-            for index in range(span.start, span.start + span.length):
-                merged = QTextCharFormat(self.format(index))
-                merged.merge(fmt)
-                self.setFormat(index, 1, merged)
+        # One setFormat per stretch of equal styles (not one per character): a long line
+        # of plain text costs nothing, and typing in a big note stays fast.
+        for start, length, styles in style_runs(spans, len(text)):
+            self.setFormat(start, length, self._format_for(styles))
+
+    def _format_for(self, styles: tuple[str, ...]) -> QTextCharFormat:
+        """The combined format of several styles, later ones added on top of earlier ones
+        (so a dimmed ``**`` marker keeps the bold weight and a heading keeps its size)."""
+        cached = self._merged.get(styles)
+        if cached is None:
+            cached = QTextCharFormat()
+            for style in styles:
+                fmt = self._formats.get(style)
+                if fmt is not None:
+                    cached.merge(fmt)
+            self._merged[styles] = cached
+        return cached

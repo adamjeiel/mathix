@@ -13,9 +13,10 @@ from mathix.platform.desktop_entry import ICON_SIZES
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_version_in_code_and_in_pyproject_are_the_same() -> None:
+def test_pyproject_takes_the_version_from_the_code() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["version"] == mathix.__version__
+    assert "version" not in pyproject["project"]
+    assert pyproject["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "mathix.__version__"}
 
 
 def test_changelog_has_a_section_for_the_current_version() -> None:

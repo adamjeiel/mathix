@@ -2,7 +2,7 @@
 """Global configuration storage for Mathix.
 
 This module manages a single JSON file that holds user preferences such as the
-active theme, backup directory, autosave interval, and other application-wide
+backup directory, autosave interval, and other application-wide
 settings. It uses only the standard library (``json``) to avoid extra
 dependencies.
 
@@ -24,7 +24,6 @@ from mathix.platform.settings import Settings, settings_from_dict, settings_to_d
 # Default configuration values. These are used when the config file does not
 # exist yet or when a specific key is missing.
 _DEFAULTS: dict[str, Any] = {
-    "theme": "system",  # "light", "dark", or "system"
     "math_toolbar_hide_delay_ms": 2000,
     # Everything the Settings window edits (see platform/settings.py)
     **settings_to_dict(Settings()),
@@ -58,6 +57,8 @@ def load_config() -> dict[str, Any]:
         return _DEFAULTS.copy()
 
     # Merge with defaults so new keys get sensible values automatically.
+    if not isinstance(data, dict):  # valid JSON but not an object, e.g. [] or 42
+        return _DEFAULTS.copy()
     merged = _DEFAULTS.copy()
     merged.update(data)
     return merged

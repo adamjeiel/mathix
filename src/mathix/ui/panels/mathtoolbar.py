@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from mathix.i18n import tr, tr_symbol
-from mathix.math.symbols import SymbolCatalog
+from mathix.math.symbols import MathSymbol, SymbolCatalog
 
 
 class MathToolbarPanel(QWidget):
@@ -24,6 +24,8 @@ class MathToolbarPanel(QWidget):
     """
 
     symbol_clicked = Signal(str)
+    # The whole symbol (snippet and where the cursor goes), for the editor to insert.
+    symbol_chosen = Signal(object)
 
     def __init__(
         self,
@@ -75,8 +77,7 @@ class MathToolbarPanel(QWidget):
             btn.setFixedSize(40, 40)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             # Capture latex snippet in closure
-            snippet = sym.latex_snippet
-            btn.clicked.connect(lambda checked=False, s=snippet: self.symbol_clicked.emit(s))
+            btn.clicked.connect(lambda checked=False, s=sym: self._on_symbol_button(s))
 
             self._grid_layout.addWidget(btn, row, col)
             self._buttons.append(btn)
@@ -85,6 +86,10 @@ class MathToolbarPanel(QWidget):
             if col >= max_cols:
                 col = 0
                 row += 1
+
+    def _on_symbol_button(self, symbol: MathSymbol) -> None:
+        self.symbol_clicked.emit(symbol.latex_snippet)
+        self.symbol_chosen.emit(symbol)
 
     def get_favorite_buttons(self) -> Sequence[QPushButton]:
         """Return the list of rendered favorite symbol buttons."""

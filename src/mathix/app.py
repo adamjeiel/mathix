@@ -14,9 +14,12 @@ from importlib import resources
 from pathlib import Path
 
 from mathix import __app_name__, __status__, __version__
-from mathix.i18n import resolve_language, set_language
+from mathix.i18n import resolve_language, set_language, tr
 from mathix.platform.config import load_settings
 from mathix.platform.desktop_entry import ICON_SIZES, install_launcher, uninstall_launcher
+from mathix.platform.instance_lock import InstanceLock
+from mathix.platform.logging import get_logger
+from mathix.platform.paths import config_dir
 
 
 def prefer_system_dialogs() -> None:
@@ -78,6 +81,22 @@ def _run_option(args: list[str]) -> int | None:
     return None
 
 
+def report_startup_error(exc: BaseException, qt_app: object | None) -> None:
+    """Make a startup failure visible: log, stderr, and a dialog when Qt is already running."""
+    get_logger(__name__).error("Mathix failed to start: %s", exc, exc_info=exc)
+    print(f"Mathix failed to start: {exc}", file=sys.stderr)
+    if qt_app is None:
+        return
+    try:
+        from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+        QMessageBox.critical(
+            None, tr("app.startup_failed_title"), tr("app.startup_failed_text", error=exc)
+        )
+    except Exception:  # the dialog is a courtesy; the error is already logged and printed
+        get_logger(__name__).exception("Could not show the startup error dialog")
+
+
 def main(headless: bool = False, argv: list[str] | None = None) -> int:
     """Run the Mathix application bootstrap and return an exit code.
 
@@ -95,13 +114,13 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
     if handled is not None:
         return handled
 
-    # Report development stage to terminal
-    print(f"{__app_name__} {__version__} (development status: {__status__})")
-
     if headless or "--headless" in args:
+        print(f"{__app_name__} {__version__} (development status: {__status__})")
         print("Running in headless/CLI mode (GUI not started).")
         return 0
 
+    app = None
+    lock = InstanceLock(config_dir() / "mathix.lock")
     try:
         # Lazy imports on purpose: headless mode must work without PySide6.
         from PySide6.QtWidgets import QApplication  # noqa: PLC0415
@@ -120,6 +139,15 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
             app = QApplication(args)
         install_qt_translations(app, language)
 
+        # One Mathix per user: two copies would overwrite each other's settings and notes.
+        if not lock.acquire():
+            from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+            QMessageBox.warning(
+                None, tr("app.already_running_title"), tr("app.already_running_text")
+            )
+            return 1
+
         # Apply Gruvbox theme and Helvetica font across the application
         apply_gruvbox_theme(app)
         QApplication.setApplicationName("Mathix")
@@ -132,10 +160,14 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
 
         return int(app.exec())
     except ImportError as exc:
-        # Show the REAL cause: any broken import used to be reported as
-        # "PySide6 is not available", which hid the actual bug.
-        print(f"Could not import the GUI ({exc}); falling back to headless mode.")
-        return 0
-    except Exception as exc:
-        print(f"Failed to start GUI: {exc}", file=sys.stderr)
+        # Show the REAL cause: a broken import used to look like success (exit code 0).
+        print(
+            f"Could not import the GUI ({exc}). Install PySide6 or use --headless.", file=sys.stderr
+        )
+        get_logger(__name__).error("GUI import failed: %s", exc, exc_info=exc)
         return 1
+    except Exception as exc:
+        report_startup_error(exc, app)
+        return 1
+    finally:
+        lock.release()

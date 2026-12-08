@@ -15,6 +15,8 @@ Safety rules applied to every function:
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -27,12 +29,24 @@ NOTE_SUFFIX = ".md"
 _MAX_NAME_BYTES = 200
 
 
+# Names Windows reserves for devices ("CON", "COM1", ...), with or without an extension.
+_WINDOWS_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$", re.IGNORECASE)
+_WINDOWS_FORBIDDEN = set('<>:"|?*')
+
+
+def _has_unsafe_character(name: str) -> bool:
+    """Control, format (zero-width, bidi override...) or line-separator characters."""
+    return any(unicodedata.category(char) in {"Cc", "Cf", "Zl", "Zp"} for char in name)
+
+
 def sanitize_name(raw: str) -> str:
     """Validate a user-typed name and return it cleaned (trimmed).
 
     Raises:
         NoteError: if the name is empty, hidden (starts with a dot), contains
-            a path separator or a NUL character, or is too long.
+            a path separator, a control or invisible character, one of
+            ``< > : " | ? *``, is a Windows device name (``CON``, ``NUL``...), ends
+            with a dot, or is too long.
     """
     name = raw.strip()
     if not name:
@@ -43,6 +57,15 @@ def sanitize_name(raw: str) -> str:
         raise NoteError(tr("error.name_dot"))
     if len(name.encode("utf-8")) > _MAX_NAME_BYTES:
         raise NoteError(tr("error.name_long"))
+    # Notes are often synced to other systems: reject what would break there, or what
+    # could make a name look different from what it is.
+    if (
+        _has_unsafe_character(name)
+        or any(char in _WINDOWS_FORBIDDEN for char in name)
+        or name.endswith(".")
+        or _WINDOWS_RESERVED.match(name.rstrip(" ."))
+    ):
+        raise NoteError(tr("error.name_chars"))
     return name
 
 
@@ -60,12 +83,15 @@ def unique_path(parent: Path, stem: str, suffix: str = "") -> Path:
 
 
 def save_conflict_copy(path: Path, content: str, *, stamp: str) -> Path:
-    """Write ``content`` next to ``path`` as "<name> (conflito <stamp>).md" and return it.
+    """Write ``content`` next to ``path`` as "<name> (conflict <stamp>).md" and return it.
+
+    The word "conflict" is in the user's language.
 
     Used when a note changed on disk while the user had unsaved edits: their
     text is kept in a sibling file instead of being lost or overwriting the disk.
     """
-    copy = unique_path(path.parent, f"{path.stem} (conflito {stamp})", path.suffix)
+    word = tr("main.conflict_word")
+    copy = unique_path(path.parent, f"{path.stem} ({word} {stamp})", path.suffix)
     atomic_write_text(copy, content)
     return copy
 

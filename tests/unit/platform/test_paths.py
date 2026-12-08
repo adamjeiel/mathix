@@ -85,12 +85,12 @@ class TestPaths(unittest.TestCase):
         self.set_env("XDG_STATE_HOME", str(state_dir))
         self.assertEqual(paths.logs_dir(), state_dir / "mathix" / "logs")
 
-    def test_default_backup_dir_is_under_data_dir(self) -> None:
-        """The default backup directory must live under the data directory."""
-        data_dir = self.tmp_dir / "data"
-        data_dir.mkdir()
-        self.set_env("XDG_DATA_HOME", str(data_dir))
-        self.assertEqual(paths.default_backup_dir(), data_dir / "mathix" / "backups")
+    def test_default_backup_dir_is_the_mathix_folder_in_home(self) -> None:
+        """One default: ``~/.mathix/backups``, the same the backup service uses."""
+        home = self.tmp_dir / "home"
+        home.mkdir()
+        self.set_env("HOME", str(home))
+        self.assertEqual(paths.default_backup_dir(), home / ".mathix" / "backups")
 
     def test_library_metadata_dir_is_hidden_folder_in_root(self) -> None:
         """Library metadata must be a hidden ``.mathix`` folder inside the root."""

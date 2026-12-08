@@ -35,24 +35,23 @@ class TestConfig(unittest.TestCase):
     def test_load_config_returns_defaults_when_missing(self):
         """Missing config file must return defaults."""
         cfg = load_config()
-        self.assertEqual(cfg["theme"], "system")
         self.assertEqual(cfg["autosave_interval_ms"], 1000)
 
     def test_save_and_load_config(self):
         """Saving and loading must preserve values."""
         cfg = load_config()
-        cfg["theme"] = "dark"
+        cfg["math_toolbar_hide_delay_ms"] = 4000
         cfg["autosave_interval_ms"] = 2000
         save_config(cfg)
 
         loaded = load_config()
-        self.assertEqual(loaded["theme"], "dark")
+        self.assertEqual(loaded["math_toolbar_hide_delay_ms"], 4000)
         self.assertEqual(loaded["autosave_interval_ms"], 2000)
 
     def test_save_config_uses_atomic_write(self):
         """save_config must write atomically (no partial files)."""
         cfg = load_config()
-        cfg["theme"] = "light"
+        cfg["math_toolbar_hide_delay_ms"] = 3500
         save_config(cfg)
 
         # Only the config file should exist, no temp leftovers
@@ -87,4 +86,4 @@ class TestConfig(unittest.TestCase):
         config_file.write_text("{ not valid json }", encoding="utf-8")
 
         cfg = load_config()
-        self.assertEqual(cfg["theme"], "system")  # default
+        self.assertEqual(cfg["autosave_interval_ms"], 1000)  # default

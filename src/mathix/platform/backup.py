@@ -13,18 +13,24 @@ it closes. Only the newest ``keep`` backups are kept.
 from __future__ import annotations
 
 import hashlib
+import json
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+
+from mathix.platform.logging import get_logger
+from mathix.platform.paths import default_backup_dir
 
 NOTE_SUFFIX = ".md"
 DEFAULT_KEEP = 10
 DEFAULT_INTERVAL_MINUTES = 10
+MANIFEST_NAME = "manifest.json"  # what the newest backup contained (not a .zip)
 
 
 def default_backup_root() -> Path:
     """``~/.mathix/backups``: where all libraries' backups are stored by default."""
-    return Path.home() / ".mathix" / "backups"
+    return default_backup_dir()
 
 
 def backup_dir_for(backup_root: Path, library_root: Path) -> Path:
@@ -34,20 +40,59 @@ def backup_dir_for(backup_root: Path, library_root: Path) -> Path:
     path, so two different libraries called "Notes" never mix their backups.
     """
     resolved = library_root.resolve()
-    fingerprint = hashlib.sha1(str(resolved).encode("utf-8")).hexdigest()[:8]
+    fingerprint = hashlib.sha1(str(resolved).encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     return backup_root / f"{resolved.name or 'library'}-{fingerprint}"
 
 
 def iter_notes(library_root: Path) -> list[Path]:
-    """All ``.md`` files in the library, skipping hidden folders such as ``.mathix``."""
+    """All ``.md`` files in the library, skipping hidden folders such as ``.mathix``.
+
+    A symlink whose target is outside the library (or does not exist) is skipped, so a
+    backup never copies files that are not part of the notes (for example ``~/.ssh``).
+    """
+    real_root = library_root.resolve()
     notes = []
     for path in library_root.rglob(f"*{NOTE_SUFFIX}"):
         relative = path.relative_to(library_root)
         if any(part.startswith(".") for part in relative.parts):
             continue
+        if path.is_symlink():
+            try:
+                target = path.resolve(strict=True)
+            except OSError:
+                continue
+            if real_root not in target.parents:
+                continue
         if path.is_file():
             notes.append(path)
     return sorted(notes)
+
+
+def _snapshot(library_root: Path, notes: list[Path]) -> dict[str, list[int]]:
+    """Path, size and modification time (ns) of every note, to compare with the next run."""
+    snapshot: dict[str, list[int]] = {}
+    for note in notes:
+        info = note.stat()
+        snapshot[note.relative_to(library_root).as_posix()] = [info.st_size, info.st_mtime_ns]
+    return snapshot
+
+
+def _write_manifest(dest_dir: Path, snapshot: dict[str, list[int]]) -> None:
+    manifest = dest_dir / MANIFEST_NAME
+    temp = manifest.with_name(manifest.name + ".tmp")
+    try:
+        temp.write_text(json.dumps(snapshot, sort_keys=True), encoding="utf-8")
+        temp.replace(manifest)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _read_manifest(dest_dir: Path) -> dict[str, list[int]] | None:
+    try:
+        data = json.loads((dest_dir / MANIFEST_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def list_backups(dest_dir: Path) -> list[Path]:
@@ -58,15 +103,18 @@ def list_backups(dest_dir: Path) -> list[Path]:
 
 
 def needs_backup(library_root: Path, dest_dir: Path) -> bool:
-    """True if some note changed after the newest backup (or there is none yet)."""
+    """True if the notes differ from what the newest backup contained.
+
+    Compares path, size and modification time of every note with the manifest saved
+    by the last backup. This notices new notes (even with an old date), deleted notes
+    and edits. Without a readable manifest, a backup is taken to be safe.
+    """
     notes = iter_notes(library_root)
     if not notes:
         return False
-    backups = list_backups(dest_dir)
-    if not backups:
+    if not list_backups(dest_dir):
         return True
-    newest_backup = backups[-1].stat().st_mtime
-    return max(note.stat().st_mtime for note in notes) > newest_backup
+    return _read_manifest(dest_dir) != _snapshot(library_root, notes)
 
 
 def create_backup(
@@ -86,12 +134,14 @@ def create_backup(
     # Write to a temporary file first: a half-written zip must never look like a backup.
     temp = target.with_name(target.name + ".tmp")
     try:
-        with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:
+        # strict_timestamps=False: zip cannot store dates before 1980; clamp, do not fail.
+        with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
             for note in notes:
                 archive.write(note, note.relative_to(library_root).as_posix())
         temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)
+    _write_manifest(dest_dir, _snapshot(library_root, notes))
     return target
 
 
@@ -143,7 +193,51 @@ def restore_backup(backup_zip: Path, target_dir: Path) -> list[Path]:
                 raise ValueError(f"Unsafe path in backup: {name}")
         for name in names:
             destination = target_root / name
+            if name.endswith("/"):  # a folder entry: create it, there is nothing to write
+                destination.mkdir(parents=True, exist_ok=True)
+                continue
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(archive.read(name))
             restored.append(destination)
     return restored
+
+
+@dataclass(frozen=True, slots=True)
+class BackupOutcome:
+    """Result of one automatic backup: the new file, or the reason it failed."""
+
+    created: Path | None = None
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+
+def run_backup_safely(library_root: Path, backup_root: Path, *, keep: int) -> BackupOutcome:
+    """Like ``run_backup`` but never raises: errors are logged and returned.
+
+    Meant to run in a worker thread, where an exception has nobody to catch it.
+    """
+    try:
+        return BackupOutcome(created=run_backup(library_root, backup_root, keep=keep))
+    except Exception as exc:  # a failed backup must never disturb writing notes
+        get_logger(__name__).exception("Automatic backup failed")
+        return BackupOutcome(error=str(exc) or type(exc).__name__)
+
+
+class BackupFailureTracker:
+    """Counts consecutive failures so the app warns only when a problem persists."""
+
+    def __init__(self, threshold: int = 2) -> None:
+        self._threshold = threshold
+        self._streak = 0
+
+    @property
+    def failing(self) -> bool:
+        return self._streak >= self._threshold
+
+    def record(self, *, ok: bool) -> bool:
+        """Register one result; returns True while the warning should be shown."""
+        self._streak = 0 if ok else self._streak + 1
+        return self.failing

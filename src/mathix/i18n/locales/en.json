@@ -202,5 +202,22 @@
   "cheat.rename.name": "Rename",
   "cheat.rename.note": "On the note or folder selected in the sidebar.",
   "cheat.trash.name": "Move to trash",
-  "cheat.trash.note": "Asks first, and never deletes for good."
+  "cheat.trash.note": "Asks first, and never deletes for good.",
+  "main.unsaved_title": "Unsaved text",
+  "main.unsaved_text": "The text of \"{name}\" could not be saved.",
+  "main.unsaved_info": "{error}\n\nChoose what to do with the text you typed.",
+  "main.unsaved_retry": "Try again",
+  "main.unsaved_copy": "Save a copy",
+  "main.unsaved_discard": "Discard the text",
+  "main.unsaved_cancel": "Keep editing",
+  "main.backup_warning": "Backup failing",
+  "main.backup_warning_tip": "The last automatic backups failed. See the log file for details.",
+  "app.already_running_title": "Mathix is already running",
+  "app.already_running_text": "Another Mathix window is already open. Close it before starting a new one.",
+  "app.startup_failed_title": "Mathix could not start",
+  "app.startup_failed_text": "{error}\n\nDetails are in the log file.",
+  "error.name_chars": "The name has characters that are not allowed (such as < > : \" | ? *), is a reserved system name, or ends with a dot.",
+  "main.conflict_word": "conflict",
+  "main.symlink_title": "Read-only note",
+  "main.symlink_text": "\"{name}\" is a link to another file, so Mathix shows it read-only to avoid changing the file it points to. Open the original file to edit it."
 }

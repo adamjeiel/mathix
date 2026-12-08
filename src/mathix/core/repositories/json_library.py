@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -26,7 +27,10 @@ from mathix.core.repositories.serialization import (
 )
 from mathix.platform.atomic_write import atomic_write_text
 from mathix.platform.filesystem import ensure_dir
+from mathix.platform.logging import get_logger
 from mathix.platform.paths import config_dir
+
+_log = get_logger(__name__)
 
 
 class JsonLibraryRepository(LibraryRepository):
@@ -36,15 +40,52 @@ class JsonLibraryRepository(LibraryRepository):
         self._registry_path = registry_path or (config_dir() / "libraries.json")
 
     def _load_registry(self) -> dict[str, Any]:
+        """Read the registry; a damaged file never raises.
+
+        A file that is not valid JSON is renamed to ``libraries.json.corrupt-<time>`` (so the
+        user can recover it) and the registry starts empty. Entries that cannot be read are
+        skipped and logged.
+        """
+        empty: dict[str, Any] = {"libraries": [], "active_library_id": None}
         # Repository does not create directories until a write operation occurs
         if not self._registry_path.exists():
-            return {"libraries": [], "active_library_id": None}
+            return empty
         try:
             with self._registry_path.open("r", encoding="utf-8") as f:
-                registry: dict[str, Any] = json.load(f)
-                return registry
-        except (json.JSONDecodeError, OSError):
-            return {"libraries": [], "active_library_id": None}
+                raw = json.load(f)
+        except OSError:
+            _log.exception("Could not read %s", self._registry_path)
+            return empty
+        except ValueError:  # JSONDecodeError and UnicodeDecodeError
+            self._set_corrupt_file_aside()
+            return empty
+        if not isinstance(raw, dict):
+            self._set_corrupt_file_aside()
+            return empty
+        entries = raw.get("libraries")
+        libraries = []
+        for entry in entries if isinstance(entries, list) else []:
+            try:
+                self._dict_to_library(entry)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                _log.warning("Skipping a damaged library entry in the registry: %r", entry)
+                continue
+            libraries.append(entry)
+        active = raw.get("active_library_id")
+        try:
+            active = str(UUID(active)) if isinstance(active, str) else None
+        except ValueError:
+            active = None
+        return {"libraries": libraries, "active_library_id": active}
+
+    def _set_corrupt_file_aside(self) -> None:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        aside = self._registry_path.with_name(f"{self._registry_path.name}.corrupt-{stamp}")
+        try:
+            self._registry_path.replace(aside)
+            _log.error("Library registry was damaged; kept as %s", aside)
+        except OSError:
+            _log.exception("Library registry was damaged and could not be moved aside")
 
     def _save_registry(self, data: dict) -> None:
         ensure_dir(self._registry_path.parent)
@@ -131,4 +172,4 @@ class JsonLibraryRepository(LibraryRepository):
         active_id = data.get("active_library_id")
         if active_id is None:
             return None
-        return self.get(UUID(active_id))
+        return self.get(UUID(active_id))  # already validated by _load_registry

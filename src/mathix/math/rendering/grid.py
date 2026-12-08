@@ -3,7 +3,7 @@ r"""Reading LaTeX grid environments (matrices, ``cases``, ``align``) without dra
 
 matplotlib's mathtext cannot draw ``\begin{pmatrix} ... \end{pmatrix}``, so the renderer
 splits a formula into pieces: plain math (drawn by mathtext) and grids (laid out by
-``layout.py``). This module only does the reading; it has no matplotlib in it, so it is
+``renderer.py``). This module only does the reading; it has no matplotlib in it, so it is
 easy to test.
 """
 

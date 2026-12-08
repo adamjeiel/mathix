@@ -202,5 +202,22 @@
   "cheat.rename.name": "Umbenennen",
   "cheat.rename.note": "Für die in der Seitenleiste ausgewählte Notiz oder den Ordner.",
   "cheat.trash.name": "In den Papierkorb verschieben",
-  "cheat.trash.note": "Fragt vorher nach und löscht nie endgültig."
+  "cheat.trash.note": "Fragt vorher nach und löscht nie endgültig.",
+  "main.unsaved_title": "Ungespeicherter Text",
+  "main.unsaved_text": "Der Text von \"{name}\" konnte nicht gespeichert werden.",
+  "main.unsaved_info": "{error}\n\nWähle, was mit dem eingegebenen Text geschehen soll.",
+  "main.unsaved_retry": "Erneut versuchen",
+  "main.unsaved_copy": "Kopie speichern",
+  "main.unsaved_discard": "Text verwerfen",
+  "main.unsaved_cancel": "Weiter bearbeiten",
+  "main.backup_warning": "Backup schlägt fehl",
+  "main.backup_warning_tip": "Die letzten automatischen Backups sind fehlgeschlagen. Details stehen in der Logdatei.",
+  "app.already_running_title": "Mathix läuft bereits",
+  "app.already_running_text": "Ein anderes Mathix-Fenster ist schon geöffnet. Schließe es, bevor du ein neues startest.",
+  "app.startup_failed_title": "Mathix konnte nicht starten",
+  "app.startup_failed_text": "{error}\n\nDetails stehen in der Logdatei.",
+  "error.name_chars": "Der Name enthält nicht erlaubte Zeichen (wie < > : \" | ? *), ist ein reservierter Systemname oder endet mit einem Punkt.",
+  "main.conflict_word": "Konflikt",
+  "main.symlink_title": "Schreibgeschützte Notiz",
+  "main.symlink_text": "\"{name}\" ist ein Link auf eine andere Datei. Mathix zeigt sie daher schreibgeschützt an, um die Zieldatei nicht zu ändern. Öffne die Originaldatei zum Bearbeiten."
 }

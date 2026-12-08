@@ -1,8 +1,7 @@
 # Release checklist
 
-Steps to publish a version (example: `0.1.0`). The version lives in two places that must
-agree (a test checks it): `version` in `pyproject.toml` and `__version__` in
-`src/mathix/__init__.py`.
+Steps to publish a version (example: `0.1.0`). The version is written in one place only:
+`__version__` in `src/mathix/__init__.py` (`pyproject.toml` reads it from there).
 
 ## 1. Prepare
 
@@ -63,4 +62,4 @@ notes and attach the two files from `dist/`.
 ## 5. After
 
 Start the next section in `CHANGELOG.md` (`## [Unreleased]`) and, if the next version is
-already decided, raise the version in both places.
+already decided, raise `__version__`.

@@ -31,13 +31,13 @@ class TestMarkdownEditorWidget(unittest.TestCase):
         self.assertEqual(self.editor.toPlainText(), "")
         self.assertEqual(self.editor.font().family(), "Helvetica")
 
-    def test_text_insertion_emits_content_changed(self) -> None:
-        """Editing text must trigger the content_changed signal."""
+    def test_text_insertion_emits_text_changed(self) -> None:
+        """Editing text must trigger Qt's textChanged signal."""
         received = []
-        self.editor.content_changed.connect(received.append)
+        self.editor.textChanged.connect(lambda: received.append(True))
 
         self.editor.setPlainText("# Header\nSome text")
-        self.assertIn("# Header\nSome text", received)
+        self.assertTrue(received)
 
     def test_insert_math_symbol_at_cursor(self) -> None:
         """insert_math_symbol must place text precisely at the cursor location."""
@@ -48,24 +48,6 @@ class TestMarkdownEditorWidget(unittest.TestCase):
 
         self.editor.insert_math_symbol("\\alpha + \\beta")
         self.assertEqual(self.editor.toPlainText(), "Formula: \\alpha + \\beta")
-
-    def test_editor_state_save_and_restore(self) -> None:
-        """get_state and restore_state must preserve content and cursor position."""
-        self.editor.setPlainText("First line\nSecond line")
-        cursor = self.editor.textCursor()
-        cursor.setPosition(5)
-        self.editor.setTextCursor(cursor)
-
-        state = self.editor.get_state()
-        self.assertEqual(state.content, "First line\nSecond line")
-        self.assertEqual(state.cursor_position, 5)
-
-        # Clear and restore
-        self.editor.setPlainText("")
-        self.editor.restore_state(state)
-
-        self.assertEqual(self.editor.toPlainText(), "First line\nSecond line")
-        self.assertEqual(self.editor.textCursor().position(), 5)
 
     def test_line_number_area_width_calculation(self) -> None:
         """Line number margin width must expand appropriately for digit counts."""
@@ -104,3 +86,60 @@ class TestMarkdownEditorWidget(unittest.TestCase):
         self._select(2, 4)
         self.editor.toggle_italic()
         self.assertEqual(self.editor.toPlainText(), "***hi***")
+
+
+@unittest.skipUnless(PYSIDE_AVAILABLE, "PySide6 is not installed in the environment")
+class TestEditorAudit(unittest.TestCase):
+    def setUp(self) -> None:
+        QApplication.instance() or QApplication(sys.argv)
+        self.editor = MarkdownEditor()
+
+    def tearDown(self) -> None:
+        self.editor.deleteLater()
+
+    def test_insert_snippet_places_the_cursor_inside_the_template(self) -> None:
+        self.editor.setPlainText("a ")
+        cursor = self.editor.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        self.editor.setTextCursor(cursor)
+        self.editor.insert_snippet("\\frac{}{}", cursor_back=3)
+        self.assertEqual(self.editor.toPlainText(), "a \\frac{}{}")
+        self.assertEqual(self.editor.textCursor().position(), len("a \\frac{"))
+
+    def test_insert_snippet_replaces_the_selection_only_when_asked(self) -> None:
+        self.editor.setPlainText("word")
+        cursor = self.editor.textCursor()
+        cursor.select(cursor.SelectionType.Document)
+        self.editor.setTextCursor(cursor)
+        self.editor.insert_snippet("\\alpha")
+        self.assertEqual(self.editor.toPlainText(), "word\\alpha")
+
+        cursor = self.editor.textCursor()
+        cursor.select(cursor.SelectionType.Document)
+        self.editor.setTextCursor(cursor)
+        self.editor.insert_snippet("\\sqrt{x}", replace_selection=True)
+        self.assertEqual(self.editor.toPlainText(), "\\sqrt{x}")
+
+    def test_selected_text_uses_real_line_breaks(self) -> None:
+        self.editor.setPlainText("a\nb")
+        cursor = self.editor.textCursor()
+        cursor.select(cursor.SelectionType.Document)
+        self.editor.setTextCursor(cursor)
+        self.assertEqual(self.editor.selected_text(), "a\nb")
+
+    def test_painting_the_grid_does_not_leave_the_viewport_double_painted(self) -> None:
+        from PySide6.QtCore import QtMsgType, qInstallMessageHandler
+
+        messages: list[str] = []
+
+        def handler(kind: QtMsgType, context: object, message: str) -> None:
+            messages.append(message)
+
+        previous = qInstallMessageHandler(handler)
+        try:
+            self.editor.resize(300, 200)
+            self.editor.setPlainText("x\n" * 20)
+            self.editor.grab()  # forces a paint with the grid on
+        finally:
+            qInstallMessageHandler(previous)
+        self.assertEqual([m for m in messages if "QPainter" in m], [])

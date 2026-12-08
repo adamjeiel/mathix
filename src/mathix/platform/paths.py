@@ -98,11 +98,11 @@ def logs_dir() -> Path:
 
 
 def default_backup_dir() -> Path:
-    """Return the default directory for automatic backups."""
+    """Return the default directory for automatic backups: ``~/.mathix/backups``.
 
-    # Backups default to the data directory; users may override this later when
-    # configuring the backup service.
-    return data_dir() / "backups"
+    Defined only here; ``platform.backup.default_backup_root`` returns this same value.
+    """
+    return Path.home() / ".mathix" / "backups"
 
 
 def library_metadata_dir(library_root: Path) -> Path:

@@ -22,7 +22,5 @@ def test_package_exposes_version() -> None:
 
 
 def test_bootstrap_returns_success() -> None:
-    """The bootstrap entry point must return exit code ``0`` at this stage."""
-    # The foundation bootstrap only reports status; a zero exit code confirms
-    # the entry point is wired correctly and does not raise unexpectedly.
-    assert main() == 0
+    """The headless entry point must return exit code ``0`` (it never opens a window)."""
+    assert main(headless=True) == 0

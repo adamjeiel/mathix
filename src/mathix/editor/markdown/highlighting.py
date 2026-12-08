@@ -34,7 +34,8 @@ _HEADING = re.compile(r"^(#{1,6})\s+\S")
 _LIST = re.compile(r"^\s*([-*+]|\d+[.)])\s")
 _QUOTE = re.compile(r"^\s*>")
 _CODE = re.compile(r"`[^`\n]+`")
-_MATH_DISPLAY = re.compile(r"\$\$.+?\$\$")
+# Same rules as the formula finder (math/latex/cursor.py); a test compares them.
+_MATH_DISPLAY = re.compile(r"(?<![\\$])\$\$.+?(?<!\\)\$\$")
 # "$...$" must not start/end with a space and the closing "$" must not be
 # followed by a digit, so prices like "costs $5 and $10" are not math.
 _MATH_INLINE = re.compile(r"(?<![\\$])\$(?![\s$]).+?(?<![\s\\$])\$(?![\d$])")
@@ -77,6 +78,32 @@ def _scan_math_block(text: str, state: int) -> tuple[list[StyledSpan], int]:
     return spans, new_state
 
 
+def _scan_code_and_math(text: str, spans: list[StyledSpan]) -> list[tuple[int, int]]:
+    """Add the code and math spans of a line; return the stretches nothing else may touch."""
+    # Code and math first: nothing else is interpreted inside them. Like the formula
+    # finder, math is searched in the line with its code blanked out (same length).
+    masked: list[tuple[int, int]] = []
+    math_taken: list[tuple[int, int]] = []
+    without_code = _CODE.sub(lambda match: " " * len(match.group()), text)
+    for pattern, style, source in (
+        (_CODE, "code_inline", text),
+        (_MATH_DISPLAY, "math_inline", without_code),
+        (_MATH_INLINE, "math_inline", without_code),
+    ):
+        for match in pattern.finditer(source):
+            if pattern is _MATH_DISPLAY and not match.group()[2:-2].strip():
+                continue  # "$$ $$" is not a formula
+            # Code is blanked in ``without_code``, so a formula may surround a code span;
+            # only formulas and code spans compete with themselves.
+            taken = masked if pattern is _CODE else math_taken
+            if not _overlaps(match.start(), match.end(), taken):
+                taken.append((match.start(), match.end()))
+                spans.append(StyledSpan(match.start(), match.end() - match.start(), style))
+
+    masked.extend(math_taken)
+    return masked
+
+
 def _scan_inline(text: str) -> list[StyledSpan]:
     """Everything inside a normal line: lists, quotes, code, math, emphasis, links."""
     spans: list[StyledSpan] = []
@@ -87,17 +114,7 @@ def _scan_inline(text: str) -> list[StyledSpan]:
     if list_match:
         spans.append(StyledSpan(list_match.start(1), len(list_match.group(1)), "list_marker"))
 
-    # Code and math first: nothing else is interpreted inside them.
-    masked: list[tuple[int, int]] = []
-    for pattern, style in (
-        (_CODE, "code_inline"),
-        (_MATH_DISPLAY, "math_inline"),
-        (_MATH_INLINE, "math_inline"),
-    ):
-        for match in pattern.finditer(text):
-            if not _overlaps(match.start(), match.end(), masked):
-                masked.append((match.start(), match.end()))
-                spans.append(StyledSpan(match.start(), match.end() - match.start(), style))
+    masked = _scan_code_and_math(text, spans)
 
     for pattern, style in ((_INTERNAL_LINK, "link"), (_EXTERNAL_LINK, "external_link")):
         for match in pattern.finditer(text):
@@ -118,6 +135,36 @@ def _scan_inline(text: str) -> list[StyledSpan]:
     return spans
 
 
+def _is_one_line_fence(stripped: str) -> bool:
+    """``` ```code``` ``` on a single line: inline code, it must not open a block."""
+    return len(stripped) > 6 and stripped.startswith("```") and stripped.endswith("```")
+
+
+def style_runs(spans: list[StyledSpan], length: int) -> list[tuple[int, int, tuple[str, ...]]]:
+    """Group a line's characters into runs that share the same styles.
+
+    Returns ``(start, length, styles)`` for every stretch that has at least one style,
+    with ``styles`` in the order the spans were listed. The highlighter formats each run
+    once instead of every single character.
+    """
+    per_char: list[list[str]] = [[] for _ in range(length)]
+    for span in spans:
+        for index in range(max(span.start, 0), min(span.start + span.length, length)):
+            per_char[index].append(span.style)
+    runs: list[tuple[int, int, tuple[str, ...]]] = []
+    for index, styles in enumerate(per_char):
+        if not styles:
+            continue
+        key = tuple(styles)
+        if runs:
+            last_start, last_length, last_key = runs[-1]
+            if last_key == key and last_start + last_length == index:
+                runs[-1] = (last_start, last_length + 1, key)
+                continue
+        runs.append((index, 1, key))
+    return runs
+
+
 def scan_line(text: str, state: int = NORMAL) -> tuple[list[StyledSpan], int]:
     """Describe one line.
 
@@ -132,6 +179,9 @@ def scan_line(text: str, state: int = NORMAL) -> tuple[list[StyledSpan], int]:
         bold span first and then its dimmed ``**`` markers.
     """
     stripped = text.strip()
+    if state == NORMAL and _is_one_line_fence(stripped):
+        start = text.index("```")
+        return [StyledSpan(start, len(stripped), "code_inline")], NORMAL
     if state == IN_CODE_BLOCK or stripped.startswith("```"):
         return _scan_code_block(text, state)
     if state == IN_MATH_BLOCK or (stripped.startswith("$$") and stripped.count("$$") == 1):

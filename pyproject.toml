@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mathix"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Native Linux note-taking and knowledge organization application for mathematics and study."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,6 +42,9 @@ Issues = "https://github.com/adamjeiel/mathix/issues"
 
 [project.scripts]
 mathix = "mathix.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "mathix.__version__"}  # the only place the version is written
 
 [tool.setuptools.packages.find]
 where = ["src"]

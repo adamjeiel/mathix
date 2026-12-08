@@ -7,6 +7,7 @@ and hides while the user types, reappearing when typing stops.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,9 @@ from PySide6.QtWidgets import (
 from mathix.core.models import Library
 from mathix.i18n import tr
 from mathix.ui.resources.icons import ThemedFileIcons, make_icon
+
+# A second "open" of the same note within this time is the same user action.
+_REPEAT_SECONDS = 0.35
 
 
 class SidebarPanel(QWidget):
@@ -77,7 +81,10 @@ class SidebarPanel(QWidget):
 
         self._fs_model: QFileSystemModel | None = None
         self._current_library: Library | None = None
+        self._last_opened: tuple[str, float] = ("", 0.0)
         self._tree_view.clicked.connect(self._on_item_clicked)
+        # Enter / Return (and double click, depending on the desktop) on a note opens it too.
+        self._tree_view.activated.connect(self._on_item_clicked)
 
         # Right-click menu and keyboard shortcuts (active while the tree has focus)
         self._tree_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -148,8 +155,16 @@ class SidebarPanel(QWidget):
         if self._fs_model is None:
             return
         path = Path(self._fs_model.filePath(index))
-        if path.is_file():
+        if path.is_file() and not self._is_repeat(str(path)):
             self.file_selected.emit(str(path))
+
+    def _is_repeat(self, path: str) -> bool:
+        """True if this very note was just opened (a click also counts as "activated" on
+        some desktops, and must not open the note twice)."""
+        now = time.monotonic()
+        last_path, last_time = self._last_opened
+        self._last_opened = (path, now)
+        return path == last_path and now - last_time < _REPEAT_SECONDS
 
     # -----------------------------------------------------------------------
     # Create / rename / delete requests
