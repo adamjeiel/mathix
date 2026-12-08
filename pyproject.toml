@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Mathematics",
 ]
 dependencies = [
-    "PySide6>=6.5.0",
+    "PySide6>=6.12.1",
     "matplotlib>=3.8",
 ]
 
