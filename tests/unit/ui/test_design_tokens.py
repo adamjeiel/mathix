@@ -111,10 +111,14 @@ class TestStyleSheet(unittest.TestCase):
                 "text_muted",
                 "accent",
                 "on_accent",
+                "title",
+                "folder",
+                "select_fg",
                 "success",
                 "danger",
             )
         }
+        allowed.add(T.select_bg.lower())  # a hex color in the light theme, rgba in the dark one
         for color in re.findall(r"#[0-9a-fA-F]{6}\b", self.qss):
             self.assertIn(color.lower(), allowed)
 

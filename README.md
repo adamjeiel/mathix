@@ -14,9 +14,21 @@
 - **Safe by design.** Autosave with atomic writes, a warning (never a lost text) when a note changes on disk behind your back, deletes go to the system trash, and automatic `.zip` backups of your notes.
 - **Native and offline.** Qt Widgets (PySide6): no Electron, no web view, no account, no network.
 - **Four languages:** English, Português (Brasil), Español and Deutsch.
-- **A calm Gruvbox look** with a compact sidebar that slides in from the left edge.
+- **A calm Gruvbox look**, dark or light (or following your desktop), with a compact sidebar that slides in from the left edge.
 
 ## Install
+
+### Ubuntu / Debian / Zorin (recommended)
+
+Download `mathix_<version>_amd64.deb` from the [latest release](https://github.com/adamjeiel/mathix/releases/latest) and install it. Apt also fetches the system libraries Qt needs:
+
+```bash
+sudo apt install ./mathix_0.1.1_amd64.deb
+```
+
+Mathix then appears in your app menu, or start it with `mathix`. Remove it with `sudo apt remove mathix`. The package is built for Ubuntu 24.04 (Python 3.12); for another Python version, build it yourself with `./packaging/deb/build-deb.sh`.
+
+### From source
 
 You need **Linux** and **Python 3.11 or newer** (built and tested on Zorin OS / Ubuntu 24.04).
 

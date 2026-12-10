@@ -11,31 +11,35 @@ from collections.abc import Sequence
 from html import escape
 
 from mathix.editor.markdown.cheatsheet import CHEAT_SHEET, CheatSection, intro
-from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
-
-# The orange used for math and list markers in the editor, so the page matches what you type.
-_CODE_COLOR = "#fe8019"
-_CODE_BACKGROUND = "#32302f"
+from mathix.editor.palette import EditorPalette, palette_for
+from mathix.ui.themes.active import active_theme_name, active_tokens, serif_family
+from mathix.ui.themes.tokens import Tokens
 
 
-def _code(text: str) -> str:
-    """Syntax shown the way it is typed: monospace, line breaks kept, nothing interpreted."""
+def _code(text: str, colors: EditorPalette) -> str:
+    """Syntax shown the way it is typed: monospace, line breaks kept, nothing interpreted.
+
+    The colors are the editor's math colors, so the page matches what you type.
+    """
     body = escape(text).replace("\n", "<br>").replace(" ", "&nbsp;")
     return (
-        f'<span style="font-family:monospace; color:{_CODE_COLOR}; '
-        f'background-color:{_CODE_BACKGROUND};">&nbsp;{body}&nbsp;</span>'
+        f'<span style="font-family:monospace; color:{colors.math}; '
+        f'background-color:{colors.math_bg};">&nbsp;{body}&nbsp;</span>'
     )
 
 
 def cheatsheet_html(
     sections: Sequence[CheatSection] = CHEAT_SHEET,
-    tokens: Tokens = GRUVBOX_DARK_TOKENS,
+    tokens: Tokens | None = None,
 ) -> str:
-    """The whole reference as one HTML string."""
+    """The whole reference as one HTML string, in the colors of the theme on screen."""
+    tokens = tokens or active_tokens()
+    colors = palette_for(active_theme_name())
     parts = [f'<p style="color:{tokens.text_muted};">{escape(intro())}</p>']
     for section in sections:
         parts.append(
-            f'<h3 style="color:{tokens.accent}; margin-top:18px; margin-bottom:4px;">'
+            f"<h3 style=\"color:{tokens.title}; font-family:'{serif_family()}'; "
+            f'margin-top:18px; margin-bottom:4px;">'
             f"{escape(section.title)}</h3>"
         )
         parts.append('<table width="100%" cellspacing="0" cellpadding="6">')
@@ -44,7 +48,7 @@ def cheatsheet_html(
                 "<tr>"
                 f'<td width="22%" style="color:{tokens.text_strong};" valign="top">'
                 f"{escape(entry.name)}</td>"
-                f'<td width="38%" valign="top">{_code(entry.syntax)}</td>'
+                f'<td width="38%" valign="top">{_code(entry.syntax, colors)}</td>'
                 f'<td style="color:{tokens.text_muted};" valign="top">{escape(entry.note)}</td>'
                 "</tr>"
             )

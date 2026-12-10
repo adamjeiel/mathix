@@ -15,6 +15,7 @@ from pathlib import Path
 
 from mathix import __app_name__, __status__, __version__
 from mathix.i18n import resolve_language, set_language, tr
+from mathix.platform.cli_args import note_argument
 from mathix.platform.config import load_settings
 from mathix.platform.desktop_entry import ICON_SIZES, install_launcher, uninstall_launcher
 from mathix.platform.instance_lock import InstanceLock
@@ -34,7 +35,9 @@ def prefer_system_dialogs() -> None:
         os.environ.setdefault("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
 
 
-HELP_TEXT = """Usage: mathix [option]
+HELP_TEXT = """Usage: mathix [option] [note.md]
+
+  note.md              open this Markdown note at start
 
   --version            print the version and exit
   --install-desktop    add Mathix to the application menu (this user only)
@@ -126,7 +129,8 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
         from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
-        from mathix.ui.themes.gruvbox import apply_gruvbox_theme  # noqa: PLC0415
+        from mathix.ui.themes.gruvbox import apply_app_font  # noqa: PLC0415
+        from mathix.ui.themes.manager import ThemeManager  # noqa: PLC0415
         from mathix.ui.translations import install_qt_translations  # noqa: PLC0415
         from mathix.ui.windows import MainWindow  # noqa: PLC0415
 
@@ -148,15 +152,20 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
             )
             return 1
 
-        # Apply Gruvbox theme and Helvetica font across the application
-        apply_gruvbox_theme(app)
+        # Helvetica font, then the theme the user chose (dark, light or the desktop's)
+        apply_app_font(app)
+        theme = ThemeManager(app, load_settings().theme)
+        theme.start()
         QApplication.setApplicationName("Mathix")
         QApplication.setDesktopFileName("mathix")  # lets the desktop match window and launcher
         QApplication.setWindowIcon(app_icon())
 
         # Create and show main window
-        window = MainWindow()
+        window = MainWindow(theme=theme)
         window.show()
+        note = note_argument(args)
+        if note is not None:
+            window.open_path(note)
 
         return int(app.exec())
     except ImportError as exc:

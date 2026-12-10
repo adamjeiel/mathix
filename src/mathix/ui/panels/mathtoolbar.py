@@ -45,7 +45,7 @@ class MathToolbarPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
 
-        title = QLabel(tr("toolbar.title").upper(), self)
+        title = QLabel(tr("toolbar.title"), self)
         title.setObjectName("panelTitle")
         layout.addWidget(title)
 

@@ -34,7 +34,7 @@ def test_entry_has_the_keys_a_desktop_needs() -> None:
     assert lines[0] == "[Desktop Entry]"
     for wanted in ("Type=Application", "Name=Mathix", "Icon=mathix", "Terminal=false"):
         assert wanted in lines
-    assert "Exec=/usr/bin/python3 -m mathix" in lines
+    assert "Exec=/usr/bin/python3 -m mathix %f" in lines
     assert any(line.startswith("Categories=") and line.endswith(";") for line in lines)
 
 
@@ -92,3 +92,9 @@ def test_uninstall_removes_only_what_install_wrote(tmp_path: Path, icons: dict[i
 
 def test_uninstall_when_nothing_is_installed(tmp_path: Path) -> None:
     assert uninstall_launcher(ICON_SIZES, tmp_path, refresh=False) == []
+
+
+def test_entry_offers_markdown_files_to_open_with_mathix() -> None:
+    lines = render_desktop_entry(["mathix"]).splitlines()
+    assert "MimeType=text/markdown;text/x-markdown;" in lines
+    assert "Exec=mathix %f" in lines

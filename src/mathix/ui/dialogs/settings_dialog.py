@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from mathix.i18n import LANGUAGE_NAMES, LANGUAGES, SYSTEM_LANGUAGE, tr
 from mathix.platform.backup import default_backup_root
 from mathix.platform.settings import LIMITS, STARTUP_FOLDER, STARTUP_LAST, Settings
+from mathix.ui.themes.resolve import THEME_CHOICES
 from mathix.ui.widgets.cheatsheet_html import cheatsheet_html
 
 
@@ -72,7 +73,7 @@ class SettingsDialog(QDialog):
             (tr("settings.cat_markdown"), self._build_markdown_page),
         ):
             self._categories.addItem(title)
-            self._pages.addWidget(build())
+            self._pages.addWidget(self._with_title(title, build()))
         self._categories.currentRowChanged.connect(self._pages.setCurrentIndex)
         self._categories.setCurrentRow(0)
 
@@ -105,6 +106,19 @@ class SettingsDialog(QDialog):
     # -----------------------------------------------------------------------
     # Pages
     # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _with_title(title: str, page: QWidget) -> QWidget:
+        """A settings page under its title (the title is set in the serif font)."""
+        holder = QWidget()
+        layout = QVBoxLayout(holder)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+        label = QLabel(title)
+        label.setObjectName("settingsPageTitle")
+        layout.addWidget(label)
+        layout.addWidget(page, stretch=1)
+        return holder
 
     def _folder_row(self, line: QLineEdit, *extra: QPushButton) -> QWidget:
         """A text box with a "Browse..." button (and optional extra buttons)."""
@@ -174,6 +188,10 @@ class SettingsDialog(QDialog):
         form.addRow(tr("settings.font_size"), self._font_size)
         form.addRow(tr("settings.autosave"), self._autosave_ms)
         form.addRow(self._show_grid)
+        grid_hint = QLabel(tr("settings.show_grid_hint"))
+        grid_hint.setObjectName("settingsHint")
+        grid_hint.setWordWrap(True)
+        form.addRow(grid_hint)
         form.addRow(self._show_line_numbers)
         form.addRow(self._show_formula_popup)
         return page
@@ -181,10 +199,19 @@ class SettingsDialog(QDialog):
     def _build_appearance_page(self) -> QWidget:
         page = QWidget()
         form = _page_form(page)
+        self._theme = QComboBox()
+        theme_names = {
+            "system": tr("settings.theme_system"),
+            "dark": tr("settings.theme_dark"),
+            "light": tr("settings.theme_light"),
+        }
+        for value in THEME_CHOICES:
+            self._theme.addItem(theme_names[value], value)
         self._ui_font_size = _spin("ui_font_size", suffix=" pt")
         self._sidebar_compact = QCheckBox(tr("settings.sidebar_compact"))
         self._sidebar_delay = _spin("sidebar_hide_delay_ms", step=100, suffix=" ms")
         self._sidebar_compact.toggled.connect(self._update_enabled_states)
+        form.addRow(tr("settings.theme"), self._theme)
         form.addRow(tr("settings.ui_font_size"), self._ui_font_size)
         form.addRow(self._sidebar_compact)
         form.addRow(tr("settings.sidebar_delay"), self._sidebar_delay)
@@ -235,6 +262,7 @@ class SettingsDialog(QDialog):
         self._select(self._startup_mode, settings.startup_mode)
         self._startup_folder.setText(settings.startup_folder)
         self._select(self._language, settings.language)
+        self._select(self._theme, settings.theme)
         self._select(self._font_family, settings.editor_font_family)
         self._font_size.setValue(settings.editor_font_size)
         self._autosave_ms.setValue(settings.autosave_interval_ms)
@@ -256,6 +284,7 @@ class SettingsDialog(QDialog):
             startup_mode=self._startup_mode.currentData(),
             startup_folder=self._startup_folder.text().strip(),
             language=self._language.currentData(),
+            theme=self._theme.currentData(),
             editor_font_family=self._font_family.currentData() or "",
             editor_font_size=self._font_size.value(),
             autosave_interval_ms=self._autosave_ms.value(),

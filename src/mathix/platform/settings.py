@@ -38,6 +38,7 @@ class Settings:
     show_line_numbers: bool = True
     show_formula_popup: bool = True  # draw the formula under the cursor in a small card
     # Appearance
+    theme: str = "system"  # "system" (follow the desktop), "dark" or "light"
     ui_font_size: int = 11
     sidebar_compact: bool = True  # False = sidebar always visible next to the editor
     sidebar_hide_delay_ms: int = 600
@@ -52,6 +53,7 @@ class Settings:
 CHOICES: dict[str, tuple[str, ...]] = {
     "startup_mode": STARTUP_MODES,
     "language": (SYSTEM_LANGUAGE, *LANGUAGES),
+    "theme": ("system", "dark", "light"),
 }
 
 # (minimum, maximum) for every number; also used by the Settings window.

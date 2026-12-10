@@ -15,7 +15,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QFileIconProvider
 
 from mathix.ui.resources.icon_art import app_icon_svg, icon_svg
-from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS as TOKENS
+from mathix.ui.themes.active import active_tokens
 
 # Rendered large and scaled down by Qt, so the icon stays sharp on high-density screens.
 _RENDER_SIZE = 96
@@ -33,11 +33,12 @@ def _pixmap_from_svg(svg: str, size: int = _RENDER_SIZE) -> QPixmap:
 
 def make_icon(name: str) -> QIcon:
     """Icon ``name`` that is muted at rest, bright when hovered and amber when checked."""
+    tokens = active_tokens()
     icon = QIcon()
-    rest = _pixmap_from_svg(icon_svg(name, TOKENS.text))
-    bright = _pixmap_from_svg(icon_svg(name, TOKENS.text_strong))
-    amber = _pixmap_from_svg(icon_svg(name, TOKENS.accent))
-    muted = _pixmap_from_svg(icon_svg(name, TOKENS.text_muted))
+    rest = _pixmap_from_svg(icon_svg(name, tokens.text))
+    bright = _pixmap_from_svg(icon_svg(name, tokens.text_strong))
+    amber = _pixmap_from_svg(icon_svg(name, tokens.accent))
+    muted = _pixmap_from_svg(icon_svg(name, tokens.text_muted))
     icon.addPixmap(rest, QIcon.Mode.Normal, QIcon.State.Off)
     icon.addPixmap(bright, QIcon.Mode.Active, QIcon.State.Off)
     icon.addPixmap(amber, QIcon.Mode.Normal, QIcon.State.On)
@@ -62,7 +63,8 @@ def app_icon() -> QIcon:
         if file.is_file():
             icon.addFile(str(file), QSize(size, size))
     if icon.isNull():
-        return QIcon(_pixmap_from_svg(app_icon_svg(TOKENS.accent, TOKENS.on_accent)))
+        tokens = active_tokens()
+        return QIcon(_pixmap_from_svg(app_icon_svg(tokens.accent, tokens.on_accent)))
     return icon
 
 
@@ -71,8 +73,9 @@ class ThemedFileIcons(QFileIconProvider):
 
     def __init__(self) -> None:
         super().__init__()
-        self._folder = QIcon(_pixmap_from_svg(icon_svg("library", TOKENS.accent)))
-        self._note = QIcon(_pixmap_from_svg(icon_svg("note", TOKENS.text_muted)))
+        tokens = active_tokens()
+        self._folder = QIcon(_pixmap_from_svg(icon_svg("library", tokens.folder)))
+        self._note = QIcon(_pixmap_from_svg(icon_svg("note", tokens.text_muted)))
 
     def icon(self, arg: QFileInfo | QFileIconProvider.IconType) -> QIcon:
         """Folder icon for folders and drives, note icon for everything else."""

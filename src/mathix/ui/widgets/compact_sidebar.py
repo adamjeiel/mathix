@@ -24,7 +24,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QEnterEvent, QResizeEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
-from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS
+from mathix.ui.themes.active import active_tokens
 
 SIDEBAR_WIDTH = 280  # pixels
 TRIGGER_WIDTH = 24  # invisible strip on the left edge that reveals the sidebar
@@ -68,10 +68,7 @@ class CompactSidebarHost(QWidget):
         sidebar.setObjectName("compactSidebar")
         sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         sidebar.setAutoFillBackground(True)  # opaque, so editor text never shows through
-        sidebar.setStyleSheet(
-            f"#compactSidebar {{ background-color: {GRUVBOX_DARK_TOKENS.chrome};"
-            f" border-right: 1px solid {GRUVBOX_DARK_TOKENS.border}; }}"
-        )
+        self.refresh_theme()
         sidebar.setGeometry(-SIDEBAR_WIDTH, 0, SIDEBAR_WIDTH, self.height())
         sidebar.hide()
         sidebar.installEventFilter(self)
@@ -192,6 +189,14 @@ class CompactSidebarHost(QWidget):
         if self._sidebar.underMouse():
             return  # the mouse leaving will start the timer again
         self.hide_sidebar()
+
+    def refresh_theme(self) -> None:
+        """Repaint the floating sidebar with the colors of the theme on screen."""
+        tokens = active_tokens()
+        self._sidebar.setStyleSheet(
+            f"#compactSidebar {{ background-color: {tokens.chrome};"
+            f" border-right: 1px solid {tokens.border}; }}"
+        )
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._sidebar:

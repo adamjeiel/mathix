@@ -10,8 +10,10 @@ from __future__ import annotations
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
+from mathix.ui.themes.active import serif_family, set_serif_family
+from mathix.ui.themes.fonts import load_serif_family
 from mathix.ui.themes.stylesheet import build_stylesheet
-from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS
+from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
 
 
 class GruvboxPalette:
@@ -45,18 +47,22 @@ class GruvboxPalette:
     ORANGE = "#d65d0e"
 
 
-def apply_gruvbox_theme(app: QApplication) -> None:
-    """Apply the universal Gruvbox theme and Helvetica font to the QApplication.
+def apply_app_font(app: QApplication) -> None:
+    """Set the application font (Helvetica 11 pt) and find the serif for titles.
 
-    Args:
-        app: The active QApplication instance.
+    Done once at start-up, after the ``QApplication`` exists.
     """
-    # Set global application font to Helvetica
-    font = QFont("Helvetica", 11)
-    app.setFont(font)
+    app.setFont(QFont("Helvetica", 11))
+    set_serif_family(load_serif_family())
 
-    # The Qt palette gives sensible defaults to widgets the style sheet does not cover.
-    t = GRUVBOX_DARK_TOKENS
+
+def apply_theme_colors(app: QApplication, tokens: Tokens) -> None:
+    """Paint the whole application with ``tokens`` (palette and style sheet).
+
+    Safe to call again at any time: windows that are open change colors on the spot, and
+    the font is left alone.
+    """
+    t = tokens
     palette = QPalette()
     for role, color in (
         (QPalette.ColorRole.Window, t.canvas),
@@ -82,6 +88,11 @@ def apply_gruvbox_theme(app: QApplication) -> None:
         palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(t.text_muted))
 
     app.setPalette(palette)
-
     # Rules for every widget kind (buttons, inputs, scroll bars...) come from the tokens.
-    app.setStyleSheet(build_stylesheet(t))
+    app.setStyleSheet(build_stylesheet(t, serif_family()))
+
+
+def apply_gruvbox_theme(app: QApplication) -> None:
+    """Apply the dark Gruvbox theme and the Helvetica font (kept for simple callers)."""
+    apply_app_font(app)
+    apply_theme_colors(app, GRUVBOX_DARK_TOKENS)

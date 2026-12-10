@@ -5,8 +5,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-These fixes come from an external audit and will ship in **0.2**. The most serious problems
-fixed here (also described in the 0.1.0 release text) affected data safety.
+## [0.1.1] - 2026-12-09
+
+General fixes from an external audit (the most serious ones, also described in the 0.1.0 release
+text, affected data safety), a light theme and a few small conveniences.
+
+### Added
+- Notebook paper: the margin line on the left now shows in both paper modes, and with the grid
+  off the editor draws only horizontal rules, one under every line of text (like ruled paper).
+- Ruled paper keeps its rhythm: every line is one row tall (headings of level 3 and below and
+  inline code are drawn at the size where their font has the text's line height), and `#` and
+  `##` titles are exactly two rows tall, with a rule through the middle, sitting on the lower one.
+- Titles in a serif font (Source Serif 4 if it is shipped in `ui/resources/fonts`, otherwise a
+  serif the system has): Markdown headings in the editor, library name, panel titles, the note
+  path in the status bar, Settings pages and categories, and the Markdown reference.
+- Mathix reopens the note that was open when it was closed (if it is still inside the library).
+- `mathix note.md` opens that note at start; the application-menu launcher now accepts Markdown
+  files (`MimeType` and `%f`), so "Open with Mathix" works in the file manager.
+- Zoom the editor text with Ctrl + mouse wheel, Ctrl + `+` and Ctrl + `-`; Ctrl + `0` goes back to
+  the size chosen in Settings.
+- Find inside the open note with Ctrl+F (Enter / Shift+Enter for next / previous, Esc to close).
+- AppStream metadata (`packaging/appstream`), installed with the `.deb` so software centers can
+  describe Mathix.
+- The release workflow also attaches a `.sha256` file next to the `.deb`.
+- Debian/Ubuntu package (`.deb`): `packaging/deb/build-deb.sh` builds it, and a GitHub
+  Actions workflow attaches it to every published release.
+- Light theme (a darker, more colorful sidebar and panels, red Markdown titles). Settings > Appearance > Theme: follow the system (changes by itself when the desktop
+  does), dark, or light. It switches while the app runs: colors, icons, the editor and the
+  Markdown reference all follow.
 
 ### Removed
 - Unused code: Markdown extraction helpers, the LaTeX text parser, `EditorState` and the unused
@@ -88,5 +114,6 @@ First release: the MVP described in `docs/development/scope.md`.
 - The unused topbar module and its test (its buttons now live in the sidebar footer).
 - Unused legacy code: folder, note and tag services and JSON repositories, and their models.
 
-[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.1
 [0.1.0]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.0

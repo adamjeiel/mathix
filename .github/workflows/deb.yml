@@ -1,0 +1,42 @@
+# Builds the .deb on Ubuntu 24.04 and attaches it to a release when it is published.
+name: Debian package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the package
+        run: ./packaging/deb/build-deb.sh
+
+      - name: Check that it installs and starts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/mathix_*_amd64.deb
+          mathix --version
+          QT_QPA_PLATFORM=offscreen mathix --help
+
+      - name: Checksum
+        run: cd dist && sha256sum mathix_*_amd64.deb > "$(ls mathix_*_amd64.deb).sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mathix-deb
+          path: |
+            dist/mathix_*_amd64.deb
+            dist/mathix_*_amd64.deb.sha256
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/mathix_*_amd64.deb dist/mathix_*_amd64.deb.sha256 --clobber

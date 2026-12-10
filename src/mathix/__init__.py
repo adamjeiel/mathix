@@ -10,7 +10,7 @@ from __future__ import annotations
 
 # Single source of truth for the package version. Both runtime code and tooling
 # read this value, so changing the version in one place keeps them consistent.
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # Human-readable application name reused by window titles and logging output.
 __app_name__ = "Mathix"

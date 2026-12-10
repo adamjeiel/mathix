@@ -12,8 +12,8 @@ from __future__ import annotations
 from mathix.ui.themes.tokens import Tokens
 
 
-def build_stylesheet(t: Tokens) -> str:
-    """Return the full QSS text for ``t``."""
+def build_stylesheet(t: Tokens, serif: str = "serif") -> str:
+    """Return the full QSS text for ``t``; ``serif`` is the font family of the titles."""
     return f"""
 /* ---- Base ---- */
 QMainWindow, QDialog {{ background-color: {t.canvas}; }}
@@ -63,10 +63,18 @@ QToolButton:focus {{ border-color: {t.accent}; }}
     border-left: 1px solid {t.border};
 }}
 #panelTitle {{
-    color: {t.text_muted};
-    font-size: 11px;
+    color: {t.title};
+    font-family: '{serif}';
+    font-size: 19px;
     font-weight: 600;
-    padding: 2px 2px 6px 2px;
+    padding: 2px 2px 8px 2px;
+}}
+#settingsPageTitle {{
+    color: {t.title};
+    font-family: '{serif}';
+    font-size: 21px;
+    font-weight: 600;
+    padding-bottom: 6px;
 }}
 #settingsHint {{
     color: {t.text_muted};
@@ -77,7 +85,8 @@ QToolButton:focus {{ border-color: {t.accent}; }}
     border: 1px solid {t.border};
     border-radius: {t.radius}px;
     padding: 0px;
-    font-size: 16px;
+    font-family: '{serif}';
+    font-size: 18px;
 }}
 #symbolButton:hover {{ background-color: {t.raised}; border-color: {t.accent}; }}
 #symbolButton:pressed {{ background-color: {t.accent_soft}; }}
@@ -99,7 +108,9 @@ QToolButton:focus {{ border-color: {t.accent}; }}
 #sidebarAction:focus {{ border-color: {t.accent}; }}
 
 #sidebarHeader {{
-    color: {t.text_strong};
+    color: {t.title};
+    font-family: '{serif}';
+    font-size: 20px;
     font-weight: 600;
     padding: 10px 12px 4px 12px;
 }}
@@ -115,8 +126,8 @@ QTreeView::item {{
 }}
 QTreeView::item:hover:!selected {{ background-color: {t.raised}; }}
 QTreeView::item:selected {{
-    background-color: {t.accent_soft};
-    color: {t.text_strong};
+    background-color: {t.select_bg};
+    color: {t.select_fg};
 }}
 
 /* ---- Settings window lists ---- */
@@ -131,11 +142,15 @@ QListWidget::item {{
     padding: 8px 12px;
     margin: 1px 0px;
     border-radius: {t.radius_small}px;
+    color: {t.folder};
+    font-family: '{serif}';
+    font-size: 16px;
+    font-weight: 600;
 }}
 QListWidget::item:hover:!selected {{ background-color: {t.raised}; }}
 QListWidget::item:selected {{
-    background-color: {t.accent_soft};
-    color: {t.text_strong};
+    background-color: {t.select_bg};
+    color: {t.select_fg};
 }}
 
 /* ---- Read-only text (Markdown reference) ---- */
@@ -221,6 +236,7 @@ QStatusBar {{
 }}
 QStatusBar::item {{ border: none; }}
 QStatusBar QLabel {{ color: {t.text_muted}; font-size: 12px; padding: 2px 8px; }}
+#statusPath {{ color: {t.text}; font-family: '{serif}'; font-size: 14px; }}
 
 /* ---- Scroll bars: thin, no arrows ---- */
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0px; }}

@@ -37,3 +37,16 @@ def test_data_files_are_listed_for_packaging() -> None:
     patterns = pyproject["tool"]["setuptools"]["package-data"]["mathix"]
     assert "ui/resources/icons/*.png" in patterns
     assert "i18n/locales/*.json" in patterns
+
+
+def test_appstream_file_is_valid_and_lists_the_current_version() -> None:
+    import xml.etree.ElementTree as ET
+
+    path = ROOT / "packaging" / "appstream" / "io.github.adamjeiel.mathix.metainfo.xml"
+    component = ET.parse(path).getroot()
+    assert component.tag == "component"
+    assert component.findtext("id") == "io.github.adamjeiel.mathix"
+    assert component.findtext("launchable") == "mathix.desktop"
+    versions = [r.get("version") for r in component.findall("releases/release")]
+    assert versions[0] == mathix.__version__
+    assert component.findtext("project_license") == "GPL-3.0-only"

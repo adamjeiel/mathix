@@ -11,7 +11,8 @@ from enum import Enum
 from pathlib import Path
 
 from mathix.i18n import tr, tr_plural
-from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
+from mathix.ui.themes.active import active_tokens
+from mathix.ui.themes.tokens import Tokens
 
 
 class SaveState(Enum):
@@ -57,8 +58,12 @@ def _label(state: SaveState) -> str:
     }[state]
 
 
-def save_badge(state: SaveState, tokens: Tokens = GRUVBOX_DARK_TOKENS) -> str:
-    """Small rich-text label: a colored dot followed by the state's name."""
+def save_badge(state: SaveState, tokens: Tokens | None = None) -> str:
+    """Small rich-text label: a colored dot followed by the state's name.
+
+    Uses the colors of the theme on screen unless ``tokens`` are given.
+    """
+    tokens = tokens or active_tokens()
     color = {
         SaveState.SAVED: tokens.success,
         SaveState.EDITING: tokens.accent,

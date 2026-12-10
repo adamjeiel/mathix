@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["GruvboxPalette", "apply_gruvbox_theme"]
+__all__ = ["GruvboxPalette", "apply_app_font", "apply_gruvbox_theme", "apply_theme_colors"]
 
 
 def __getattr__(name: str) -> Any:

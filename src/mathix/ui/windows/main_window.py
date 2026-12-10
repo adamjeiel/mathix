@@ -38,6 +38,7 @@ from mathix.core.models import Library
 from mathix.core.repositories import JsonLibraryRepository
 from mathix.core.services import LibraryService
 from mathix.editor.autosave import AutosaveService
+from mathix.editor.palette import palette_for
 from mathix.editor.widgets import MarkdownEditor
 from mathix.i18n import tr
 from mathix.math.insertion import MathWrapMode, calculate_symbol_insertion
@@ -50,12 +51,15 @@ from mathix.platform.backup import (
 )
 from mathix.platform.config import load_settings, save_settings
 from mathix.platform.paths import config_dir
+from mathix.platform.session import is_inside, load_last_note, save_last_note
 from mathix.platform.settings import STARTUP_FOLDER, Settings
 from mathix.platform.text_file import read_text_file
 from mathix.ui.backup_runner import BackupRunner
 from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel
 from mathix.ui.resources.icons import make_icon
+from mathix.ui.themes.active import serif_family
+from mathix.ui.themes.manager import ThemeManager
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
 from mathix.ui.widgets.formula_popup_controller import FormulaPopupController
 from mathix.ui.widgets.status_text import (
@@ -83,9 +87,11 @@ class MainWindow(QMainWindow):
     _closing = False  # True while the close dialog runs (it replaces the save-failed popup)
     _last_save_error = ""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, theme: ThemeManager | None = None) -> None:
         super().__init__(parent)
 
+        self._theme = theme  # None in tests that do not care about the theme
+        self._save_state: SaveState | None = None
         self.setWindowTitle("Mathix")
         self.resize(1200, 800)
 
@@ -149,9 +155,14 @@ class MainWindow(QMainWindow):
 
         # Last: bring back the library from the previous session. The sidebar shows
         # for a moment so the user knows it exists, then tucks itself away.
+        if self._theme is not None:
+            self.editor.apply_colors(palette_for(self._theme.name))
+            self._theme.changed.connect(self._on_theme_changed)
+        self.editor.set_heading_family(serif_family())  # titles in a serif, like a book
         self._apply_settings(self._settings)
         self._sidebar_host.show_sidebar(animated=False)
         self._reopen_last_library()  # opening a library also schedules the sidebar to hide
+        self._reopen_last_note()
 
     # -----------------------------------------------------------------------
     # Status bar
@@ -162,6 +173,7 @@ class MainWindow(QMainWindow):
         bar = self.statusBar()
         bar.setSizeGripEnabled(False)
         self._status_note = QLabel(display_path(None, None))
+        self._status_note.setObjectName("statusPath")  # shown in the serif font
         self._status_save = QLabel("")
         self._status_save.setTextFormat(Qt.TextFormat.RichText)
         self._status_words = QLabel(format_words(0))
@@ -190,6 +202,7 @@ class MainWindow(QMainWindow):
         """Small button at the right end of the status bar: show or hide the symbol panel."""
         action = self._math_dock.toggleViewAction()
         button = QToolButton()
+        self._symbols_toggle = button  # its icon is redrawn when the theme changes
         button.setObjectName("statusToggle")
         button.setIcon(make_icon("symbols"))
         button.setIconSize(QSize(16, 16))
@@ -202,6 +215,7 @@ class MainWindow(QMainWindow):
         return button
 
     def _set_save_state(self, state: SaveState | None) -> None:
+        self._save_state = state
         self._status_save.setText("" if state is None else save_badge(state))
 
     def _on_dirty_status(self, dirty: bool) -> None:
@@ -253,6 +267,17 @@ class MainWindow(QMainWindow):
         if lib is not None and lib.root_path.is_dir():
             self._activate_library(lib)
 
+    def _reopen_last_note(self) -> None:
+        """Open the note that was open last time, if it is still inside the library."""
+        last = load_last_note()
+        library = self._current_library
+        if last is not None and library is not None and is_inside(last, library.root_path):
+            self._open_file(str(last))
+
+    def open_path(self, path: Path) -> None:
+        """Open a note given from outside (the command line or the file manager)."""
+        self._open_file(str(path))
+
     def _open_note(self) -> None:
         """Choose a .md file and open it in the editor."""
         if self._current_library is None:
@@ -294,6 +319,7 @@ class MainWindow(QMainWindow):
                 self, tr("main.symlink_title"), tr("main.symlink_text", name=path.name)
             )
         self._current_note_path = path
+        save_last_note(path)
         self.setWindowTitle(f"Mathix - {path.name}")
         self._refresh_note_status()
         self._set_save_state(SaveState.SAVED)
@@ -333,6 +359,15 @@ class MainWindow(QMainWindow):
                 self, tr("main.language_restart_title"), tr("main.language_restart_text")
             )
 
+    def _on_theme_changed(self, name: str) -> None:
+        """The theme switched while the app runs: redraw what Qt does not restyle by itself."""
+        self.editor.apply_colors(palette_for(name))
+        self.sidebar.refresh_theme()
+        self._sidebar_host.refresh_theme()
+        self._symbols_toggle.setIcon(make_icon("symbols"))
+        self._set_save_state(self._save_state)  # the badge colors come from the theme
+        self._formula_popup.hide()  # the next formula is drawn in the new text color
+
     def _apply_settings(self, settings: Settings) -> None:
         """Make the whole window follow ``settings`` (used at startup and after OK)."""
         app = QApplication.instance()
@@ -340,6 +375,8 @@ class MainWindow(QMainWindow):
             interface_font = QFont(app.font())
             interface_font.setPointSize(settings.ui_font_size)
             app.setFont(interface_font)
+        if self._theme is not None:
+            self._theme.set_setting(settings.theme)  # switches now if the result changes
         self.editor.apply_font(settings.editor_font_family, settings.editor_font_size)
         self.editor.set_grid_enabled(settings.show_grid)
         self.editor.set_line_numbers_visible(settings.show_line_numbers)
@@ -361,6 +398,8 @@ class MainWindow(QMainWindow):
         self.sidebar.delete_requested.connect(self._delete_entry)
         self._new_note_shortcut = QShortcut(QKeySequence.StandardKey.New, self)
         self._new_note_shortcut.activated.connect(self._new_note_from_shortcut)
+        self._find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
+        self._find_shortcut.activated.connect(self.editor.show_find)
         self._save_shortcut = QShortcut(QKeySequence.StandardKey.Save, self)
         self._save_shortcut.activated.connect(self._save_now)
 

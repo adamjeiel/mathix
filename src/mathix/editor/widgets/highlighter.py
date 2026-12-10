@@ -7,13 +7,43 @@ no Qt). This class only decides how each style LOOKS, using an EditorPalette.
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextDocument
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QGuiApplication,
+    QSyntaxHighlighter,
+    QTextCharFormat,
+    QTextDocument,
+)
 
 from mathix.editor.markdown.highlighting import scan_line, style_runs
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
 
 # Heading size relative to the normal text size.
-_HEADING_SCALE = {1: 1.7, 2: 1.45, 3: 1.25, 4: 1.1, 5: 1.0, 6: 1.0}
+# Ruled paper needs every line to be a whole number of rows tall, and a line is as tall as its
+# tallest font. So ordinary text, code and the small headings (### and below) are sized to have
+# the same line height as the body text (one row), and "# " and "## " titles are made exactly
+# two rows tall: the space after the hashes is drawn in a big invisible font that sets the
+# line height, while the title itself is drawn at its own size on the lower rule.
+_FIT_LIMITS = (0.8, 1.25)  # never shrink or grow a font by more than this to fit
+_TITLE_GLYPH = {"h1": 1.9, "h2": 1.45}  # title size, in times the text size
+_TITLE_ROWS = 2.0
+
+
+def _fitted_size(
+    family: str, points: float, reference: QFont, *, rows: float = 1.0, bold: bool = False
+) -> float:
+    """The point size at which ``family`` is ``rows`` times as tall per line as ``reference``."""
+    probe = QFont(family)
+    probe.setBold(bold)
+    probe.setPointSizeF(points)
+    height = QFontMetricsF(probe).lineSpacing()
+    wanted = QFontMetricsF(reference).lineSpacing() * rows
+    if height <= 0 or wanted <= 0:
+        return points * rows
+    low, high = _FIT_LIMITS
+    return max(points * low * rows, min(points * high * rows, points * wanted / height))
 
 
 def _fmt(  # noqa: PLR0913 - one option per text-format property
@@ -26,6 +56,7 @@ def _fmt(  # noqa: PLR0913 - one option per text-format property
     background: str | None = None,
     monospace: bool = False,
     size: float | None = None,
+    family: str | None = None,
 ) -> QTextCharFormat:
     fmt = QTextCharFormat()
     if color:
@@ -44,6 +75,8 @@ def _fmt(  # noqa: PLR0913 - one option per text-format property
         fmt.setFontFamilies(["Monospace"])
     if size:
         fmt.setFontPointSize(size)
+    if family:
+        fmt.setFontFamilies([family])
     return fmt
 
 
@@ -57,6 +90,10 @@ class MarkdownHighlighter(QSyntaxHighlighter):
     def __init__(self, document: QTextDocument, palette: EditorPalette = GRUVBOX_DARK) -> None:
         super().__init__(document)
         self._base_size: float = 0.0  # 0 = use the document's font size
+        self._heading_family = ""  # "" = the same font as the text
+        self._body_family = ""  # "" = the application font
+        self._body_line = 0.0  # height of one line of text, in pixels
+        self._strut = QTextCharFormat()  # the invisible font that makes titles two rows tall
         self._palette = palette
         self._formats = self._build_formats(palette)
         self._merged: dict[tuple[str, ...], QTextCharFormat] = {}  # style combos, built once
@@ -67,6 +104,24 @@ class MarkdownHighlighter(QSyntaxHighlighter):
             return  # nothing changed: do not re-read the whole document
         self._base_size = points
         self.set_palette(self._palette)
+
+    def set_body_font(self, family: str, points: float) -> None:
+        """Tell the highlighter the editor's font, so headings and code can match its height."""
+        if family == self._body_family and points == self._base_size:
+            return
+        self._body_family, self._base_size = family, points
+        self.set_palette(self._palette)
+
+    def set_heading_family(self, family: str) -> None:
+        """Draw headings in this font family ("" = like the rest of the text) and redraw."""
+        if family == self._heading_family:
+            return
+        self._heading_family = family
+        self.set_palette(self._palette)
+
+    def body_line_height(self) -> float:
+        """Height in pixels of one ordinary line: the distance between two rules."""
+        return self._body_line
 
     def set_palette(self, palette: EditorPalette) -> None:
         """Switch colors and redraw the whole document."""
@@ -79,10 +134,20 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         document = self.document()
         base = document.defaultFont().pointSizeF() if document is not None else 11.0
         base = self._base_size or (base if base > 0 else 11.0)
-        formats = {
-            f"h{level}": _fmt(p.heading, bold=True, size=base * scale)
-            for level, scale in _HEADING_SCALE.items()
-        }
+        reference = QFont(self._body_family or QGuiApplication.font().family())
+        reference.setPointSizeF(base)
+        self._body_line = QFontMetricsF(reference).lineSpacing()
+        family = self._heading_family or reference.family()
+        fitted = _fitted_size(family, base, reference, bold=True)  # one row, like the text
+        title_fit = _fitted_size(family, base, reference, rows=_TITLE_ROWS, bold=True)
+        strut = _fitted_size(family, base, reference, rows=_TITLE_ROWS)
+        code_size = _fitted_size("Monospace", base, reference)
+        formats = {}
+        for level in range(1, 7):
+            name = f"h{level}"
+            size = min(base * _TITLE_GLYPH[name], title_fit) if name in _TITLE_GLYPH else fitted
+            formats[name] = _fmt(p.heading, bold=True, size=size, family=family)
+        self._strut = _fmt(p.marker, size=strut, family=family)
         formats.update(
             {
                 "bold": _fmt(p.bold, bold=True),
@@ -96,8 +161,8 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 "external_link": _fmt(p.external_link, underline=True),
                 "math_inline": _fmt(p.math, italic=True),
                 "math_block": _fmt(p.math, italic=True, background=p.math_bg),
-                "code_inline": _fmt(p.code, background=p.code_bg, monospace=True),
-                "code_block": _fmt(p.code, background=p.code_bg, monospace=True),
+                "code_inline": _fmt(p.code, background=p.code_bg, monospace=True, size=code_size),
+                "code_block": _fmt(p.code, background=p.code_bg, monospace=True, size=code_size),
             }
         )
         return formats
@@ -110,6 +175,10 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         # of plain text costs nothing, and typing in a big note stays fast.
         for start, length, styles in style_runs(spans, len(text)):
             self.setFormat(start, length, self._format_for(styles))
+        if len(spans) == 1 and spans[0].style in _TITLE_GLYPH:
+            hashes = len(text) - len(text.lstrip("#"))
+            if hashes < len(text) and text[hashes] in " \t":
+                self.setFormat(hashes, 1, self._strut)  # the invisible space sets the height
 
     def _format_for(self, styles: tuple[str, ...]) -> QTextCharFormat:
         """The combined format of several styles, later ones added on top of earlier ones

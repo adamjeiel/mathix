@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QDir, QModelIndex, QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QBrush, QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileSystemModel,
     QLabel,
@@ -26,9 +26,19 @@ from PySide6.QtWidgets import (
 from mathix.core.models import Library
 from mathix.i18n import tr
 from mathix.ui.resources.icons import ThemedFileIcons, make_icon
+from mathix.ui.themes.active import active_tokens
 
 # A second "open" of the same note within this time is the same user action.
 _REPEAT_SECONDS = 0.35
+
+
+class _LibraryModel(QFileSystemModel):
+    """The file tree model: folder names get the theme's folder color."""
+
+    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
+        if role == Qt.ItemDataRole.ForegroundRole and index.column() == 0 and self.isDir(index):
+            return QBrush(QColor(active_tokens().folder))
+        return super().data(index, role)
 
 
 class SidebarPanel(QWidget):
@@ -62,6 +72,7 @@ class SidebarPanel(QWidget):
         layout.setSpacing(2)
 
         # Name of the open library, so the tree always says where it comes from.
+        self._icon_buttons: list[tuple[QPushButton, str]] = []  # redrawn on theme change
         self._header = QLabel(tr("sidebar.no_library"), self)
         self._header.setObjectName("sidebarHeader")
         layout.addWidget(self._header)
@@ -96,6 +107,15 @@ class SidebarPanel(QWidget):
         self._delete_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._delete_shortcut.activated.connect(self._delete_selected)
 
+    def refresh_theme(self) -> None:
+        """Redraw the icons with the colors of the theme on screen."""
+        for button, icon in self._icon_buttons:
+            button.setIcon(make_icon(icon))
+        if self._fs_model is not None:
+            self._icons = ThemedFileIcons()
+            self._fs_model.setIconProvider(self._icons)
+        self._tree_view.viewport().update()  # folder names are colored when drawn
+
     def _build_footer(self) -> QWidget:
         """The three global actions, stacked at the bottom of the sidebar."""
         footer = QWidget(self)
@@ -109,6 +129,7 @@ class SidebarPanel(QWidget):
             button = QPushButton(text, footer)
             button.setObjectName("sidebarAction")
             button.setIcon(make_icon(icon))
+            self._icon_buttons.append((button, icon))
             button.setIconSize(QSize(18, 18))
             button.setToolTip(tooltip)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -137,7 +158,7 @@ class SidebarPanel(QWidget):
         self._header.setText(library.name)
         root = str(library.root_path)
 
-        model = QFileSystemModel(self)
+        model = _LibraryModel(self)
         self._icons = ThemedFileIcons()  # kept alive: the model does not own the provider
         model.setIconProvider(self._icons)
         model.setNameFilters(["*.md"])

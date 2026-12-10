@@ -1,6 +1,6 @@
 # Release checklist
 
-Steps to publish a version (example: `0.1.0`). The version is written in one place only:
+Steps to publish a version (example: `0.1.1`). The version is written in one place only:
 `__version__` in `src/mathix/__init__.py` (`pyproject.toml` reads it from there).
 
 ## 1. Prepare
@@ -33,6 +33,15 @@ Check each item in the real app and tick it off:
       Settings window (German has the longest words: look for cut-off text).
 - [ ] The compact sidebar opens when the mouse touches the left edge and hides after a moment.
 - [ ] Look at the checkboxes in Settings: checked and unchecked are easy to tell apart.
+- [ ] Settings > Theme: system, dark and light; switching while the app runs recolors the
+      sidebar, editor, icons and the Markdown reference.
+- [ ] Turn the grid off in Settings > Editor: only horizontal rules remain, one under each text
+      line (also under headings), and the margin line stays on the left in both modes.
+- [ ] Titles (`#` headings, library name, Settings pages, note path) are in a serif font. To ship
+      Source Serif 4, copy it into `src/mathix/ui/resources/fonts/` first (see the README there).
+- [ ] Close with a note open and start again: the same note comes back.
+- [ ] `mathix some-note.md` opens that note; "Open with Mathix" works in the file manager.
+- [ ] Ctrl + wheel zooms, Ctrl+0 resets; Ctrl+F finds text, Enter / Shift+Enter move, Esc closes.
 - [ ] `mathix --install-desktop`: Mathix appears in the application menu with its icon and
       starts from there. `mathix --uninstall-desktop` removes it again.
 
@@ -53,7 +62,7 @@ listed for packaging).
 ```bash
 git tag -a vX.Y.Z -m "Mathix X.Y.Z"
 git push origin vX.Y.Z
-gh release create vX.Y.Z dist/* --title "Mathix X.Y.Z" --notes-file RELEASE-NOTES.md
+gh release create vX.Y.Z dist/*.whl dist/*.tar.gz --title "Mathix X.Y.Z" --notes-file RELEASE-NOTES.md
 ```
 
 Without the `gh` tool: GitHub > Releases > "Draft a new release", pick the tag, paste the
@@ -63,3 +72,10 @@ notes and attach the two files from `dist/`.
 
 Start the next section in `CHANGELOG.md` (`## [Unreleased]`) and, if the next version is
 already decided, raise `__version__`.
+
+## Debian package
+
+Publishing the release triggers `.github/workflows/deb.yml`, which builds the `.deb` on
+Ubuntu 24.04, installs it, runs `mathix --version` and attaches it to the release. Check
+the Actions tab, then confirm the `.deb` appears under the release assets. To build it by
+hand: `./packaging/deb/build-deb.sh` (needs internet; output in `dist/`).

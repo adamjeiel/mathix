@@ -72,6 +72,7 @@
   "settings.font_size": "Schriftgröße:",
   "settings.autosave": "Speichern, nachdem Sie aufgehört haben zu tippen:",
   "settings.show_grid": "Karomuster des Notizbuchs anzeigen",
+  "settings.show_grid_hint": "Aus: nur waagerechte Linien, wie bei liniertem Papier.",
   "settings.show_line_numbers": "Zeilennummern anzeigen",
   "settings.show_formula_popup": "Formeln in einem Popup anzeigen (unter dem Textcursor und dem Mauszeiger)",
   "settings.ui_font_size": "Schriftgröße der Oberfläche:",
@@ -219,5 +220,15 @@
   "error.name_chars": "Der Name enthält nicht erlaubte Zeichen (wie < > : \" | ? *), ist ein reservierter Systemname oder endet mit einem Punkt.",
   "main.conflict_word": "Konflikt",
   "main.symlink_title": "Schreibgeschützte Notiz",
-  "main.symlink_text": "\"{name}\" ist ein Link auf eine andere Datei. Mathix zeigt sie daher schreibgeschützt an, um die Zieldatei nicht zu ändern. Öffne die Originaldatei zum Bearbeiten."
+  "main.symlink_text": "\"{name}\" ist ein Link auf eine andere Datei. Mathix zeigt sie daher schreibgeschützt an, um die Zieldatei nicht zu ändern. Öffne die Originaldatei zum Bearbeiten.",
+  "settings.theme": "Design:",
+  "settings.theme_system": "System folgen",
+  "settings.theme_dark": "Dunkel",
+  "settings.theme_light": "Hell",
+  "find.placeholder": "In dieser Notiz suchen",
+  "find.previous": "Vorheriger Treffer (Umschalt+Enter)",
+  "find.next": "Nächster Treffer (Enter)",
+  "find.close": "Schließen (Esc)",
+  "find.none": "Keine Treffer",
+  "find.count": "{count} gefunden"
 }

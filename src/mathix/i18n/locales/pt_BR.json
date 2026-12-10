@@ -72,6 +72,7 @@
   "settings.font_size": "Tamanho da fonte:",
   "settings.autosave": "Salvar depois de parar de digitar por:",
   "settings.show_grid": "Mostrar a grade de caderno",
+  "settings.show_grid_hint": "Desmarcado: só linhas horizontais, como em papel pautado.",
   "settings.show_line_numbers": "Mostrar números de linha",
   "settings.show_formula_popup": "Mostrar fórmulas em um popup (sob o cursor do texto e do mouse)",
   "settings.ui_font_size": "Tamanho da fonte da interface:",
@@ -219,5 +220,15 @@
   "error.name_chars": "O nome tem caracteres não permitidos (como < > : \" | ? *), é um nome reservado do sistema ou termina com ponto.",
   "main.conflict_word": "conflito",
   "main.symlink_title": "Nota somente leitura",
-  "main.symlink_text": "\"{name}\" é um link para outro arquivo; por isso o Mathix a mostra somente leitura, para não alterar o arquivo apontado. Abra o arquivo original para editar."
+  "main.symlink_text": "\"{name}\" é um link para outro arquivo; por isso o Mathix a mostra somente leitura, para não alterar o arquivo apontado. Abra o arquivo original para editar.",
+  "settings.theme": "Tema:",
+  "settings.theme_system": "Seguir o sistema",
+  "settings.theme_dark": "Escuro",
+  "settings.theme_light": "Claro",
+  "find.placeholder": "Buscar nesta nota",
+  "find.previous": "Resultado anterior (Shift+Enter)",
+  "find.next": "Próximo resultado (Enter)",
+  "find.close": "Fechar (Esc)",
+  "find.none": "Nada encontrado",
+  "find.count": "{count} encontrado(s)"
 }

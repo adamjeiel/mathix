@@ -30,8 +30,9 @@ def test_autosave_interval_is_always_inside_the_limits(_config_in_tmp: Path, bad
     assert 500 <= config.load_settings().autosave_interval_ms <= 10_000
 
 
-def test_the_dead_theme_key_is_gone(_config_in_tmp: Path) -> None:
-    assert "theme" not in config.load_config()
-    config.save_config({"theme": "dark", "autosave_interval_ms": 2000})
-    saved = (_config_in_tmp / "config.json").read_text(encoding="utf-8")
-    assert "theme" not in saved
+def test_the_theme_is_a_real_setting_that_is_saved_and_validated(_config_in_tmp: Path) -> None:
+    assert config.load_settings().theme == "system"
+    config.save_config({"theme": "light"})
+    assert config.load_settings().theme == "light"
+    config.save_config({"theme": "purple"})  # not a known theme
+    assert config.load_settings().theme == "system"

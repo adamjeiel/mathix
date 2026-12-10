@@ -177,7 +177,7 @@ A step-by-step solver is a separate future project (`docs/decisions/0003-solving
 - **Central Area:** Writing area (implemented).
 - **Sidebar footer:** Open Library, Open Note and Settings buttons at the bottom of the sidebar (implemented). There is no topbar.
 - **Right Toolbar:** Compact math symbol insertion toolbar with proximity auto-hide (implemented).
-- **Themes:** Palettes are managed centrally via `ui/themes/`. Implemented: Gruvbox dark only. Planned: light theme and a theme switcher.
+- **Themes:** Palettes are managed centrally via `ui/themes/`. Implemented: Gruvbox dark and light, chosen in Settings (system, dark or light) and switched live by `ui/themes/manager.py`; the editor colors are in `editor/palette.py`.
 
 ## Testing Strategy
 

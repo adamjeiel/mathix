@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>io.github.adamjeiel.mathix</id>
+  <launchable type="desktop-id">mathix.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Mathix</name>
+  <summary>Offline Markdown notebook for studying math and engineering</summary>
+  <summary xml:lang="pt-BR">Caderno Markdown offline para estudar matemática e engenharia</summary>
+  <summary xml:lang="es">Cuaderno Markdown sin conexión para estudiar matemáticas e ingeniería</summary>
+  <summary xml:lang="de">Offline-Markdown-Notizbuch zum Lernen von Mathematik und Technik</summary>
+  <description>
+    <p>Mathix keeps your notes as plain Markdown files on your disk and previews LaTeX formulas in a small popup next to the text cursor. It works fully offline.</p>
+    <p xml:lang="pt-BR">O Mathix guarda suas notas como arquivos Markdown comuns no seu disco e mostra as fórmulas LaTeX em um pequeno popup ao lado do cursor. Funciona totalmente offline.</p>
+    <p xml:lang="es">Mathix guarda tus notas como archivos Markdown normales en tu disco y muestra las fórmulas LaTeX en una pequeña ventana junto al cursor. Funciona totalmente sin conexión.</p>
+    <p xml:lang="de">Mathix speichert Ihre Notizen als normale Markdown-Dateien auf Ihrer Festplatte und zeigt LaTeX-Formeln in einem kleinen Popup neben dem Textcursor an. Es funktioniert vollständig offline.</p>
+    <ul>
+      <li>Markdown with syntax highlighting and a notebook grid</li>
+      <li>Formula preview, symbol palette and cheat sheet</li>
+      <li>Dark and light themes</li>
+      <li>English, Portuguese, Spanish and German</li>
+    </ul>
+  </description>
+  <categories>
+    <category>Education</category>
+    <category>Science</category>
+    <category>Math</category>
+  </categories>
+  <provides>
+    <binary>mathix</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <url type="homepage">https://github.com/adamjeiel/mathix</url>
+  <url type="bugtracker">https://github.com/adamjeiel/mathix/issues</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.1" date="2026-12-09" />
+    <release version="0.1.0" date="2026-12-06" />
+  </releases>
+</component>

@@ -52,7 +52,13 @@ include = ["mathix*"]
 
 # The app icon images must travel with the package.
 [tool.setuptools.package-data]
-mathix = ["ui/resources/icons/*.png", "i18n/locales/*.json"]
+mathix = [
+  "ui/resources/icons/*.png",
+  "ui/resources/fonts/*.ttf",
+  "ui/resources/fonts/*.otf",
+  "ui/resources/fonts/OFL*.txt",
+  "i18n/locales/*.json",
+]
 
 # pytest configuration for the src-layout package. The ``pythonpath`` entry
 # lets plain ``pytest`` import ``mathix`` from ``src`` without requiring an

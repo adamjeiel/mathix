@@ -72,6 +72,7 @@
   "settings.font_size": "Font size:",
   "settings.autosave": "Save after you stop typing for:",
   "settings.show_grid": "Show the notebook grid",
+  "settings.show_grid_hint": "Off: only horizontal lines, like ruled paper.",
   "settings.show_line_numbers": "Show line numbers",
   "settings.show_formula_popup": "Show formulas in a popup (under the text cursor and the mouse pointer)",
   "settings.ui_font_size": "Interface font size:",
@@ -219,5 +220,15 @@
   "error.name_chars": "The name has characters that are not allowed (such as < > : \" | ? *), is a reserved system name, or ends with a dot.",
   "main.conflict_word": "conflict",
   "main.symlink_title": "Read-only note",
-  "main.symlink_text": "\"{name}\" is a link to another file, so Mathix shows it read-only to avoid changing the file it points to. Open the original file to edit it."
+  "main.symlink_text": "\"{name}\" is a link to another file, so Mathix shows it read-only to avoid changing the file it points to. Open the original file to edit it.",
+  "settings.theme": "Theme:",
+  "settings.theme_system": "Follow the system",
+  "settings.theme_dark": "Dark",
+  "settings.theme_light": "Light",
+  "find.placeholder": "Find in this note",
+  "find.previous": "Previous match (Shift+Enter)",
+  "find.next": "Next match (Enter)",
+  "find.close": "Close (Esc)",
+  "find.none": "No results",
+  "find.count": "{count} found"
 }

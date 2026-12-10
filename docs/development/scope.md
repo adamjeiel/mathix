@@ -28,8 +28,14 @@ Decisions behind the list are in `docs/decisions/`.
 11. `.desktop` launcher (`mathix --install-desktop`) and GitHub release (done in 0.1.0; steps in
     `docs/development/release-checklist.md`).
 
+## v0.1.1
+Corrections from the external audit (data safety, backups, start-up, renderer, editor) and the
+light theme: Settings > Appearance > Theme (follow the system, dark or light), applied live
+(`ui/themes/manager.py`). Small conveniences: reopen the last note, `mathix note.md`, editor
+notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in the note (Ctrl+F), AppStream metadata, `.deb` checksum.
+
 ## Next (v0.2)
-Light/dark theme switch (added to Settings); colored multi-tags on folders; `[[Note]]` links;
+Colored multi-tags on folders; `[[Note]]` links;
 custom folder order; editable favorites/formulary; read mode / side panel with
 all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX errors.
 
