@@ -4,6 +4,8 @@
 
 ![Mathix App Screenshot](assets/mathix-print.png)
 
+![Mathix App Screenshot](assets/mathix-print-claro.png)
+
 [Português (Brasil)](README.pt-BR.md) · [Changelog](CHANGELOG.md) · [Architecture](ARCHITECTURE.md)
 
 ## What you get
