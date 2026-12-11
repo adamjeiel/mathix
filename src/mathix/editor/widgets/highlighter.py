@@ -147,7 +147,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         fitted = _fitted_size(family, base, reference, bold=True)  # one row, like the text
         title_fit = _fitted_size(family, base, reference, rows=_TITLE_ROWS, bold=True)
         strut = _fitted_size(family, base, reference, rows=_TITLE_ROWS)
-        code_size = _fitted_size(_mono_family(), base, reference)
+        code_size = _fitted_size(_mono_family(), base, reference, rows=0.85)
         scales = title_scales()  # title size, in times the text size
         formats = {}
         for level in range(1, 7):
