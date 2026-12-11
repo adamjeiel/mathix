@@ -39,8 +39,12 @@ Check each item in the real app and tick it off:
       line (also under headings), and the margin line stays on the left in both modes.
 - [ ] Titles (`#` headings, library name, Settings pages, note path) are in a serif font. To ship
       Source Serif 4, copy it into `src/mathix/ui/resources/fonts/` first (see the README there).
+- [ ] Paste a screenshot in a note: `Anexos/img-....png` is created and `![](...)` appears;
+      resting the cursor on the link shows the image; a wrong path shows the "not found" card.
 - [ ] Close with a note open and start again: the same note comes back.
 - [ ] `mathix some-note.md` opens that note; "Open with Mathix" works in the file manager.
+- [ ] Click an image in the file tree: it opens in Mathix (not in another program), fits the window, zooms with +/-, Ctrl + wheel, 0 and 1, closes with Esc.
+- [ ] Ctrl+Shift+F: typing "calculo" finds "Cálculo"; results show while typing without freezing; Enter and double-click open the note on that line; closing the window during a search does not hang.
 - [ ] Ctrl + wheel zooms, Ctrl+0 resets; Ctrl+F finds text, Enter / Shift+Enter move, Esc closes.
 - [ ] `mathix --install-desktop`: Mathix appears in the application menu with its icon and
       starts from there. `mathix --uninstall-desktop` removes it again.

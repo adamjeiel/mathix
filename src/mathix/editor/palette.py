@@ -31,6 +31,7 @@ class EditorPalette:
     quote: str
     link: str
     external_link: str
+    image: str  # ![](picture.png)
     math: str
     math_bg: str
     code: str
@@ -57,10 +58,11 @@ GRUVBOX_DARK = EditorPalette(
     quote="#a89984",
     link="#8ec07c",
     external_link="#8fb0c2",
+    image="#e3a1b4",
     math="#fe8019",
     math_bg="#32302f",
     code="#b8bb26",
-    code_bg="#32302f",
+    code_bg="#2b2928",
 )
 
 
@@ -80,16 +82,24 @@ GRUVBOX_LIGHT = EditorPalette(
     italic="#504945",
     marker="#7c6f64",
     list_marker="#af3a03",
-    quote="#7c6f64",
+    quote="#6e6256",
     link="#386a4a",
     external_link="#076678",
+    image="#8f3f71",
     math="#af3a03",
     math_bg="#f2e5bc",
-    code="#6b6a0b",
-    code_bg="#f2e5bc",
+    code="#5c5b08",
+    code_bg="#ecdfae",
 )
 
 _BY_NAME = {"dark": GRUVBOX_DARK, "light": GRUVBOX_LIGHT}
+
+
+def set_palette_for(theme: str, palette: EditorPalette) -> None:
+    """Replace the editor palette of a theme (the appearance file does this at start-up)."""
+    if theme not in _BY_NAME:
+        raise ValueError(f"unknown theme: {theme!r}")
+    _BY_NAME[theme] = palette
 
 
 def palette_for(theme: str) -> EditorPalette:

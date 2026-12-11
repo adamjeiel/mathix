@@ -27,7 +27,16 @@ class TestGruvboxDarkContrast(unittest.TestCase):
 
     def test_text_colors_are_readable(self) -> None:
         p = GRUVBOX_DARK
-        for name in ("text", "heading", "bold", "italic", "link", "external_link", "list_marker"):
+        for name in (
+            "text",
+            "heading",
+            "bold",
+            "italic",
+            "link",
+            "external_link",
+            "image",
+            "list_marker",
+        ):
             with self.subTest(color=name):
                 self.assertGreaterEqual(contrast(getattr(p, name), p.background), 4.5)
 

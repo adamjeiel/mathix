@@ -10,7 +10,12 @@ from __future__ import annotations
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
-from mathix.ui.themes.active import serif_family, set_serif_family
+from mathix.ui.themes.active import (
+    interface_family,
+    serif_family,
+    serif_preference,
+    set_serif_family,
+)
 from mathix.ui.themes.fonts import load_serif_family
 from mathix.ui.themes.stylesheet import build_stylesheet
 from mathix.ui.themes.tokens import GRUVBOX_DARK_TOKENS, Tokens
@@ -52,8 +57,8 @@ def apply_app_font(app: QApplication) -> None:
 
     Done once at start-up, after the ``QApplication`` exists.
     """
-    app.setFont(QFont("Helvetica", 11))
-    set_serif_family(load_serif_family())
+    app.setFont(QFont(interface_family(), 11))
+    set_serif_family(load_serif_family(serif_preference()))
 
 
 def apply_theme_colors(app: QApplication, tokens: Tokens) -> None:
@@ -89,7 +94,7 @@ def apply_theme_colors(app: QApplication, tokens: Tokens) -> None:
 
     app.setPalette(palette)
     # Rules for every widget kind (buttons, inputs, scroll bars...) come from the tokens.
-    app.setStyleSheet(build_stylesheet(t, serif_family()))
+    app.setStyleSheet(build_stylesheet(t, serif_family(), interface_family()))
 
 
 def apply_gruvbox_theme(app: QApplication) -> None:

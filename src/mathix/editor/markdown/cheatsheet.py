@@ -82,7 +82,7 @@ CHEAT_SHEET: tuple[CheatSection, ...] = (
         (
             CheatEntry("bullets", "- item", style="list_marker"),
             CheatEntry("numbered", "1. item", style="list_marker"),
-            CheatEntry("todo", "- [ ] task\n- [x] done", example="- [ ] task"),
+            CheatEntry("todo", "- [ ] task\n- [x] done", example="- [ ] task", style="task_box"),
         ),
     ),
     CheatSection(
@@ -97,7 +97,7 @@ CHEAT_SHEET: tuple[CheatSection, ...] = (
         (
             CheatEntry("web_link", "[text](https://site.com)", style="external_link"),
             CheatEntry("note_link", "[[Note name]]", style="link"),
-            CheatEntry("image", "![description](picture.png)"),
+            CheatEntry("image", "![description](picture.png)", style="image"),
         ),
     ),
     CheatSection(
@@ -132,8 +132,10 @@ CHEAT_SHEET: tuple[CheatSection, ...] = (
     CheatSection(
         "other",
         (
-            CheatEntry("hr", "---"),
-            CheatEntry("table", "| a | b |\n|---|---|\n| 1 | 2 |"),
+            CheatEntry("hr", "---", style="hr"),
+            CheatEntry(
+                "table", "| a | b |\n|---|---|\n| 1 | 2 |", example="| a | b |", style="table_bar"
+            ),
         ),
     ),
 )

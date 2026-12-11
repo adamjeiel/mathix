@@ -34,6 +34,10 @@ light theme: Settings > Appearance > Theme (follow the system, dark or light), a
 (`ui/themes/manager.py`). Small conveniences: reopen the last note, `mathix note.md`, editor
 notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in the note (Ctrl+F), AppStream metadata, `.deb` checksum.
 
+## v0.1.2 (planned)
+Images in notes (paste, `Anexos` folder, card with the image), global search (Ctrl+Shift+F)
+and a Windows installer built by GitHub Actions.
+
 ## Next (v0.2)
 Colored multi-tags on folders; `[[Note]]` links;
 custom folder order; editable favorites/formulary; read mode / side panel with

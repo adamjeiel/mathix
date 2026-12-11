@@ -35,7 +35,7 @@ def pick_serif(available: Iterable[str], preference: Iterable[str] = SERIF_PREFE
     return GENERIC_SERIF
 
 
-def load_serif_family() -> str:
+def load_serif_family(preference: Iterable[str] = ()) -> str:
     """Register the fonts shipped with Mathix and return the serif family to use.
 
     Needs the ``QApplication`` to exist. A missing or broken font file is not an error: the
@@ -50,4 +50,11 @@ def load_serif_family() -> str:
         for entry in folder.iterdir():
             if entry.name.lower().endswith((".ttf", ".otf")):
                 QFontDatabase.addApplicationFont(str(entry))
-    return pick_serif(QFontDatabase.families())
+    return pick_serif(QFontDatabase.families(), tuple(preference) or SERIF_PREFERENCE)
+
+
+def current_serif_family(preference: Iterable[str] = ()) -> str:
+    """The serif family to use now, without registering the font files again."""
+    from PySide6.QtGui import QFontDatabase  # noqa: PLC0415
+
+    return pick_serif(QFontDatabase.families(), tuple(preference) or SERIF_PREFERENCE)

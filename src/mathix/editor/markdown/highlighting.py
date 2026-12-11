@@ -19,6 +19,7 @@ from dataclasses import dataclass
 NORMAL = 0
 IN_CODE_BLOCK = 1
 IN_MATH_BLOCK = 2
+IN_APOSTROPHE_BLOCK = 3  # a block fenced with ''' (easy to type on any keyboard)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,7 +34,14 @@ class StyledSpan:
 _HEADING = re.compile(r"^(#{1,6})\s+\S")
 _LIST = re.compile(r"^\s*([-*+]|\d+[.)])\s")
 _QUOTE = re.compile(r"^\s*>")
-_CODE = re.compile(r"`[^`\n]+`")
+_QUOTE_MARKS = re.compile(r"^\s*((?:>[ \t]?)+)")
+_TASK = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(\[([ xX])\])(?:\s|$)")
+_RULE = re.compile(r"^\s{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
+_TABLE_SEPARATOR = re.compile(r"^\s*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?\s*$")
+# Inline code: `code` or 'code'. An apostrophe opens a span only after a space or punctuation
+# and closes it before a space or punctuation, so "it's" and "d'água" stay plain text.
+# The formula finder keeps its own copy (math/latex/cursor.py); a test compares them.
+_CODE = re.compile(r"`[^`\n]+`|(?<![\w'`])'(?![\s'])[^'\n]+?(?<!\s)'(?![\w'])")
 # Same rules as the formula finder (math/latex/cursor.py); a test compares them.
 _MATH_DISPLAY = re.compile(r"(?<![\\$])\$\$.+?(?<!\\)\$\$")
 # "$...$" must not start/end with a space and the closing "$" must not be
@@ -41,6 +49,7 @@ _MATH_DISPLAY = re.compile(r"(?<![\\$])\$\$.+?(?<!\\)\$\$")
 _MATH_INLINE = re.compile(r"(?<![\\$])\$(?![\s$]).+?(?<![\s\\$])\$(?![\d$])")
 _INTERNAL_LINK = re.compile(r"\[\[[^\]\n]+\]\]")
 _EXTERNAL_LINK = re.compile(r"\[[^\]\n]+\]\([^)\n]+\)")
+_IMAGE = re.compile(r"!\[[^\]\n]*\]\([^)\n]+\)")
 
 # (pattern, style, length of each delimiter). Order matters: the longest first.
 _EMPHASIS = (
@@ -59,11 +68,12 @@ def _overlaps(start: int, end: int, taken: list[tuple[int, int]]) -> bool:
 
 def _scan_code_block(text: str, state: int) -> tuple[list[StyledSpan], int]:
     """A line that is part of a ``` fenced code block (fences included)."""
-    is_fence = text.strip().startswith("```")
+    stripped = text.strip()
     if state == NORMAL:  # opening fence
-        new_state = IN_CODE_BLOCK
+        new_state = IN_APOSTROPHE_BLOCK if stripped.startswith("'''") else IN_CODE_BLOCK
     else:
-        new_state = NORMAL if is_fence else IN_CODE_BLOCK
+        closing = "'''" if state == IN_APOSTROPHE_BLOCK else "```"
+        new_state = NORMAL if stripped.startswith(closing) else state
     spans = [StyledSpan(0, len(text), "code_block")] if text else []
     return spans, new_state
 
@@ -104,21 +114,55 @@ def _scan_code_and_math(text: str, spans: list[StyledSpan]) -> list[tuple[int, i
     return masked
 
 
-def _scan_inline(text: str) -> list[StyledSpan]:
-    """Everything inside a normal line: lists, quotes, code, math, emphasis, links."""
-    spans: list[StyledSpan] = []
+def _scan_table(text: str, spans: list[StyledSpan], masked: list[tuple[int, int]]) -> None:
+    """Table rows: the ``|`` bars are colored and the ``|---|---|`` row is dimmed."""
+    stripped = text.strip()
+    if "|" not in stripped:
+        return
+    if _TABLE_SEPARATOR.match(text) and "-" in stripped:
+        spans.append(StyledSpan(0, len(text), "table_separator"))
+        return
+    if stripped.startswith("|") or stripped.endswith("|"):
+        for index, char in enumerate(text):
+            if char == "|" and not _overlaps(index, index + 1, masked):
+                spans.append(StyledSpan(index, 1, "table_bar"))
 
+
+def _scan_line_start(text: str, spans: list[StyledSpan]) -> None:
+    """What a line starts with: a quote mark, a list marker, a task box."""
     if _QUOTE.match(text):
         spans.append(StyledSpan(0, len(text), "quote"))
+        marks = _QUOTE_MARKS.match(text)
+        if marks:
+            spans.append(StyledSpan(marks.start(1), len(marks.group(1)), "quote_marker"))
     list_match = _LIST.match(text)
     if list_match:
         spans.append(StyledSpan(list_match.start(1), len(list_match.group(1)), "list_marker"))
 
-    masked = _scan_code_and_math(text, spans)
+    task = _TASK.match(text)
+    if task:
+        style = "task_done" if task.group(2) in "xX" else "task_box"
+        spans.append(StyledSpan(task.start(1), len(task.group(1)), style))
 
+
+def _scan_inline(text: str) -> list[StyledSpan]:
+    """Everything inside a normal line: lists, quotes, code, math, emphasis, links."""
+    spans: list[StyledSpan] = []
+
+    _scan_line_start(text, spans)
+
+    masked = _scan_code_and_math(text, spans)
+    _scan_table(text, spans, masked)
+
+    # Images first: "![a](b)" also looks like the link "[a](b)", which must not take it over.
+    images: list[tuple[int, int]] = []
+    for match in _IMAGE.finditer(text):
+        if not _overlaps(match.start(), match.end(), masked):
+            spans.append(StyledSpan(match.start(), match.end() - match.start(), "image"))
+            images.append((match.start(), match.end()))
     for pattern, style in ((_INTERNAL_LINK, "link"), (_EXTERNAL_LINK, "external_link")):
         for match in pattern.finditer(text):
-            if not _overlaps(match.start(), match.end(), masked):
+            if not _overlaps(match.start(), match.end(), [*masked, *images]):
                 spans.append(StyledSpan(match.start(), match.end() - match.start(), style))
 
     # Emphasis: "***" blocks hide what is inside them from the smaller patterns.
@@ -137,7 +181,9 @@ def _scan_inline(text: str) -> list[StyledSpan]:
 
 def _is_one_line_fence(stripped: str) -> bool:
     """``` ```code``` ``` on a single line: inline code, it must not open a block."""
-    return len(stripped) > 6 and stripped.startswith("```") and stripped.endswith("```")
+    return len(stripped) > 6 and any(
+        stripped.startswith(fence) and stripped.endswith(fence) for fence in ("```", "'''")
+    )
 
 
 def style_runs(spans: list[StyledSpan], length: int) -> list[tuple[int, int, tuple[str, ...]]]:
@@ -180,13 +226,15 @@ def scan_line(text: str, state: int = NORMAL) -> tuple[list[StyledSpan], int]:
     """
     stripped = text.strip()
     if state == NORMAL and _is_one_line_fence(stripped):
-        start = text.index("```")
+        start = len(text) - len(text.lstrip())
         return [StyledSpan(start, len(stripped), "code_inline")], NORMAL
-    if state == IN_CODE_BLOCK or stripped.startswith("```"):
+    if state in (IN_CODE_BLOCK, IN_APOSTROPHE_BLOCK) or stripped.startswith(("```", "'''")):
         return _scan_code_block(text, state)
     if state == IN_MATH_BLOCK or (stripped.startswith("$$") and stripped.count("$$") == 1):
         return _scan_math_block(text, state)
 
+    if _RULE.match(text):
+        return [StyledSpan(0, len(text), "hr")], NORMAL
     heading = _HEADING.match(text)
     if heading:
         return [StyledSpan(0, len(text), f"h{len(heading.group(1))}")], NORMAL

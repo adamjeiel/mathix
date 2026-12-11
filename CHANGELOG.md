@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Search in all notes (Ctrl+Shift+F): a window that reads every note of the library in the background and lists the matching lines as you type; double-click or Enter opens the note at that line. Case and accents are ignored (`calculo` finds `Cálculo`), several words must be on the same line, and note names match too. Up to 300 results.
+- Appearance file: every color (interface and editor, dark and light), the fonts and the title
+  sizes are in `~/.config/mathix/appearance.toml`, with every default and a comment on each line.
+  Settings > Appearance > "Edit appearance file" creates and opens it. Saving the file updates
+  the open window by itself; a wrong value is ignored and reported, never a crash.
+- Code can also be written with apostrophes: `'code'` inline and `'''` blocks, for keyboards where the backtick is a dead key. An apostrophe only opens code after a space or punctuation, so it's and d'água stay text. Backticks keep working.
+- Markdown styling: quote marks, task boxes `[ ]`/`[x]`, horizontal rules and table bars are now colored; inline code and quotes have a clearer background and use the system fixed-width font.
+- The file tree also lists the images of the library; clicking one opens it at full size in Mathix itself (fit to the window; `+` / `-` or Ctrl + wheel zoom, `0` fit, `1` real size, Esc closes).
+- Images in notes. The link `![](...)` has its own color and style in the editor. Pasting an image (Ctrl+V), or dropping or pasting an image file, saves it in
+  the library's `Anexos` folder and writes a normal Markdown link, such as
+  `![](Anexos/img-20261210-042100.png)`, in the note (relative to the note, so it works in any
+  other Markdown reader; the folder name is set in Settings > Editor, default `Anexos`). A card shows the image when the cursor or the mouse pointer rests on
+  the link, like the formula card. Only images inside the library are shown: web addresses and
+  links that leave the library are refused.
+
 ## [0.1.1] - 2026-12-09
 
 General fixes from an external audit (the most serious ones, also described in the 0.1.0 release

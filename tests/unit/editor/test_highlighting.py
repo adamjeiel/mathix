@@ -6,6 +6,7 @@ from __future__ import annotations
 import unittest
 
 from mathix.editor.markdown.highlighting import (
+    IN_APOSTROPHE_BLOCK,
     IN_CODE_BLOCK,
     IN_MATH_BLOCK,
     NORMAL,
@@ -65,6 +66,29 @@ class TestScanLine(unittest.TestCase):
         self.assertEqual(styles("see [[Limits]]"), [("link", "[[Limits]]")])
         self.assertEqual(styles("[doc](http://x.y)"), [("external_link", "[doc](http://x.y)")])
 
+    def test_images_have_their_own_style(self) -> None:
+        self.assertEqual(styles("![](Anexos/a.png)"), [("image", "![](Anexos/a.png)")])
+        self.assertEqual(
+            styles("see ![fig](a%20b.png) and [doc](http://x.y)"),
+            [("image", "![fig](a%20b.png)"), ("external_link", "[doc](http://x.y)")],
+        )
+        self.assertEqual(styles("`![](a.png)`"), [("code_inline", "`![](a.png)`")])
+
+    def test_quote_marker_task_boxes_rules_and_tables(self) -> None:
+        self.assertIn(("quote_marker", "> "), styles("> quoted"))
+        self.assertIn(("quote_marker", "> > "), styles("> > deep"))
+        self.assertIn(("task_box", "[ ]"), styles("- [ ] task"))
+        self.assertIn(("task_done", "[x]"), styles("- [x] done"))
+        self.assertNotIn("task_box", [s for s, _ in styles("- [ no")])
+        for rule in ("---", "***", "___", "- - -"):
+            self.assertEqual(styles(rule), [("hr", rule)], rule)
+        self.assertEqual(styles("--"), [])
+        self.assertEqual(
+            styles("| a | b |"), [("table_bar", "|"), ("table_bar", "|"), ("table_bar", "|")]
+        )
+        self.assertEqual(styles("|---|:--:|"), [("table_separator", "|---|:--:|")])
+        self.assertEqual(styles("a `|` b"), [("code_inline", "`|`")])
+
     def test_list_marker_and_quote(self) -> None:
         self.assertEqual(styles("- item"), [("list_marker", "-")])
         self.assertEqual(styles("1. item"), [("list_marker", "1.")])
@@ -97,3 +121,46 @@ class TestScanLine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApostropheCodeTests(unittest.TestCase):
+    """'code' and ''' blocks work next to the usual backticks (no dead key on ABNT2)."""
+
+    def test_apostrophes_make_inline_code_only_around_a_word_or_phrase(self) -> None:
+        self.assertEqual(styles("use 'code' aqui"), [("code_inline", "'code'")])
+        self.assertEqual(styles("'a'"), [("code_inline", "'a'")])
+        self.assertEqual(styles("dois 'a' e 'b'"), [("code_inline", "'a'"), ("code_inline", "'b'")])
+        self.assertEqual(styles("'$x$'"), [("code_inline", "'$x$'")])  # no math inside code
+
+    def test_ordinary_apostrophes_stay_plain_text(self) -> None:
+        for line in ("it's fine and don't", "d'água e l'été", "'  x'"):
+            self.assertEqual(styles(line), [], line)
+
+    def test_a_backtick_span_may_contain_apostrophes(self) -> None:
+        self.assertEqual(styles("`it's` x"), [("code_inline", "`it's`")])
+
+    def test_triple_apostrophes_open_and_close_a_block(self) -> None:
+        spans, state = scan_line("'''python", NORMAL)
+        self.assertEqual((spans[0].style, state), ("code_block", IN_APOSTROPHE_BLOCK))
+        spans, state = scan_line("x = 'a'", state)
+        self.assertEqual((spans[0].style, state), ("code_block", IN_APOSTROPHE_BLOCK))
+        spans, state = scan_line("'''", state)
+        self.assertEqual((spans[0].style, state), ("code_block", NORMAL))
+
+    def test_each_fence_is_closed_only_by_its_own_kind(self) -> None:
+        _, state = scan_line("```", NORMAL)
+        _, state = scan_line("'''  # a docstring inside a backtick block", state)
+        self.assertEqual(state, IN_CODE_BLOCK)
+        _, state = scan_line("'''", NORMAL)
+        _, state = scan_line("```", state)
+        self.assertEqual(state, IN_APOSTROPHE_BLOCK)
+
+    def test_one_line_apostrophe_fence_is_inline_code(self) -> None:
+        self.assertEqual(scan_line("'''x = 1'''", NORMAL)[1], NORMAL)
+
+
+def test_formula_finder_and_highlighter_share_the_inline_code_rule() -> None:
+    from mathix.editor.markdown.highlighting import _CODE
+    from mathix.math.latex.cursor import _CODE_SPAN
+
+    assert _CODE.pattern == _CODE_SPAN.pattern

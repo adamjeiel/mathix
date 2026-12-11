@@ -96,3 +96,14 @@ class TestSaveLoad(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_attachment_folder_is_checked() -> None:
+    from mathix.platform.settings import DEFAULT_ATTACHMENT_FOLDER, clean_attachment_folder
+
+    assert clean_attachment_folder("Anexos") == "Anexos"
+    assert clean_attachment_folder(" midia\\imagens/ ") == "midia/imagens"
+    for bad in ("", "  ", "/etc", "..", "a/../b", "C:\\x", "a//b", "x?y"):
+        assert clean_attachment_folder(bad) == DEFAULT_ATTACHMENT_FOLDER, bad
+    assert settings_from_dict({"attachment_folder": 5}).attachment_folder == "Anexos"
+    assert settings_from_dict({"attachment_folder": "fotos"}).attachment_folder == "fotos"

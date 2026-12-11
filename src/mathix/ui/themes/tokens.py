@@ -104,6 +104,13 @@ GRUVBOX_LIGHT_TOKENS = Tokens(
 _BY_NAME = {"dark": GRUVBOX_DARK_TOKENS, "light": GRUVBOX_LIGHT_TOKENS}
 
 
+def set_tokens_for(theme: str, tokens: Tokens) -> None:
+    """Replace the tokens of a theme (the appearance file does this at start-up)."""
+    if theme not in _BY_NAME:
+        raise ValueError(f"unknown theme: {theme!r}")
+    _BY_NAME[theme] = tokens
+
+
 def tokens_for(theme: str) -> Tokens:
     """The tokens of a resolved theme name (``"dark"`` or ``"light"``)."""
     return _BY_NAME[theme]

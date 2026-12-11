@@ -93,3 +93,11 @@ def test_index_to_utf16_is_the_inverse_of_utf16_to_index() -> None:
 def test_index_to_utf16_counts_an_emoji_as_two_units() -> None:
     assert index_to_utf16("😀x", 1) == 2
     assert index_to_utf16("abc", 2) == 2
+
+
+def test_dollar_signs_inside_apostrophe_code_are_not_math() -> None:
+    from mathix.math.latex.cursor import find_formula_at
+
+    assert find_formula_at("use '$x$' here", 7) is None
+    assert find_formula_at("'''\n$x$\n'''", 5) is None
+    assert find_formula_at("a $x$ b", 3) is not None

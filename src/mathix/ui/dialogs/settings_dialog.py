@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QStackedWidget,
@@ -28,7 +29,15 @@ from PySide6.QtWidgets import (
 
 from mathix.i18n import LANGUAGE_NAMES, LANGUAGES, SYSTEM_LANGUAGE, tr
 from mathix.platform.backup import default_backup_root
-from mathix.platform.settings import LIMITS, STARTUP_FOLDER, STARTUP_LAST, Settings
+from mathix.platform.settings import (
+    DEFAULT_ATTACHMENT_FOLDER,
+    LIMITS,
+    STARTUP_FOLDER,
+    STARTUP_LAST,
+    Settings,
+    clean_attachment_folder,
+)
+from mathix.ui.themes.appearance import appearance_path, ensure_appearance_file
 from mathix.ui.themes.resolve import THEME_CHOICES
 from mathix.ui.widgets.cheatsheet_html import cheatsheet_html
 
@@ -194,6 +203,13 @@ class SettingsDialog(QDialog):
         form.addRow(grid_hint)
         form.addRow(self._show_line_numbers)
         form.addRow(self._show_formula_popup)
+        self._attachment_folder = QLineEdit()
+        self._attachment_folder.setPlaceholderText(DEFAULT_ATTACHMENT_FOLDER)
+        form.addRow(tr("settings.attachment_folder"), self._attachment_folder)
+        attachment_hint = QLabel(tr("settings.attachment_folder_hint"))
+        attachment_hint.setObjectName("settingsHint")
+        attachment_hint.setWordWrap(True)
+        form.addRow(attachment_hint)
         return page
 
     def _build_appearance_page(self) -> QWidget:
@@ -215,7 +231,26 @@ class SettingsDialog(QDialog):
         form.addRow(tr("settings.ui_font_size"), self._ui_font_size)
         form.addRow(self._sidebar_compact)
         form.addRow(tr("settings.sidebar_delay"), self._sidebar_delay)
+        open_file = QPushButton(tr("settings.appearance_open_file"))
+        open_file.clicked.connect(self._open_appearance_file)
+        form.addRow(tr("settings.appearance_file"), open_file)
+        file_hint = QLabel(tr("settings.appearance_file_hint", path=appearance_path()))
+        file_hint.setObjectName("settingsHint")
+        file_hint.setWordWrap(True)
+        file_hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        form.addRow(file_hint)
         return page
+
+    def _open_appearance_file(self) -> None:
+        """Open the appearance file in the user's text editor (created with defaults first)."""
+        try:
+            path = ensure_appearance_file()
+        except OSError as exc:
+            QMessageBox.warning(
+                self, tr("common.error"), tr("settings.appearance_file_error", error=exc)
+            )
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def _build_backup_page(self) -> QWidget:
         page = QWidget()
@@ -269,6 +304,7 @@ class SettingsDialog(QDialog):
         self._show_grid.setChecked(settings.show_grid)
         self._show_line_numbers.setChecked(settings.show_line_numbers)
         self._show_formula_popup.setChecked(settings.show_formula_popup)
+        self._attachment_folder.setText(settings.attachment_folder)
         self._ui_font_size.setValue(settings.ui_font_size)
         self._sidebar_compact.setChecked(settings.sidebar_compact)
         self._sidebar_delay.setValue(settings.sidebar_hide_delay_ms)
@@ -277,6 +313,18 @@ class SettingsDialog(QDialog):
         self._backup_keep.setValue(settings.backup_keep)
         self._backup_directory.setText(settings.backup_directory)
         self._update_enabled_states()
+
+    def accept(self) -> None:
+        """Close the window, unless the images folder name cannot be used (then say why)."""
+        typed = self._attachment_folder.text().strip()
+        if typed and clean_attachment_folder(typed) != typed.replace("\\", "/").rstrip("/"):
+            QMessageBox.warning(
+                self,
+                tr("settings.attachment_folder"),
+                tr("settings.attachment_folder_invalid", folder=typed),
+            )
+            return
+        super().accept()
 
     def result_settings(self) -> Settings:
         """The settings the controls currently show."""
@@ -291,6 +339,7 @@ class SettingsDialog(QDialog):
             show_grid=self._show_grid.isChecked(),
             show_line_numbers=self._show_line_numbers.isChecked(),
             show_formula_popup=self._show_formula_popup.isChecked(),
+            attachment_folder=clean_attachment_folder(self._attachment_folder.text()),
             ui_font_size=self._ui_font_size.value(),
             sidebar_compact=self._sidebar_compact.isChecked(),
             sidebar_hide_delay_ms=self._sidebar_delay.value(),

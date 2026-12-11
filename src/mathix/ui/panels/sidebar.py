@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from mathix.core.attachments import IMAGE_SUFFIXES, is_image_name
 from mathix.core.models import Library
 from mathix.i18n import tr
 from mathix.ui.resources.icons import ThemedFileIcons, make_icon
@@ -56,6 +57,7 @@ class SidebarPanel(QWidget):
     """
 
     file_selected = Signal(str)
+    image_selected = Signal(str)  # an image of the library was clicked: view it, do not edit
     new_note_requested = Signal(str)
     new_folder_requested = Signal(str)
     rename_requested = Signal(str)
@@ -161,7 +163,7 @@ class SidebarPanel(QWidget):
         model = _LibraryModel(self)
         self._icons = ThemedFileIcons()  # kept alive: the model does not own the provider
         model.setIconProvider(self._icons)
-        model.setNameFilters(["*.md"])
+        model.setNameFilters(["*.md", *(f"*{suffix}" for suffix in IMAGE_SUFFIXES)])
         model.setNameFilterDisables(False)  # hide other files instead of greying
         model.setFilter(QDir.Filter.AllDirs | QDir.Filter.Files | QDir.Filter.NoDotAndDotDot)
         model.setRootPath(root)
@@ -177,7 +179,10 @@ class SidebarPanel(QWidget):
             return
         path = Path(self._fs_model.filePath(index))
         if path.is_file() and not self._is_repeat(str(path)):
-            self.file_selected.emit(str(path))
+            if is_image_name(path.name):
+                self.image_selected.emit(str(path))
+            else:
+                self.file_selected.emit(str(path))
 
     def _is_repeat(self, path: str) -> bool:
         """True if this very note was just opened (a click also counts as "activated" on

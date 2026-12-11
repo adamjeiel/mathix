@@ -151,7 +151,16 @@ def test_the_light_style_sheet_is_complete_and_uses_only_light_tokens() -> None:
 
 def test_light_editor_colors_are_readable() -> None:
     p = GRUVBOX_LIGHT
-    for name in ("text", "heading", "bold", "italic", "link", "external_link", "list_marker"):
+    for name in (
+        "text",
+        "heading",
+        "bold",
+        "italic",
+        "link",
+        "external_link",
+        "image",
+        "list_marker",
+    ):
         assert contrast(getattr(p, name), p.background) >= 4.5, name
     for name in ("marker", "quote", "line_numbers"):
         assert contrast(getattr(p, name), p.background) >= 3.0, name

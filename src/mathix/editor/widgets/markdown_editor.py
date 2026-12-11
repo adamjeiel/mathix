@@ -3,10 +3,14 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, Qt, Signal
+from collections.abc import Callable
+from pathlib import Path
+
+from PySide6.QtCore import QBuffer, QIODevice, QMimeData, QRect, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QImage,
     QKeyEvent,
     QKeySequence,
     QPainter,
@@ -60,6 +64,7 @@ class MarkdownEditor(QPlainTextEdit):
         self._show_line_numbers = True
         self._font_family = ""  # "" = the application's default font
         self._font_size = 11
+        self._attachment_saver: Callable[[bytes | Path], str | None] | None = None
         self._base_font_size = 11  # the size chosen in Settings; Ctrl+0 returns to it
 
         # Line number area
@@ -123,6 +128,43 @@ class MarkdownEditor(QPlainTextEdit):
         self.viewport().update()
         self._find_bar.apply_colors(colors)
 
+    def set_attachment_saver(self, saver: Callable[[bytes | Path], str | None] | None) -> None:
+        """Let pasted or dropped images become files. ``saver`` gets PNG data or a file path
+        and returns the link to write in the note, or ``None`` when it cannot be attached."""
+        self._attachment_saver = saver
+
+    def canInsertFromMimeData(self, source: QMimeData) -> bool:
+        return super().canInsertFromMimeData(source) or (
+            self._attachment_saver is not None and source.hasImage()
+        )
+
+    def insertFromMimeData(self, source: QMimeData) -> None:
+        """Paste or drop: an image (or an image file) becomes ``![](link)``; the rest as usual."""
+        links = self._attachment_links(source)
+        if links:
+            self.insertPlainText("\n".join(f"![]({link})" for link in links))
+            return
+        super().insertFromMimeData(source)
+
+    def _attachment_links(self, source: QMimeData) -> list[str]:
+        saver = self._attachment_saver
+        if saver is None:
+            return []
+        if source.hasUrls():
+            paths = [Path(url.toLocalFile()) for url in source.urls() if url.isLocalFile()]
+            links = [link for path in paths if (link := saver(path)) is not None]
+            if links:
+                return links
+        if source.hasImage() and (not source.hasText() or _is_address(source.text())):
+            image = source.imageData()
+            if isinstance(image, QImage) and not image.isNull():
+                buffer = QBuffer()
+                buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+                image.save(buffer, "PNG")
+                link = saver(bytes(buffer.data()))
+                return [link] if link is not None else []
+        return []
+
     def set_heading_family(self, family: str) -> None:
         """Draw the Markdown headings in this font family (a serif for titles)."""
         self._highlighter.set_heading_family(family)
@@ -160,6 +202,17 @@ class MarkdownEditor(QPlainTextEdit):
     # -----------------------------------------------------------------------
     # Find in the note
     # -----------------------------------------------------------------------
+
+    def goto_line(self, line: int) -> None:
+        """Put the cursor on a line (1 = the first) and select it, so it is easy to spot."""
+        block = self.document().findBlockByNumber(max(line - 1, 0))
+        if not block.isValid():
+            return
+        cursor = QTextCursor(block)
+        cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
+        self.setTextCursor(cursor)
+        self.centerCursor()
+        self.setFocus()
 
     def show_find(self) -> None:
         """Open the find bar, starting with the selected text if there is a single line."""
@@ -522,3 +575,11 @@ class MarkdownEditor(QPlainTextEdit):
                 )
                 block_cursor.removeSelectedText()
         cursor.endEditBlock()
+
+
+def _is_address(text: str) -> bool:
+    """True if the text is only a web address or a file path (what "copy image" adds)."""
+    text = text.strip()
+    if not text or "\n" in text:
+        return False
+    return "://" in text or text.startswith(("/", "~", "file:"))

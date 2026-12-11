@@ -10,7 +10,7 @@ opens exactly where the text is colored as math:
   closing one must not follow a space, and must not be followed by a digit.
 - ``\$`` is an escaped dollar sign, never a delimiter.
 - ``$...$`` stays on one line; ``$$...$$`` may span lines, but not a blank line.
-- Anything inside `code` or a fenced block is not math.
+- Anything inside `code`, 'code' or a fenced block (``` or ''') is not math.
 """
 
 from __future__ import annotations
@@ -18,8 +18,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_CODE_BLOCK = re.compile(r"```.*?```", re.DOTALL)
-_CODE_SPAN = re.compile(r"`[^`\n]+`")
+_CODE_BLOCK = re.compile(r"```.*?```|'''.*?'''", re.DOTALL)
+# Same rule as the highlighter's inline code (editor/markdown/highlighting.py).
+_CODE_SPAN = re.compile(r"`[^`\n]+`|(?<![\w'`])'(?![\s'])[^'\n]+?(?<!\s)'(?![\w'])")
 _MATH = re.compile(
     r"(?<![\\$])\$\$(?P<display>.+?)(?<!\\)\$\$"
     r"|(?<![\\$])\$(?![\s$])(?P<inline>[^\n]+?)(?<![\s\\$])\$(?![\d$])",

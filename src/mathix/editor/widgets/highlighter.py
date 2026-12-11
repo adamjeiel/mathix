@@ -10,6 +10,7 @@ from __future__ import annotations
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontDatabase,
     QFontMetricsF,
     QGuiApplication,
     QSyntaxHighlighter,
@@ -19,6 +20,7 @@ from PySide6.QtGui import (
 
 from mathix.editor.markdown.highlighting import scan_line, style_runs
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
+from mathix.editor.typography import title_scales
 
 # Heading size relative to the normal text size.
 # Ruled paper needs every line to be a whole number of rows tall, and a line is as tall as its
@@ -27,7 +29,6 @@ from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
 # two rows tall: the space after the hashes is drawn in a big invisible font that sets the
 # line height, while the title itself is drawn at its own size on the lower rule.
 _FIT_LIMITS = (0.8, 1.25)  # never shrink or grow a font by more than this to fit
-_TITLE_GLYPH = {"h1": 1.9, "h2": 1.45}  # title size, in times the text size
 _TITLE_ROWS = 2.0
 
 
@@ -44,6 +45,11 @@ def _fitted_size(
         return points * rows
     low, high = _FIT_LIMITS
     return max(points * low * rows, min(points * high * rows, points * wanted / height))
+
+
+def _mono_family() -> str:
+    """The system's fixed-width font (the plain name "Monospace" is not found on every system)."""
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family() or "Monospace"
 
 
 def _fmt(  # noqa: PLR0913 - one option per text-format property
@@ -72,7 +78,7 @@ def _fmt(  # noqa: PLR0913 - one option per text-format property
     if strike:
         fmt.setFontStrikeOut(True)
     if monospace:
-        fmt.setFontFamilies(["Monospace"])
+        fmt.setFontFamilies([_mono_family()])
     if size:
         fmt.setFontPointSize(size)
     if family:
@@ -141,11 +147,12 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         fitted = _fitted_size(family, base, reference, bold=True)  # one row, like the text
         title_fit = _fitted_size(family, base, reference, rows=_TITLE_ROWS, bold=True)
         strut = _fitted_size(family, base, reference, rows=_TITLE_ROWS)
-        code_size = _fitted_size("Monospace", base, reference)
+        code_size = _fitted_size(_mono_family(), base, reference)
+        scales = title_scales()  # title size, in times the text size
         formats = {}
         for level in range(1, 7):
             name = f"h{level}"
-            size = min(base * _TITLE_GLYPH[name], title_fit) if name in _TITLE_GLYPH else fitted
+            size = min(base * scales[name], title_fit) if name in scales else fitted
             formats[name] = _fmt(p.heading, bold=True, size=size, family=family)
         self._strut = _fmt(p.marker, size=strut, family=family)
         formats.update(
@@ -156,9 +163,16 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 "strike": _fmt(strike=True),
                 "marker": _fmt(p.marker),
                 "list_marker": _fmt(p.list_marker, bold=True),
-                "quote": _fmt(p.quote, italic=True),
+                "quote": _fmt(p.quote, italic=True, background=p.code_bg),
+                "quote_marker": _fmt(p.list_marker, bold=True),
+                "task_box": _fmt(p.list_marker, bold=True),
+                "task_done": _fmt(p.link, bold=True),
+                "table_bar": _fmt(p.list_marker, bold=True),
+                "table_separator": _fmt(p.marker),
+                "hr": _fmt(p.list_marker, bold=True),
                 "link": _fmt(p.link, underline=True),
                 "external_link": _fmt(p.external_link, underline=True),
+                "image": _fmt(p.image, underline=True, italic=True),
                 "math_inline": _fmt(p.math, italic=True),
                 "math_block": _fmt(p.math, italic=True, background=p.math_bg),
                 "code_inline": _fmt(p.code, background=p.code_bg, monospace=True, size=code_size),
@@ -175,7 +189,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         # of plain text costs nothing, and typing in a big note stays fast.
         for start, length, styles in style_runs(spans, len(text)):
             self.setFormat(start, length, self._format_for(styles))
-        if len(spans) == 1 and spans[0].style in _TITLE_GLYPH:
+        if len(spans) == 1 and spans[0].style in ("h1", "h2"):
             hashes = len(text) - len(text.lstrip("#"))
             if hashes < len(text) and text[hashes] in " \t":
                 self.setFormat(hashes, 1, self._strut)  # the invisible space sets the height

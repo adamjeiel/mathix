@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Decides when the formula card is shown or hidden for one editor.
 
+It also shows an image that the note links with ``![](path)``, in the same two ways.
+
 Two ways to show it (docs/development/ui-spec.md, section 6):
 - **Text cursor:** it has rested inside a ``$...$`` / ``$$...$$`` for a moment, or at once
   with Ctrl+Enter. The card appears under the cursor line.
@@ -16,13 +18,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from enum import Enum, auto
+from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QShortcut, QTextCursor
 
+from mathix.editor.markdown.images import ImageRef, find_image_at
 from mathix.editor.widgets import MarkdownEditor
 from mathix.math.latex.cursor import FormulaSpan, find_formula_at, index_to_utf16, utf16_to_index
 from mathix.ui.widgets.formula_popup import FormulaPopup
+from mathix.ui.widgets.image_popup import ImagePopup
 
 DEFAULT_DELAY_MS = 300
 HOVER_DELAY_MS = 400  # a little longer than for the cursor: the mouse passes over text a lot
@@ -53,6 +58,8 @@ class FormulaPopupController(QObject):
         self._source: _Source | None = None
         self._pointer = QPoint()
         self._popup = FormulaPopup(editor.viewport())
+        self._image_popup = ImagePopup(editor.viewport())
+        self._resolve_image: Callable[[str], Path | None] = lambda _target: None
 
         self._timer = self._make_timer(delay_ms, self._show_for_cursor)
         self._hover_timer = self._make_timer(hover_delay_ms, self._show_for_pointer)
@@ -72,6 +79,14 @@ class FormulaPopupController(QObject):
     @property
     def popup(self) -> FormulaPopup:
         return self._popup
+
+    @property
+    def image_popup(self) -> ImagePopup:
+        return self._image_popup
+
+    def set_image_resolver(self, resolver: Callable[[str], Path | None]) -> None:
+        """How to turn the path written in a link into a file that may be shown (or None)."""
+        self._resolve_image = resolver
 
     def set_enabled(self, enabled: bool) -> None:
         """Turn the preview on or off (a setting); turning it off also hides the card."""
@@ -115,7 +130,7 @@ class FormulaPopupController(QObject):
             return
         text = self._editor.toPlainText()
         index = utf16_to_index(text, self._editor.textCursor().position())
-        self._show(find_formula_at(text, index), self._editor.cursorRect(), _Source.CURSOR, text)
+        self._show(self._target_at(text, index), self._editor.cursorRect(), _Source.CURSOR, text)
 
     # -- mouse pointer ----------------------------------------------------------------
 
@@ -136,9 +151,9 @@ class FormulaPopupController(QObject):
             return
         text = self._editor.toPlainText()
         cursor = self._editor.cursorForPosition(self._pointer)
-        span = find_formula_at(text, utf16_to_index(text, cursor.position()))
+        target = self._target_at(text, utf16_to_index(text, cursor.position()))
         anchor = QRect(self._pointer.x(), self._pointer.y(), 1, _POINTER_HEIGHT)
-        self._show(span, anchor, _Source.MOUSE, text)
+        self._show(target, anchor, _Source.MOUSE, text)
 
     def _pointer_is_over_text(self) -> bool:
         """False for the empty space after the end of a line, where Qt still names a position."""
@@ -151,11 +166,26 @@ class FormulaPopupController(QObject):
 
     # -- shared -----------------------------------------------------------------------
 
-    def _show(self, span: FormulaSpan | None, anchor: QRect, source: _Source, text: str) -> None:
+    @staticmethod
+    def _target_at(text: str, index: int) -> FormulaSpan | ImageRef | None:
+        """The formula or the image link at this position, if any."""
+        return find_formula_at(text, index) or find_image_at(text, index)
+
+    def _show(
+        self, span: FormulaSpan | ImageRef | None, anchor: QRect, source: _Source, text: str
+    ) -> None:
         if span is None:
             if self._source is source:
                 self._hide_card()
             return
+        if isinstance(span, ImageRef):
+            self._popup.hide()
+            path = self._resolve_image(span.target)
+            if path is None or not self._image_popup.show_image(path, anchor):
+                self._image_popup.show_missing(span.target, anchor)
+            self._source = source
+            return
+        self._image_popup.hide()
         self._popup.show_formula(
             span.latex,
             self._below_formula(span, anchor, text),
@@ -164,7 +194,7 @@ class FormulaPopupController(QObject):
         )
         self._source = source
 
-    def _below_formula(self, span: FormulaSpan, anchor: QRect, text: str) -> QRect:
+    def _below_formula(self, span: FormulaSpan | ImageRef, anchor: QRect, text: str) -> QRect:
         """Move the anchor down to the last line of the formula, so the card never covers it.
 
         A formula that fits on one line keeps the anchor it came with.
@@ -178,6 +208,7 @@ class FormulaPopupController(QObject):
 
     def _hide_card(self) -> None:
         self._popup.hide()
+        self._image_popup.hide()
         self._source = None
 
     def _make_timer(self, interval_ms: int, slot: Callable[[], None]) -> QTimer:

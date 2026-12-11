@@ -13,6 +13,8 @@ from mathix.ui.themes.tokens import Tokens, tokens_for
 
 _name = DARK
 _serif = "serif"
+_interface = "Helvetica"
+_serif_preference: tuple[str, ...] = ()
 
 
 def set_active_theme(name: str) -> None:
@@ -37,6 +39,28 @@ def set_serif_family(family: str) -> None:
     """Remember the serif family chosen at start-up (see ``themes/fonts.py``)."""
     global _serif  # noqa: PLW0603 - one font choice for the whole application
     _serif = family or "serif"
+
+
+def set_interface_family(family: str) -> None:
+    """Remember the font family of the interface (the appearance file can change it)."""
+    global _interface  # noqa: PLW0603 - one font choice for the whole application
+    _interface = family or "Helvetica"
+
+
+def set_serif_preference(families: tuple[str, ...]) -> None:
+    """Remember the serif families to try, best first (empty = the built-in list)."""
+    global _serif_preference  # noqa: PLW0603 - one font choice for the whole application
+    _serif_preference = families
+
+
+def serif_preference() -> tuple[str, ...]:
+    """The serif families the appearance file asked for (empty = use the built-in list)."""
+    return _serif_preference
+
+
+def interface_family() -> str:
+    """The font family of the interface text."""
+    return _interface
 
 
 def serif_family() -> str:

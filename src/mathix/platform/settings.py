@@ -20,6 +20,27 @@ from mathix.i18n import LANGUAGES, SYSTEM_LANGUAGE
 STARTUP_LAST = "last"  # reopen the library used last time
 STARTUP_FOLDER = "folder"  # always open one chosen folder
 STARTUP_MODES = (STARTUP_LAST, STARTUP_FOLDER)
+DEFAULT_ATTACHMENT_FOLDER = "Anexos"
+_BAD_FOLDER_CHARS = set('<>:"|?*\0')
+
+
+def clean_attachment_folder(value: str) -> str:
+    """A folder name inside the library for pasted images, or the default if it is not valid.
+
+    It must be a relative path (``Anexos``, ``midia/imagens``): no drive, no leading ``/``,
+    no ``..`` and none of the characters ``< > : " | ? *``.
+    """
+    text = value.strip().replace("\\", "/")
+    absolute = text.startswith("/")
+    text = text.rstrip("/")
+    parts = [part.strip() for part in text.split("/")]
+    bad = (
+        not text
+        or absolute
+        or any(not part or part in (".", "..") for part in parts)
+        or any(char in _BAD_FOLDER_CHARS or ord(char) < 32 for char in text)
+    )
+    return DEFAULT_ATTACHMENT_FOLDER if bad else "/".join(parts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +58,7 @@ class Settings:
     show_grid: bool = True
     show_line_numbers: bool = True
     show_formula_popup: bool = True  # draw the formula under the cursor in a small card
+    attachment_folder: str = DEFAULT_ATTACHMENT_FOLDER  # pasted images go here (in the library)
     # Appearance
     theme: str = "system"  # "system" (follow the desktop), "dark" or "light"
     ui_font_size: int = 11
@@ -83,10 +105,10 @@ def _clean(name: str, value: Any, default: Any) -> Any:
         return max(low, min(high, value))
     if not isinstance(value, str):
         return default
+    if name == "attachment_folder":
+        value = clean_attachment_folder(value)
     choices = CHOICES.get(name)
-    if choices is not None and value not in choices:
-        return default
-    return value
+    return default if choices is not None and value not in choices else value
 
 
 def settings_from_dict(data: Mapping[str, Any]) -> Settings:

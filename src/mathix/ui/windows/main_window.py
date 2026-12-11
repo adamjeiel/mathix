@@ -26,6 +26,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from mathix.core.attachments import (
+    copy_image_file,
+    image_link,
+    is_image_name,
+    resolve_image_target,
+    save_image_bytes,
+)
 from mathix.core.disk_ops import (
     create_folder,
     create_note,
@@ -55,6 +62,7 @@ from mathix.platform.session import is_inside, load_last_note, save_last_note
 from mathix.platform.settings import STARTUP_FOLDER, Settings
 from mathix.platform.text_file import read_text_file
 from mathix.ui.backup_runner import BackupRunner
+from mathix.ui.dialogs.search_dialog import SearchDialog
 from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel
 from mathix.ui.resources.icons import make_icon
@@ -62,6 +70,7 @@ from mathix.ui.themes.active import serif_family
 from mathix.ui.themes.manager import ThemeManager
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
 from mathix.ui.widgets.formula_popup_controller import FormulaPopupController
+from mathix.ui.widgets.image_viewer import ImageViewer
 from mathix.ui.widgets.status_text import (
     SaveState,
     count_words,
@@ -86,6 +95,8 @@ class MainWindow(QMainWindow):
 
     _closing = False  # True while the close dialog runs (it replaces the save-failed popup)
     _last_save_error = ""
+    _image_viewer: ImageViewer | None = None  # created when the first image is opened
+    _search_dialog: SearchDialog | None = None  # created on the first Ctrl+Shift+F
 
     def __init__(self, parent: QWidget | None = None, *, theme: ThemeManager | None = None) -> None:
         super().__init__(parent)
@@ -109,6 +120,8 @@ class MainWindow(QMainWindow):
         self.editor = MarkdownEditor(self)
         self.math_toolbar = MathToolbarPanel(self)
         self._formula_popup = FormulaPopupController(self.editor)
+        self._formula_popup.set_image_resolver(self._resolve_image)
+        self.editor.set_attachment_saver(self._save_attachment)
 
         # Autosave: created once; every edit in the editor is fed to it.
         self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
@@ -126,7 +139,7 @@ class MainWindow(QMainWindow):
         self.sidebar.settings_requested.connect(self._open_settings)
 
         # Clicking a .md file in the sidebar opens it in the editor
-        self.sidebar.file_selected.connect(self._open_file)
+        self._connect_sidebar_opening()
         self._connect_file_actions()
         self._start_backup_timer()
 
@@ -158,6 +171,7 @@ class MainWindow(QMainWindow):
         if self._theme is not None:
             self.editor.apply_colors(palette_for(self._theme.name))
             self._theme.changed.connect(self._on_theme_changed)
+            self._theme.appearance_problems.connect(self._show_appearance_problems)
         self.editor.set_heading_family(serif_family())  # titles in a serif, like a book
         self._apply_settings(self._settings)
         self._sidebar_host.show_sidebar(animated=False)
@@ -267,6 +281,67 @@ class MainWindow(QMainWindow):
         if lib is not None and lib.root_path.is_dir():
             self._activate_library(lib)
 
+    def _attachment_root(self) -> Path | None:
+        """Where ``Anexos`` is: the library root, or the note's folder for a note outside it."""
+        note = self._current_note_path
+        if note is None:
+            return None
+        library = self._current_library
+        if library is not None and is_inside(note, library.root_path):
+            return library.root_path
+        return note.parent
+
+    def _save_attachment(self, payload: bytes | Path) -> str | None:
+        """Save a pasted image (data or file) in ``Anexos``; return the link for the note."""
+        note, root = self._current_note_path, self._attachment_root()
+        if note is None or root is None:
+            return None
+        folder = self._settings.attachment_folder
+        try:
+            if isinstance(payload, Path):
+                if not is_image_name(payload.name):
+                    return None
+                image = copy_image_file(root, payload, folder)
+            else:
+                image = save_image_bytes(root, payload, folder_name=folder)
+        except (OSError, NoteError) as exc:
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_attach", error=exc))
+            return None
+        return image_link(note, image)
+
+    def _connect_sidebar_opening(self) -> None:
+        """Notes open in the editor; images open at full size in the system viewer."""
+        self.sidebar.file_selected.connect(self._open_file)
+        self.sidebar.image_selected.connect(self._view_image)
+
+    def _open_search(self) -> None:
+        """Ctrl+Shift+F: search the text of every note in the library."""
+        root = self._library_root()
+        if root is None:
+            return
+        if self._search_dialog is None:
+            self._search_dialog = SearchDialog(self)
+            self._search_dialog.open_requested.connect(self._open_search_result)
+        selected = self.editor.selected_text().strip()
+        self._search_dialog.open_for(root, selected if "\n" not in selected else "")
+
+    def _open_search_result(self, path: str, line: int) -> None:
+        """Open the note a search result is in and go to its line."""
+        if self._current_note_path != Path(path):
+            self._open_file(path)
+        if self._current_note_path == Path(path) and line > 0:
+            self.editor.goto_line(line)
+
+    def _view_image(self, path: str) -> None:
+        """Show an image of the library at full size, in Mathix's own viewer."""
+        if self._image_viewer is None:
+            self._image_viewer = ImageViewer(self)
+        if not self._image_viewer.show_image(Path(path)):
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_view_image", path=path))
+
+    def _resolve_image(self, target: str) -> Path | None:
+        return resolve_image_target(target, self._current_note_path, self._attachment_root())
+
     def _reopen_last_note(self) -> None:
         """Open the note that was open last time, if it is still inside the library."""
         last = load_last_note()
@@ -359,6 +434,15 @@ class MainWindow(QMainWindow):
                 self, tr("main.language_restart_title"), tr("main.language_restart_text")
             )
 
+    def _show_appearance_problems(self, problems: list[str]) -> None:
+        """The appearance file was saved with mistakes: say which lines were ignored."""
+        shown = "\n".join(f"- {problem}" for problem in problems[:12])
+        if len(problems) > 12:
+            shown += "\n..."
+        QMessageBox.warning(
+            self, tr("appearance.problems_title"), tr("appearance.problems_text", problems=shown)
+        )
+
     def _on_theme_changed(self, name: str) -> None:
         """The theme switched while the app runs: redraw what Qt does not restyle by itself."""
         self.editor.apply_colors(palette_for(name))
@@ -400,6 +484,8 @@ class MainWindow(QMainWindow):
         self._new_note_shortcut.activated.connect(self._new_note_from_shortcut)
         self._find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
         self._find_shortcut.activated.connect(self.editor.show_find)
+        self._search_shortcut = QShortcut(QKeySequence("Ctrl+Shift+F"), self)
+        self._search_shortcut.activated.connect(self._open_search)
         self._save_shortcut = QShortcut(QKeySequence.StandardKey.Save, self)
         self._save_shortcut.activated.connect(self._save_now)
 

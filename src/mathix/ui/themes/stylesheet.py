@@ -12,12 +12,15 @@ from __future__ import annotations
 from mathix.ui.themes.tokens import Tokens
 
 
-def build_stylesheet(t: Tokens, serif: str = "serif") -> str:
-    """Return the full QSS text for ``t``; ``serif`` is the font family of the titles."""
+def build_stylesheet(t: Tokens, serif: str = "serif", interface: str = "Helvetica") -> str:
+    """Return the full QSS text for ``t``.
+
+    ``serif`` is the font family of the titles and ``interface`` the one of the other text.
+    """
     return f"""
 /* ---- Base ---- */
 QMainWindow, QDialog {{ background-color: {t.canvas}; }}
-QWidget {{ color: {t.text}; font-family: 'Helvetica'; }}
+QWidget {{ color: {t.text}; font-family: '{interface}'; }}
 QWidget:disabled {{ color: {t.text_muted}; }}
 QLabel {{ background: transparent; }}
 QMainWindow::separator {{ background: {t.border}; width: 1px; height: 1px; }}

@@ -129,6 +129,10 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
         from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
+        from mathix.ui.themes.appearance import (  # noqa: PLC0415
+            apply_appearance,
+            load_appearance,
+        )
         from mathix.ui.themes.gruvbox import apply_app_font  # noqa: PLC0415
         from mathix.ui.themes.manager import ThemeManager  # noqa: PLC0415
         from mathix.ui.translations import install_qt_translations  # noqa: PLC0415
@@ -152,10 +156,16 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
             )
             return 1
 
-        # Helvetica font, then the theme the user chose (dark, light or the desktop's)
+        # The appearance file (colors, fonts, title sizes), then the font, then the theme the
+        # user chose (dark, light or the desktop's)
+        appearance = load_appearance()
+        apply_appearance(appearance)
+        for warning in appearance.warnings:
+            get_logger(__name__).warning("appearance file: %s", warning)
         apply_app_font(app)
         theme = ThemeManager(app, load_settings().theme)
         theme.start()
+        theme.watch_appearance_file()
         QApplication.setApplicationName("Mathix")
         QApplication.setDesktopFileName("mathix")  # lets the desktop match window and launcher
         QApplication.setWindowIcon(app_icon())

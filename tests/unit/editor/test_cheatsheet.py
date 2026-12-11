@@ -24,11 +24,15 @@ class TestCheatSheet(unittest.TestCase):
         self.assertGreaterEqual(checked, 12)
 
     def test_unstyled_entries_are_really_unstyled(self) -> None:
-        """Horizontal line and table promise nothing: if Mathix starts styling them, update."""
-        for name in ("Horizontal line", "Table"):
-            entry = next(e for e in ENTRIES if e.name == name)
-            first_line = entry.syntax.splitlines()[0]
-            self.assertEqual(scan_line(first_line, NORMAL)[0], [], name)
+        """Entries without a style promise nothing: if Mathix starts styling them, update."""
+        for entry in ENTRIES:
+            if entry.style is None and entry.name == "Formula parts":
+                continue
+            if entry.style is None:
+                first_line = entry.syntax.splitlines()[0]
+                if first_line.startswith(("Ctrl", "F2", "Del")):
+                    continue
+                self.assertEqual(scan_line(first_line, NORMAL)[0], [], entry.name)
 
     def test_the_essentials_are_listed(self) -> None:
         names = {entry.name for entry in ENTRIES}

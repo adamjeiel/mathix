@@ -13,6 +13,9 @@
 - **Your notes are ordinary `.md` files** in ordinary folders. Mathix reads the disk as it is: move or edit files with any other program and Mathix simply shows them.
 - **Formulas drawn where you write them.** Type `$x^2$` or `$$\frac{a}{b}$$` and rest the text cursor or the mouse on it: a popup shows the formula typeset like a LaTeX document, including matrices, `cases` and aligned equations. The file keeps the plain text.
 - **A symbol panel** (Greek letters, integrals, sums, limits, sets, arrows...) that inserts LaTeX at the cursor.
+- **Your look in one file.** Colors, fonts and title sizes live in a commented `appearance.toml` (Settings > Appearance > "Edit appearance file"); saving it updates the open window.
+- **Search everywhere.** Ctrl+Shift+F searches the text of every note, ignoring case and accents, and opens the match at its line.
+- **Images.** Paste a screenshot: it is saved in an attachments folder (configurable) and linked as normal Markdown, with a preview card.
 - **Safe by design.** Autosave with atomic writes, a warning (never a lost text) when a note changes on disk behind your back, deletes go to the system trash, and automatic `.zip` backups of your notes.
 - **Native and offline.** Qt Widgets (PySide6): no Electron, no web view, no account, no network.
 - **Four languages:** English, Português (Brasil), Español and Deutsch.
