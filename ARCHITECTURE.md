@@ -42,6 +42,7 @@ mathix/
 ├── CHANGELOG.md, RELEASE-NOTES.md  what changed; the text of the current release
 ├── pyproject.toml                  packaging, dependencies, Ruff, mypy and pytest settings
 ├── docs/
+│   ├── user-guide.md, user-guide.pt-BR.md   shortcuts, writing code and formulas, where files live
 │   ├── decisions/                  architecture decision records (why things are as they are)
 │   └── development/                scope, design system, UI spec, translations, release steps
 ├── packaging/
@@ -73,8 +74,8 @@ mathix/
 │   │   ├── panels/                 sidebar (file tree) and symbol toolbar
 │   │   ├── dialogs/                Settings, Search in all notes
 │   │   ├── widgets/                formula and image popups, image viewer, compact sidebar
-│   │   ├── themes/                 design tokens, style sheet, appearance file, fonts
-│   │   └── resources/              icons (drawn in code and PNG) and optional fonts
+│   │   ├── themes/                 design tokens, style sheet, appearance file, color schemes, fonts
+│   │   └── resources/              icons (drawn in code and PNG), color scheme files (themes/*.toml), optional fonts
 │   └── platform/                   paths, atomic writes, backups, settings, desktop launcher,
 │                                   instance lock, session (last note), text files
 └── tests/
@@ -169,6 +170,8 @@ Pasting an image (Ctrl+V with image data, or image files copied from a file mana
 
 Every color, the fonts and the title sizes are in one commented file, `appearance.toml` in the config folder, that the user edits (Settings opens it). `ui/themes/appearance.py` (no Qt) reads it with `tomllib`, checks every value (wrong ones are ignored and reported) and installs the result into `tokens.py` (interface colors) and `editor/palette.py` (editor colors) before any window exists. `ThemeManager` watches the file and repaints the open window when it is saved. The defaults stay in the code; the file only overrides them.
 
+**Color schemes.** `ui/themes/presets.py` (no Qt) lists the ready-made looks: Gruvbox is the generated default, the others are complete `appearance.toml` files in `ui/resources/themes/`. Applying one writes it over the user's file (the old one is kept as `appearance.toml.bak`), so the file stays the single place where the look is defined. To add a scheme: add its `.toml` (every key of the generated file), list it in `PRESETS`; the tests check that it is complete, valid and readable.
+
 ## Native Qt Editor Strategy
 
 Using standard Qt Widgets (`QPlainTextEdit` or customized text widgets) with syntax highlighting and direct rendering, avoiding WebEngine or embedded web views.
@@ -217,7 +220,7 @@ Planned: packaged as a Flatpak application to ensure dependency isolation and ea
 6. **Phase 6 (Formula rendering):** Find the formula at the cursor, renderer with grid environments, popup. (COMPLETE; the timing values may be tuned after real use)
 7. **Phase 7 (Release):** Language selector, `.desktop` launcher, version 0.1.0 and GitHub release. (COMPLETE in 0.1.0)
 8. **Phase 8 (0.1.1):** Audit fixes, light theme, `.deb` package. (COMPLETE)
-9. **Phase 9 (0.1.2):** Images, search in all notes, appearance file. (Windows installer: built by CI, waiting for manual testing on Windows.)
+9. **Phase 9 (0.1.2):** Images, search in all notes, appearance file. (COMPLETE in 0.1.2, including the Windows installer.)
 
 ## Features Not Yet Implemented
 

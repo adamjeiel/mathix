@@ -38,6 +38,13 @@ from mathix.platform.settings import (
     clean_attachment_folder,
 )
 from mathix.ui.themes.appearance import appearance_path, ensure_appearance_file
+from mathix.ui.themes.presets import (
+    PRESETS,
+    apply_preset,
+    backup_path,
+    current_preset_id,
+    preset_by_id,
+)
 from mathix.ui.themes.resolve import THEME_CHOICES
 from mathix.ui.widgets.cheatsheet_html import cheatsheet_html
 
@@ -231,6 +238,7 @@ class SettingsDialog(QDialog):
         form.addRow(tr("settings.ui_font_size"), self._ui_font_size)
         form.addRow(self._sidebar_compact)
         form.addRow(tr("settings.sidebar_delay"), self._sidebar_delay)
+        form.addRow(tr("settings.preset"), self._build_preset_row())
         open_file = QPushButton(tr("settings.appearance_open_file"))
         open_file.clicked.connect(self._open_appearance_file)
         form.addRow(tr("settings.appearance_file"), open_file)
@@ -240,6 +248,44 @@ class SettingsDialog(QDialog):
         file_hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         form.addRow(file_hint)
         return page
+
+    def _build_preset_row(self) -> QWidget:
+        """The color scheme list with its Apply button (this acts at once, not on OK)."""
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._preset = QComboBox()
+        current = current_preset_id()
+        if current is None:  # the file holds the user's own colors: show that, change nothing
+            self._preset.addItem(tr("settings.preset_custom"), None)
+        for preset in PRESETS:
+            self._preset.addItem(preset.name, preset.id)
+        self._preset.setCurrentIndex(max(0, self._preset.findData(current)))
+        apply_button = QPushButton(tr("settings.preset_apply"))
+        apply_button.clicked.connect(self._apply_preset)
+        layout.addWidget(self._preset, 1)
+        layout.addWidget(apply_button)
+        return row
+
+    def _apply_preset(self) -> None:
+        """Write the chosen color scheme as the appearance file; Mathix repaints by itself."""
+        preset_id = self._preset.currentData()
+        if preset_id is None:  # the "custom" entry stands for the file as it is
+            return
+        preset = preset_by_id(preset_id)
+        path = appearance_path()
+        if path.exists() and current_preset_id(path) is None:  # the user's own edits would go
+            answer = QMessageBox.question(
+                self,
+                tr("settings.preset"),
+                tr("settings.preset_confirm", name=preset.name, backup=backup_path(path).name),
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        try:
+            apply_preset(preset.id, path)
+        except OSError as exc:
+            QMessageBox.warning(self, tr("common.error"), tr("settings.preset_error", error=exc))
 
     def _open_appearance_file(self) -> None:
         """Open the appearance file in the user's text editor (created with defaults first)."""

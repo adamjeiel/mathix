@@ -1,6 +1,6 @@
 # Release checklist
 
-Steps to publish a version (example: `0.1.1`). The version is written in one place only:
+Steps to publish a version (example: `0.1.2`). The version is written in one place only:
 `__version__` in `src/mathix/__init__.py` (`pyproject.toml` reads it from there).
 
 ## 1. Prepare
@@ -66,6 +66,9 @@ tests on a machine without PySide6, so this list is what covers them.
       sidebar, editor, icons and the Markdown reference.
 - [ ] Look at the checkboxes in Settings: checked and unchecked are easy to tell apart.
 - [ ] The compact sidebar opens when the mouse touches the left edge and hides after a moment.
+- [ ] Settings > Appearance > Color scheme: apply each scheme in dark and light; the window
+      repaints at once; with edits in the file a question appears and `appearance.toml.bak`
+      is created; applying Gruvbox restores the default look.
 - [ ] Settings > Appearance > "Edit appearance file": the file opens; change `h1_scale` and a
       color, save, and the open window changes by itself; a wrong value shows a warning
       listing the ignored lines.

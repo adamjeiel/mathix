@@ -1,0 +1,108 @@
+# Mathix appearance. Change a value, save the file, and Mathix updates by itself.
+# Delete a line to go back to its default. A wrong value is ignored with a warning.
+# Colors are "#rrggbb" (a few also accept rgba(r, g, b, alpha)).
+
+[fonts]
+# font of buttons, menus, lists and the editor text
+interface = "Helvetica"
+# fonts for titles, best first; the first one installed is used
+serif = ["Source Serif 4", "Source Serif Pro", "Source Serif", "Noto Serif", "DejaVu Serif", "Liberation Serif", "Georgia", "Times New Roman"]
+
+[titles]
+# size of # and ## titles, in times the normal text size
+h1_scale = 1.9
+h2_scale = 1.45
+
+# ---- dark theme: the interface (Clean Slate & Royal Blue) ----
+[dark.interface]
+chrome = "#101622"
+panel = "#161f30"
+canvas = "#1b263b"
+raised = "#25344f"
+raised_hover = "#314466"
+border = "#2e3f5c"
+text = "#e6edf7"
+text_strong = "#ffffff"
+text_muted = "#94a6c4"
+accent = "#3b82f6"
+accent_soft = "rgba(59, 130, 246, 0.18)"
+on_accent = "#ffffff"
+title = "#60a5fa"
+folder = "#3b82f6"
+select_bg = "rgba(59, 130, 246, 0.20)"
+select_fg = "#93c5fd"
+success = "#22c55e"
+danger = "#ef4444"
+radius = 6
+radius_small = 4
+
+# ---- dark theme: the editor (Clean Slate & Royal Blue) ----
+[dark.editor]
+background = "#1b263b"
+text = "#e6edf7"
+selection = "#2d4269"
+grid = "#24334d"
+rule = "#283957"
+margin = "#ef4444"
+gutter = "#161f30"
+line_numbers = "#7d90b0"
+heading = "#f87171"
+bold = "#ffffff"
+italic = "#cbd5e1"
+marker = "#8a9bb8"
+list_marker = "#3b82f6"
+quote = "#a5b6d1"
+link = "#2563eb"
+external_link = "#60a5fa"
+image = "#f472b6"
+math = "#93c5fd"
+math_bg = "#161f30"
+code = "#60a5fa"
+code_bg = "#141d2e"
+
+# ---- light theme: the interface (Screenshot Match - Ice & Royal Blue) ----
+[light.interface]
+chrome = "#d8e3f0"
+panel = "#e7eef6"
+canvas = "#ffffff"
+raised = "#dbe5f0"
+raised_hover = "#cad8e8"
+border = "#c5d3e3"
+text = "#1e293b"
+text_strong = "#0f172a"
+text_muted = "#64748b"
+accent = "#1d4ed8"
+accent_soft = "rgba(29, 78, 216, 0.14)"
+on_accent = "#ffffff"
+title = "#1d4ed8"
+folder = "#1d4ed8"
+select_bg = "rgba(29, 78, 216, 0.14)"
+select_fg = "#1d4ed8"
+success = "#16a34a"
+danger = "#dc2626"
+radius = 6
+radius_small = 4
+
+# ---- light theme: the editor (Screenshot Match - Clean Ruled Page) ----
+[light.editor]
+background = "#ffffff"
+text = "#1e293b"
+selection = "#dbeafe"
+grid = "#dce7f3"
+rule = "#d6e2f0"
+margin = "#ef4444"
+gutter = "#ffffff"
+line_numbers = "#94a3b8"
+heading = "#b91c1c"
+bold = "#0f172a"
+italic = "#334155"
+marker = "#64748b"
+list_marker = "#2563eb"
+quote = "#2563eb"
+link = "#1d4ed8"
+external_link = "#2563eb"
+image = "#be185d"
+math = "#1e293b"
+math_bg = "#ffffff"
+code = "#1d4ed8"
+code_bg = "#f1f5f9"

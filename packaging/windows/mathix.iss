@@ -1,5 +1,5 @@
 ; Inno Setup script for the Mathix installer. build.ps1 passes the version:
-;   ISCC /DMathixVersion=0.1.2 mathix.iss
+;   ISCC /DMathixVersion=X.Y.Z mathix.iss
 ; It installs for the current user only (no administrator rights needed), so it also
 ; works on a work computer. The notes are never touched by installing or uninstalling.
 #ifndef MathixVersion

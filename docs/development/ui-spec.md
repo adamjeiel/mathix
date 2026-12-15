@@ -61,6 +61,14 @@ What the Mathix window does and how it behaves. The look itself (colors, radii, 
   it is saved (a file watcher with a 400 ms wait). Missing lines keep the default; a wrong
   value is ignored and listed in a warning. Colors are `#rrggbb`; only `accent_soft` and
   `select_bg` accept `rgba(...)`.
+- **Color schemes:** Settings > Appearance > Color scheme lists Gruvbox (the generated default)
+  and four complete `appearance.toml` files shipped in `ui/resources/themes/` (Catppuccin,
+  E-Ink, Ecology Green, Gran Turismo). **Apply** acts at once (not on OK): it writes the scheme
+  over the appearance file and keeps the previous one as `appearance.toml.bak`; the file
+  watcher repaints. A confirmation is asked only when the file holds the user's own values
+  (no scheme matches). The list shows "Custom (your file)" first in that case. A scheme is
+  recognised by its values, not its comments (`ui/themes/presets.py`, no Qt). Scheme names are
+  proper names and are not translated.
 
 ## 5. Formula popup (decision: `docs/decisions/0002-latex-rendering-engine.md`)
 - **What:** a formula between `$...$` or `$$...$$` is drawn as an image in a small card just

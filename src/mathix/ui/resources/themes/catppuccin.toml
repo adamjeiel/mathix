@@ -1,0 +1,108 @@
+# Mathix appearance. Change a value, save the file, and Mathix updates by itself.
+# Delete a line to go back to its default. A wrong value is ignored with a warning.
+# Colors are "#rrggbb" (a few also accept rgba(r, g, b, alpha)).
+
+[fonts]
+# font of buttons, menus, lists and the editor text
+interface = "Helvetica"
+# fonts for titles, best first; the first one installed is used
+serif = ["Source Serif 4", "Source Serif Pro", "Source Serif", "Noto Serif", "DejaVu Serif", "Liberation Serif", "Georgia", "Times New Roman"]
+
+[titles]
+# size of # and ## titles, in times the normal text size
+h1_scale = 1.9
+h2_scale = 1.45
+
+# ---- dark theme: the interface (Catppuccin Mocha) ----
+[dark.interface]
+chrome = "#11111b"
+panel = "#181825"
+canvas = "#1e1e2e"
+raised = "#313244"
+raised_hover = "#45475a"
+border = "#45475a"
+text = "#cdd6f4"
+text_strong = "#f5e0dc"
+text_muted = "#a6adc8"
+accent = "#cba6f7"
+accent_soft = "rgba(203, 166, 247, 0.16)"
+on_accent = "#11111b"
+title = "#f5c2e7"
+folder = "#89b4fa"
+select_bg = "rgba(203, 166, 247, 0.18)"
+select_fg = "#cba6f7"
+success = "#a6e3a1"
+danger = "#f38ba8"
+radius = 8
+radius_small = 6
+
+# ---- dark theme: the editor (Catppuccin Mocha) ----
+[dark.editor]
+background = "#1e1e2e"
+text = "#cdd6f4"
+selection = "#45475a"
+grid = "#2a2b3d"
+rule = "#313244"
+margin = "#f38ba8"
+gutter = "#181825"
+line_numbers = "#7f849c"
+heading = "#cba6f7"
+bold = "#f5e0dc"
+italic = "#f2cdcd"
+marker = "#9399b2"
+list_marker = "#fab387"
+quote = "#bac2de"
+link = "#89dceb"
+external_link = "#89b4fa"
+image = "#f5c2e7"
+math = "#f9e2af"
+math_bg = "#252638"
+code = "#a6e3a1"
+code_bg = "#181825"
+
+# ---- light theme: the interface (Catppuccin Latte) ----
+[light.interface]
+chrome = "#dce0e8"
+panel = "#e6e9ef"
+canvas = "#eff1f5"
+raised = "#ccd0da"
+raised_hover = "#bcc0cc"
+border = "#acb0be"
+text = "#4c4f69"
+text_strong = "#1e2030"
+text_muted = "#6c6f85"
+accent = "#8839ef"
+accent_soft = "rgba(136, 57, 239, 0.14)"
+on_accent = "#eff1f5"
+title = "#ea76cb"
+folder = "#1e66f5"
+select_bg = "#8839ef"
+select_fg = "#eff1f5"
+success = "#40a02b"
+danger = "#d20f39"
+radius = 8
+radius_small = 6
+
+# ---- light theme: the editor (Catppuccin Latte) ----
+[light.editor]
+background = "#eff1f5"
+text = "#4c4f69"
+selection = "#bcc0cc"
+grid = "#dfe3ec"
+rule = "#d4d8e2"
+margin = "#e64553"
+gutter = "#e6e9ef"
+line_numbers = "#7c7f93"
+heading = "#8839ef"
+bold = "#1e2030"
+italic = "#dd7878"
+marker = "#8c8fa1"
+list_marker = "#fe640b"
+quote = "#5c5f77"
+link = "#04a5e5"
+external_link = "#1e66f5"
+image = "#ea76cb"
+math = "#df8e1d"
+math_bg = "#e6e9ef"
+code = "#40a02b"
+code_bg = "#e0e3ec"

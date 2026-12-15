@@ -58,6 +58,7 @@ mathix = [
   "ui/resources/fonts/*.ttf",
   "ui/resources/fonts/*.otf",
   "ui/resources/fonts/OFL*.txt",
+  "ui/resources/themes/*.toml",
   "i18n/locales/*.json",
 ]
 

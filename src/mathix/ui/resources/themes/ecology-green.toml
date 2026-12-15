@@ -1,0 +1,108 @@
+# Mathix appearance. Change a value, save the file, and Mathix updates by itself.
+# Delete a line to go back to its default. A wrong value is ignored with a warning.
+# Colors are "#rrggbb" (a few also accept rgba(r, g, b, alpha)).
+
+[fonts]
+# font of buttons, menus, lists and the editor text
+interface = "Helvetica"
+# fonts for titles, best first; the first one installed is used
+serif = ["Source Serif 4", "Source Serif Pro", "Source Serif", "Noto Serif", "DejaVu Serif", "Liberation Serif", "Georgia", "Times New Roman"]
+
+[titles]
+# size of # and ## titles, in times the normal text size
+h1_scale = 1.9
+h2_scale = 1.45
+
+# ---- dark theme: the interface (Ecology Green - Sobrio / Pine & Moss) ----
+[dark.interface]
+chrome = "#161d19"
+panel = "#1c2520"
+canvas = "#222c26"
+raised = "#2d3a32"
+raised_hover = "#39493f"
+border = "#38473e"
+text = "#dde5df"
+text_strong = "#f1f5f2"
+text_muted = "#95a69c"
+accent = "#7da68b"
+accent_soft = "rgba(125, 166, 139, 0.16)"
+on_accent = "#141c17"
+title = "#97bda3"
+folder = "#8ab097"
+select_bg = "rgba(125, 166, 139, 0.18)"
+select_fg = "#b4d1bd"
+success = "#7da68b"
+danger = "#c97463"
+radius = 8
+radius_small = 6
+
+# ---- dark theme: the editor (Ecology Green - Sobrio / Pine & Moss) ----
+[dark.editor]
+background = "#222c26"
+text = "#dde5df"
+selection = "#35473c"
+grid = "#2a372f"
+rule = "#303e35"
+margin = "#b36b59"
+gutter = "#1c2520"
+line_numbers = "#7e9186"
+heading = "#9ec2a9"
+bold = "#f1f5f2"
+italic = "#c3d1c8"
+marker = "#84968b"
+list_marker = "#7da68b"
+quote = "#a3b5aa"
+link = "#78a399"
+external_link = "#789ca3"
+image = "#c4946e"
+math = "#98bfa5"
+math_bg = "#1c2520"
+code = "#89b397"
+code_bg = "#19211c"
+
+# ---- light theme: the interface (Ecology Green - Sobrio / Sage & Linen) ----
+[light.interface]
+chrome = "#dde4de"
+panel = "#e8eee9"
+canvas = "#f4f7f4"
+raised = "#d4ddd6"
+raised_hover = "#c5d1c8"
+border = "#b8c7bc"
+text = "#233028"
+text_strong = "#131c17"
+text_muted = "#5e7064"
+accent = "#3d6b52"
+accent_soft = "rgba(61, 107, 82, 0.14)"
+on_accent = "#f4f7f4"
+title = "#2f5742"
+folder = "#3d6b52"
+select_bg = "rgba(61, 107, 82, 0.15)"
+select_fg = "#274a37"
+success = "#3b6e4c"
+danger = "#a84c3e"
+radius = 8
+radius_small = 6
+
+# ---- light theme: the editor (Ecology Green - Sobrio / Sage & Linen) ----
+[light.editor]
+background = "#f4f7f4"
+text = "#233028"
+selection = "#d4e3d9"
+grid = "#e3ebe5"
+rule = "#d7e2da"
+margin = "#ba6d5c"
+gutter = "#e9efea"
+line_numbers = "#74877a"
+heading = "#2c543f"
+bold = "#131c17"
+italic = "#374a3e"
+marker = "#75877b"
+list_marker = "#3d6b52"
+quote = "#4b5e52"
+link = "#2f6152"
+external_link = "#355c69"
+image = "#8f633e"
+math = "#2c543f"
+math_bg = "#e8eee9"
+code = "#356149"
+code_bg = "#e6ede8"

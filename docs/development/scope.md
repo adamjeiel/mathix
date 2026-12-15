@@ -34,8 +34,7 @@ light theme: Settings > Appearance > Theme (follow the system, dark or light), a
 (`ui/themes/manager.py`). Small conveniences: reopen the last note, `mathix note.md`, editor
 notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in the note (Ctrl+F), AppStream metadata, `.deb` checksum.
 
-## v0.1.2 (in progress)
-Done:
+## v0.1.2 (released)
 - **Images in notes:** paste an image or an image file, saved in the attachments folder (Settings,
   default `Anexos`) and linked as `![](Anexos/img.png)`; a card shows it under the cursor or
   pointer; the file tree lists images and a click opens them in Mathix's viewer.
@@ -45,10 +44,14 @@ Done:
 - **Code with apostrophes:** `'code'` and triple-apostrophe blocks next to the usual backticks.
 - **More Markdown styling:** quote marks, task boxes, horizontal rules, table bars, clearer code.
 
-A Windows installer (`.exe`, per user) and a portable `.zip` are built by GitHub Actions
-(`packaging/windows/`). They are not code-signed and the Windows version has had little manual
-testing. Known gap: backups still copy only `.md`
-files, so images are not in them.
+- **Windows package:** a per-user installer (`.exe`) and a portable `.zip`, built by GitHub
+  Actions (`packaging/windows/`). Not code-signed.
+
+Known gap: backups still copy only `.md` files, so images are not in them (planned for 0.1.3).
+
+## v0.1.3 (in progress)
+- **Color schemes:** Gruvbox plus Catppuccin, E-Ink, Ecology Green and Gran Turismo, chosen in
+  Settings > Appearance and applied over the appearance file.
 
 ## Next (v0.2)
 Colored multi-tags on folders; `[[Note]]` links;

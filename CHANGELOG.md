@@ -5,7 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Work towards 0.1.2.
+### Added
+- **Color schemes.** Settings > Appearance > Color scheme: Gruvbox (default), Catppuccin, E-Ink,
+  Ecology Green and Gran Turismo, each with a dark and a light version. Applying one writes it as
+  your `appearance.toml` (asking first if the file holds your own edits, and keeping the old file
+  as `appearance.toml.bak`); you can keep editing it by hand afterwards.
+
+### Changed
+- The README and the user guide mention the color schemes.
+
+## [0.1.2] - 2026-12-15
+
+Images in notes, search in all notes, an editable appearance file, code with apostrophes and
+a Windows installer.
 
 ### Added
 - **Windows installer.** `Mathix-<version>-setup.exe` installs for the current user only (no
@@ -44,6 +56,9 @@ Work towards 0.1.2.
   rules of `ARCHITECTURE.md`.
 
 ### Changed
+- The README is now a short front page (what it is, install, first steps). Shortcuts, writing
+  code and formulas, where files are stored and installing from source moved to
+  `docs/user-guide.md` (and `docs/user-guide.pt-BR.md`).
 - Documentation brought up to date: `ARCHITECTURE.md` (real directory tree, new sections),
   `docs/development/ui-spec.md` rewritten by topic, scope, release checklist grouped by area,
   both READMEs.
@@ -166,6 +181,7 @@ First release: the MVP described in `docs/development/scope.md`.
 - The unused topbar module and its test (its buttons now live in the sidebar footer).
 - Unused legacy code: folder, note and tag services and JSON repositories, and their models.
 
-[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.2
 [0.1.1]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.1
 [0.1.0]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.0

@@ -6,7 +6,8 @@ No other file should contain a color, a radius or a font size of its own.
 
 The user can override these defaults, and the editor colors in `editor/palette.py`, from
 `appearance.toml` (see `ui-spec.md`, section "Theme and appearance"). The defaults stay here in
-the code; the file only changes what it lists.
+the code; the file only changes what it lists. Ready-made schemes (Catppuccin, E-Ink, Ecology
+Green, Gran Turismo) are complete copies of that file in `ui/resources/themes/`.
 
 ## Principles
 1. **Depth through surfaces, not through effects.** Qt style sheets have no shadows, so four
