@@ -14,7 +14,6 @@ from mathix.core.attachments import (
     copy_image_file,
     image_link,
     is_image_name,
-    markdown_image,
     new_image_name,
     resolve_image_target,
     save_image_bytes,
@@ -96,11 +95,6 @@ def test_link_is_relative_to_the_note(tmp_path: Path) -> None:
     assert image_link(tmp_path / "n.md", image) == "Anexos/a%20b.png"
     deep = tmp_path / "Estudos" / "Calculo" / "n.md"
     assert image_link(deep, image) == "../../Anexos/a%20b.png"
-
-
-def test_markdown_image() -> None:
-    assert markdown_image("Anexos/a.png") == "![](Anexos/a.png)"
-    assert markdown_image("a.png", "foto") == "![foto](a.png)"
 
 
 @pytest.fixture

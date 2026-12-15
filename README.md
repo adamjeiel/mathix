@@ -13,9 +13,9 @@
 - **Your notes are ordinary `.md` files** in ordinary folders. Mathix reads the disk as it is: move or edit files with any other program and Mathix simply shows them.
 - **Formulas drawn where you write them.** Type `$x^2$` or `$$\frac{a}{b}$$` and rest the text cursor or the mouse on it: a popup shows the formula typeset like a LaTeX document, including matrices, `cases` and aligned equations. The file keeps the plain text.
 - **A symbol panel** (Greek letters, integrals, sums, limits, sets, arrows...) that inserts LaTeX at the cursor.
-- **Your look in one file.** Colors, fonts and title sizes live in a commented `appearance.toml` (Settings > Appearance > "Edit appearance file"); saving it updates the open window.
+- **Images.** Paste a screenshot or an image file: it is saved in an attachments folder of your library (`Anexos` by default, configurable) and linked as normal Markdown, `![](Anexos/img.png)`. Rest the cursor on the link to see the picture; click the image in the file tree to open it at full size.
 - **Search everywhere.** Ctrl+Shift+F searches the text of every note, ignoring case and accents, and opens the match at its line.
-- **Images.** Paste a screenshot: it is saved in an attachments folder (configurable) and linked as normal Markdown, with a preview card.
+- **Your look in one file.** Colors, fonts and title sizes live in a commented `appearance.toml` (Settings > Appearance > "Edit appearance file"); saving it updates the open window.
 - **Safe by design.** Autosave with atomic writes, a warning (never a lost text) when a note changes on disk behind your back, deletes go to the system trash, and automatic `.zip` backups of your notes.
 - **Native and offline.** Qt Widgets (PySide6): no Electron, no web view, no account, no network.
 - **Four languages:** English, Português (Brasil), Español and Deutsch.
@@ -32,6 +32,12 @@ sudo apt install ./mathix_0.1.1_amd64.deb
 ```
 
 Mathix then appears in your app menu, or start it with `mathix`. Remove it with `sudo apt remove mathix`. The package is built for Ubuntu 24.04 (Python 3.12); for another Python version, build it yourself with `./packaging/deb/build-deb.sh`.
+
+### Windows 10 / 11
+
+Download `Mathix-<version>-setup.exe` from the [latest release](https://github.com/adamjeiel/mathix/releases/latest) and run it. It installs for your user only (no administrator rights) and adds a Start menu entry. Windows may say "Windows protected your PC" because the installer is not code-signed: choose **More info**, then **Run anyway**. If you cannot install programs, download `Mathix-<version>-windows-portable.zip` instead, extract it anywhere and run `mathix.exe`. Uninstalling never touches your notes. Settings live in `%APPDATA%\mathix`, logs and cache in `%LOCALAPPDATA%\mathix`.
+
+The Windows version is new and has been tested less than the Linux one; please [report](https://github.com/adamjeiel/mathix/issues) anything odd.
 
 ### From source
 
@@ -79,7 +85,15 @@ Other options: `mathix --version`, `mathix --help`.
 | Ctrl+B / Ctrl+I | Bold / italic for the selected text |
 | Ctrl+\ | Show or hide the sidebar |
 | Ctrl+Enter | Draw the formula under the cursor right away |
+| Ctrl+F | Find in the open note |
+| Ctrl+Shift+F | Search in all notes |
+| Ctrl + wheel, Ctrl+`+` / `-` / `0` | Zoom the text, reset the zoom |
 | F2 / Del | Rename / move to trash (in the sidebar) |
+
+### Writing code and images
+
+- Code: `` `inline` `` and fenced blocks with three backticks, or, on keyboards where the backtick is a dead key (like the Brazilian ABNT2), `'inline'` and blocks fenced with three apostrophes. An apostrophe only starts code after a space or punctuation, so `it's` and `d'água` stay plain text.
+- Images: paste with Ctrl+V. The link is relative to the note, so the files keep working in any other Markdown program. Backups do not include images yet.
 
 ### Formulas
 
@@ -95,7 +109,9 @@ Other options: `mathix --version`, `mathix --help`.
 | --- | --- |
 | Your notes | The library folder you chose |
 | Backups | `~/.mathix/backups/<library>/` (outside the library; changeable in Settings) |
-| Settings | `~/.config/mathix/config.json` |
+| Settings | `~/.config/mathix/config.json` (Windows: `%APPDATA%\mathix\config.json`) |
+| Colors, fonts, title sizes | `appearance.toml` in the same folder as the settings (created by the button in Settings) |
+| Pasted images | The attachments folder inside your library (`Anexos` by default) |
 
 ## For developers
 
@@ -108,7 +124,7 @@ pre-commit install
 ruff check src tests          # lint
 ruff format --check src tests # formatting
 mypy src                      # types
-pytest                        # tests (QT_QPA_PLATFORM=offscreen on a server)
+pytest                        # tests (QT_QPA_PLATFORM=offscreen on a server; the window tests are skipped without PySide6)
 ```
 
 - Python 3.11+, PySide6 (Qt Widgets), matplotlib (formula drawing only), pytest, Ruff, mypy.
@@ -123,14 +139,15 @@ mathix/
 ├── src/mathix/
 │   ├── app.py, __main__.py   start-up and command-line options
 │   ├── i18n/                 translations (English, Português, Español, Deutsch)
-│   ├── core/                 libraries and safe operations on notes and folders
+│   ├── core/                 libraries, safe operations on notes and folders, images, search
 │   ├── editor/               Markdown editor, highlighting, autosave
 │   ├── math/                 LaTeX, symbols, formula under the cursor, formula drawing
-│   ├── ui/                   windows, panels, dialogs, themes
+│   ├── ui/                   windows, panels, dialogs, popups, themes and the appearance file
 │   └── platform/             paths, atomic writes, backups, settings, desktop launcher
-├── tests/unit/               unit and interface tests
+├── tests/                    unit, integration and window tests
 ├── docs/                     decisions and development notes
-└── packaging/flatpak/        (planned)
+├── packaging/                .deb and Windows installer builds, AppStream metadata, Flatpak (planned)
+└── scripts/                  small developer tools
 ```
 
 ## Principles

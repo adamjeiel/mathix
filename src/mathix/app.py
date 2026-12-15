@@ -58,15 +58,15 @@ def _icon_files() -> dict[int, Path]:
     return files
 
 
-def _run_option(args: list[str]) -> int | None:
-    """Handle ``--version``, ``--help`` and the launcher options; ``None`` if there is none."""
-    if "--version" in args:
-        print(f"{__app_name__} {__version__}")
-        return 0
-    if "--help" in args or "-h" in args:
-        print(HELP_TEXT, end="")
-        return 0
-    if "--install-desktop" in args:
+def _run_launcher_option(args: list[str]) -> int | None:
+    """Handle ``--install-desktop`` and ``--uninstall-desktop`` (Linux only)."""
+    installing = "--install-desktop" in args
+    if not installing and "--uninstall-desktop" not in args:
+        return None
+    if not sys.platform.startswith("linux"):
+        print("The application menu entry is a Linux feature; the Windows installer adds its own.")
+        return 1
+    if installing:
         command = [sys.executable, "-m", "mathix"]
         try:
             written = install_launcher(command, _icon_files())
@@ -77,11 +77,20 @@ def _run_option(args: list[str]) -> int | None:
         for path in written:
             print(f"  {path}")
         return 0
-    if "--uninstall-desktop" in args:
-        removed = uninstall_launcher(ICON_SIZES)
-        print(f"Removed {len(removed)} file(s) from the application menu.")
+    removed = uninstall_launcher(ICON_SIZES)
+    print(f"Removed {len(removed)} file(s) from the application menu.")
+    return 0
+
+
+def _run_option(args: list[str]) -> int | None:
+    """Handle ``--version``, ``--help`` and the launcher options; ``None`` if there is none."""
+    if "--version" in args:
+        print(f"{__app_name__} {__version__}")
         return 0
-    return None
+    if "--help" in args or "-h" in args:
+        print(HELP_TEXT, end="")
+        return 0
+    return _run_launcher_option(args)
 
 
 def report_startup_error(exc: BaseException, qt_app: object | None) -> None:

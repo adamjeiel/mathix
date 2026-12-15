@@ -27,7 +27,7 @@ mypy src
 pytest
 ```
 
-All of these also run automatically in GitHub Actions.
+All of these also run automatically in GitHub Actions. Tests that open windows are skipped when PySide6 is not installed, so run the whole suite on a machine that has it. `tests/unit/test_architecture.py` fails if an import breaks the dependency rules of `ARCHITECTURE.md`.
 
 ## Style in one minute
 

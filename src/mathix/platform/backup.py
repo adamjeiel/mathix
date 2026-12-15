@@ -24,7 +24,6 @@ from mathix.platform.paths import default_backup_dir
 
 NOTE_SUFFIX = ".md"
 DEFAULT_KEEP = 10
-DEFAULT_INTERVAL_MINUTES = 10
 MANIFEST_NAME = "manifest.json"  # what the newest backup contained (not a .zip)
 
 

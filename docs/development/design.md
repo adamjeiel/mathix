@@ -4,6 +4,10 @@ All visual values live in `src/mathix/ui/themes/tokens.py`. The application styl
 generated from them (`stylesheet.py`) and the icons are drawn in `ui/resources/icon_art.py`.
 No other file should contain a color, a radius or a font size of its own.
 
+The user can override these defaults, and the editor colors in `editor/palette.py`, from
+`appearance.toml` (see `ui-spec.md`, section "Theme and appearance"). The defaults stay here in
+the code; the file only changes what it lists.
+
 ## Principles
 1. **Depth through surfaces, not through effects.** Qt style sheets have no shadows, so four
    flat levels carry the hierarchy: `chrome` (frame: sidebar, status bar, symbol panel)

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QDir, QModelIndex, QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QDir, QModelIndex, QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileSystemModel,
@@ -66,7 +66,7 @@ class SidebarPanel(QWidget):
     open_note_requested = Signal()
     settings_requested = Signal()
 
-    def __init__(self, parent: QWidget | None = None, *, typing_idle_ms: int = 1000) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
@@ -86,11 +86,6 @@ class SidebarPanel(QWidget):
         self._tree_view.setIconSize(QSize(16, 16))
         layout.addWidget(self._tree_view, stretch=1)
         layout.addWidget(self._build_footer())
-
-        self._show_timer = QTimer(self)
-        self._show_timer.setSingleShot(True)
-        self._show_timer.setInterval(typing_idle_ms)
-        self._show_timer.timeout.connect(self._reveal_sidebar)
 
         self._fs_model: QFileSystemModel | None = None
         self._current_library: Library | None = None
@@ -257,18 +252,3 @@ class SidebarPanel(QWidget):
         path = self.selected_path()
         if path is not None:
             self.delete_requested.emit(str(path))
-
-    def notify_typing_started(self) -> None:
-        """Hide the sidebar immediately when typing starts."""
-        self._show_timer.stop()
-        if self.isVisible():
-            self.hide()
-
-    def notify_typing_stopped(self) -> None:
-        """Start idle timer to show the sidebar after the user pauses typing."""
-        if not self.isVisible():
-            self._show_timer.start()
-
-    def _reveal_sidebar(self) -> None:
-        """Show the sidebar again."""
-        self.show()

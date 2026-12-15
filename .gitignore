@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 build/
+packaging/windows/mathix.ico
 develop-eggs/
 dist/
 downloads/

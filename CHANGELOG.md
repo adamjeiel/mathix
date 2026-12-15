@@ -5,21 +5,57 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Work towards 0.1.2.
+
 ### Added
-- Search in all notes (Ctrl+Shift+F): a window that reads every note of the library in the background and lists the matching lines as you type; double-click or Enter opens the note at that line. Case and accents are ignored (`calculo` finds `Cálculo`), several words must be on the same line, and note names match too. Up to 300 results.
-- Appearance file: every color (interface and editor, dark and light), the fonts and the title
-  sizes are in `~/.config/mathix/appearance.toml`, with every default and a comment on each line.
-  Settings > Appearance > "Edit appearance file" creates and opens it. Saving the file updates
-  the open window by itself; a wrong value is ignored and reported, never a crash.
-- Code can also be written with apostrophes: `'code'` inline and `'''` blocks, for keyboards where the backtick is a dead key. An apostrophe only opens code after a space or punctuation, so it's and d'água stay text. Backticks keep working.
-- Markdown styling: quote marks, task boxes `[ ]`/`[x]`, horizontal rules and table bars are now colored; inline code and quotes have a clearer background and use the system fixed-width font.
-- The file tree also lists the images of the library; clicking one opens it at full size in Mathix itself (fit to the window; `+` / `-` or Ctrl + wheel zoom, `0` fit, `1` real size, Esc closes).
-- Images in notes. The link `![](...)` has its own color and style in the editor. Pasting an image (Ctrl+V), or dropping or pasting an image file, saves it in
-  the library's `Anexos` folder and writes a normal Markdown link, such as
-  `![](Anexos/img-20261210-042100.png)`, in the note (relative to the note, so it works in any
-  other Markdown reader; the folder name is set in Settings > Editor, default `Anexos`). A card shows the image when the cursor or the mouse pointer rests on
-  the link, like the formula card. Only images inside the library are shown: web addresses and
-  links that leave the library are refused.
+- **Windows installer.** `Mathix-<version>-setup.exe` installs for the current user only (no
+  administrator rights) with a Start menu entry and an optional desktop icon, plus a portable
+  `.zip`. GitHub Actions builds both on every release (`.github/workflows/windows.yml`,
+  `packaging/windows/`), installs the result, starts it and uninstalls it as a check. The
+  installer is not code-signed, so Windows SmartScreen asks for confirmation once.
+- **Windows support in the code.** Settings are kept in `%APPDATA%\mathix` and logs and cache
+  in `%LOCALAPPDATA%\mathix` (an explicit `XDG_*` variable still wins); the one-copy-at-a-time
+  lock works on Windows too (it was Linux-only); `--install-desktop` says it is a Linux feature.
+- **Images in notes.** Pasting an image (Ctrl+V), or image files copied from a file manager, saves
+  them in an attachments folder of the library and writes a normal Markdown link such as
+  `![](Anexos/img-20261210-042100.png)`, relative to the note. The folder name is set in
+  Settings > Editor (default `Anexos`; a relative folder inside the library, anything else is
+  refused with a message). The link has its own color in the editor, and a card shows the image
+  when the cursor or the mouse pointer rests on it. Only images inside the library are shown:
+  web addresses and paths that leave the library are refused.
+- **Image viewer.** The file tree lists the library's images; clicking one opens it at full size
+  inside Mathix (fit to the window; `+` / `-` or Ctrl + wheel zoom, `0` fits, `1` real size,
+  Esc closes).
+- **Search in all notes (Ctrl+Shift+F).** A window that reads every note in the background and
+  lists the matching lines as you type; double-click or Enter opens the note at that line. Case
+  and accents are ignored (`calculo` finds `Cálculo`), several words must be on the same line,
+  and note names match too. Up to 300 results.
+- **Appearance file.** Every color (interface and editor, dark and light), the fonts and the
+  title sizes are in `~/.config/mathix/appearance.toml`, with every default and a comment on
+  each line. Settings > Appearance > "Edit appearance file" creates and opens it. Saving the
+  file updates the open window by itself; a wrong value is ignored and reported, never a crash.
+- **Code with apostrophes.** `'code'` inline and `'''` blocks work next to backticks, for
+  keyboards where the backtick is a dead key. An apostrophe only opens code after a space or
+  punctuation, so `it's` and `d'água` stay text.
+- **More Markdown styling.** Quote marks, task boxes (`[ ]` / `[x]`), horizontal rules and table
+  bars are colored; quotes and code have a clearer background; code uses the system's
+  fixed-width font.
+- A test (`tests/unit/test_architecture.py`) that fails when an import breaks the dependency
+  rules of `ARCHITECTURE.md`.
+
+### Changed
+- Documentation brought up to date: `ARCHITECTURE.md` (real directory tree, new sections),
+  `docs/development/ui-spec.md` rewritten by topic, scope, release checklist grouped by area,
+  both READMEs.
+
+### Removed
+- Unused code: the sidebar's typing-hide timer and its methods, `MarkdownHighlighter`'s
+  `set_base_font_size`, the `LibraryError` and `BackupError` classes, `markdown_image` and the
+  unused backup interval constant. The one-off `diag_code.py` script.
+
+### Fixed
+- `pyproject.toml` was missing from the repository (a commit had deleted it), which broke
+  installing, the lint settings and the test settings. It is back.
 
 ## [0.1.1] - 2026-12-09
 

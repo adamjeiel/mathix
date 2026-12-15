@@ -100,11 +100,6 @@ def image_link(note: Path, image: Path) -> str:
     return quote(Path(relative).as_posix())
 
 
-def markdown_image(link: str, alt: str = "") -> str:
-    """``![alt](link)``."""
-    return f"![{alt}]({link})"
-
-
 def resolve_image_target(target: str, note: Path | None, root: Path | None) -> Path | None:
     """The image file a link points to, or ``None`` when it must not be shown.
 

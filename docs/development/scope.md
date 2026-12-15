@@ -2,10 +2,10 @@
 
 Goal: a native, offline virtual notebook (Markdown on disk) with conveniences
 for working with equations, for engineering study. This file is the single list
-of what is in scope. Agents must not build anything not listed under MVP.
+of what is in scope. Agents must not build anything that is not listed here.
 Decisions behind the list are in `docs/decisions/`.
 
-## MVP (v0.1)
+## v0.1.0 (released): the MVP
 1. Open a folder as a library; reopen the last one at startup.
 2. Folder/note tree read from disk (disk is the source of truth, ADR 0001).
 3. Create, rename, delete (system trash) notes and folders.
@@ -34,9 +34,21 @@ light theme: Settings > Appearance > Theme (follow the system, dark or light), a
 (`ui/themes/manager.py`). Small conveniences: reopen the last note, `mathix note.md`, editor
 notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in the note (Ctrl+F), AppStream metadata, `.deb` checksum.
 
-## v0.1.2 (planned)
-Images in notes (paste, `Anexos` folder, card with the image), global search (Ctrl+Shift+F)
-and a Windows installer built by GitHub Actions.
+## v0.1.2 (in progress)
+Done:
+- **Images in notes:** paste an image or an image file, saved in the attachments folder (Settings,
+  default `Anexos`) and linked as `![](Anexos/img.png)`; a card shows it under the cursor or
+  pointer; the file tree lists images and a click opens them in Mathix's viewer.
+- **Search in all notes** (Ctrl+Shift+F): case and accent insensitive, in a background thread.
+- **Appearance file** (`appearance.toml`): every color, the fonts and the title sizes, editable
+  by hand, reloaded when saved.
+- **Code with apostrophes:** `'code'` and triple-apostrophe blocks next to the usual backticks.
+- **More Markdown styling:** quote marks, task boxes, horizontal rules, table bars, clearer code.
+
+A Windows installer (`.exe`, per user) and a portable `.zip` are built by GitHub Actions
+(`packaging/windows/`). They are not code-signed and the Windows version has had little manual
+testing. Known gap: backups still copy only `.md`
+files, so images are not in them.
 
 ## Next (v0.2)
 Colored multi-tags on folders; `[[Note]]` links;
@@ -46,5 +58,5 @@ all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX err
 ## Later (no date)
 Step-by-step solving engine and the "show answers" box: the owner's own engine in C, working
 on the formula as text (ADR 0003; SymPy only as a development-time checker, never shipped).
-Numeric calculator, units (pint), function plots, global search, plugins, visual formula
-editor, Drive, Flatpak.
+Numeric calculator, units (pint), function plots, plugins, visual formula editor, Drive,
+Flatpak.

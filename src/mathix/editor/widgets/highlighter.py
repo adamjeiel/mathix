@@ -47,6 +47,11 @@ def _fitted_size(
     return max(points * low * rows, min(points * high * rows, points * wanted / height))
 
 
+# Code is drawn at this fraction of a text row, so a block of code does not look bigger than
+# the text around it (the fixed-width font would otherwise match the row height exactly).
+_CODE_ROWS = 0.85
+
+
 def _mono_family() -> str:
     """The system's fixed-width font (the plain name "Monospace" is not found on every system)."""
     return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family() or "Monospace"
@@ -104,13 +109,6 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         self._formats = self._build_formats(palette)
         self._merged: dict[tuple[str, ...], QTextCharFormat] = {}  # style combos, built once
 
-    def set_base_font_size(self, points: float) -> None:
-        """Set the normal text size (headings are scaled from it) and redraw."""
-        if points == self._base_size:
-            return  # nothing changed: do not re-read the whole document
-        self._base_size = points
-        self.set_palette(self._palette)
-
     def set_body_font(self, family: str, points: float) -> None:
         """Tell the highlighter the editor's font, so headings and code can match its height."""
         if family == self._body_family and points == self._base_size:
@@ -147,7 +145,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         fitted = _fitted_size(family, base, reference, bold=True)  # one row, like the text
         title_fit = _fitted_size(family, base, reference, rows=_TITLE_ROWS, bold=True)
         strut = _fitted_size(family, base, reference, rows=_TITLE_ROWS)
-        code_size = _fitted_size(_mono_family(), base, reference, rows=0.85)
+        code_size = _fitted_size(_mono_family(), base, reference, rows=_CODE_ROWS)
         scales = title_scales()  # title size, in times the text size
         formats = {}
         for level in range(1, 7):

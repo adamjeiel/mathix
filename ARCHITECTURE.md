@@ -32,72 +32,65 @@ graph TD
     Platform --> Filesystem[("Local Filesystem")]
 ```
 
-## Complete Directory Structure
+## Directory Structure
 
 ```text
 mathix/
-├── README.md
-├── ARCHITECTURE.md
-├── AI-GUIDE.md
-├── pyproject.toml
-├── .gitignore
-├── LICENSE
+├── README.md, README.pt-BR.md      what Mathix is and how to install it
+├── ARCHITECTURE.md                 this file
+├── AI-GUIDE.md, CONTRIBUTING.md    rules for people and AI agents who write code
+├── CHANGELOG.md, RELEASE-NOTES.md  what changed; the text of the current release
+├── pyproject.toml                  packaging, dependencies, Ruff, mypy and pytest settings
 ├── docs/
-│   ├── decisions/
-│   └── development/
-├── src/
-│   └── mathix/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── app.py
-│       ├── i18n/
-│       │   ├── catalog.py
-│       │   └── locales/     (en.json, pt_BR.json, es.json, de.json)
-│       ├── core/
-│       │   ├── models/
-│       │   ├── services/
-│       │   ├── repositories/
-│       │   └── errors.py
-│       ├── editor/
-│       │   ├── markdown/
-│       │   ├── widgets/
-│       │   └── autosave.py
-│       ├── math/
-│       │   ├── latex/
-│       │   ├── rendering/   (formula to PNG with matplotlib, ADR 0002)
-│       │   ├── symbols/
-│       │   └── insertion.py
-│       ├── ui/
-│       │   ├── windows/
-│       │   ├── panels/
-│       │   ├── dialogs/
-│       │   ├── widgets/
-│       │   ├── themes/
-│       │   └── resources/
-│       └── platform/
-│           ├── filesystem.py
-│           ├── paths.py
-│           ├── atomic_write.py
-│           ├── backup.py
-│           ├── desktop_entry.py
-│           └── logging.py
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── ui/
-├── scripts/
-└── packaging/
-    └── flatpak/
+│   ├── decisions/                  architecture decision records (why things are as they are)
+│   └── development/                scope, design system, UI spec, translations, release steps
+├── packaging/
+│   ├── deb/                        build-deb.sh (Debian/Ubuntu package)
+│   ├── windows/                    build.ps1, PyInstaller spec, Inno Setup script (installer and zip)
+│   ├── appstream/                  metadata for software centers
+│   └── flatpak/                    (planned)
+├── scripts/                        bench_typing.py (typing speed in a big note)
+├── src/mathix/
+│   ├── app.py, __main__.py         start-up and command-line options
+│   ├── i18n/                       tr(): every text the user reads, one JSON file per language
+│   ├── core/                       libraries, safe disk operations, attachments, search
+│   │   ├── models/ services/ repositories/    the library registry (name, path)
+│   │   ├── disk_ops.py             create, rename, trash notes and folders
+│   │   ├── attachments.py         save pasted images in the attachments folder, links to them
+│   │   ├── search.py               text search in every note (no index)
+│   │   └── errors.py
+│   ├── editor/                     the Markdown editor (Qt), with no knowledge of libraries
+│   │   ├── markdown/               what Markdown means: styles per line, emphasis, images, cheat sheet
+│   │   ├── widgets/                MarkdownEditor, highlighter, line numbers, find bar
+│   │   ├── autosave.py, find.py, zoom.py, paper.py, palette.py, typography.py
+│   ├── math/
+│   │   ├── latex/                  find the formula under the cursor
+│   │   ├── rendering/              formula to PNG with matplotlib (ADR 0002)
+│   │   ├── symbols/                the symbol catalog
+│   │   └── insertion.py
+│   ├── ui/
+│   │   ├── windows/                the main window (wires everything together)
+│   │   ├── panels/                 sidebar (file tree) and symbol toolbar
+│   │   ├── dialogs/                Settings, Search in all notes
+│   │   ├── widgets/                formula and image popups, image viewer, compact sidebar
+│   │   ├── themes/                 design tokens, style sheet, appearance file, fonts
+│   │   └── resources/              icons (drawn in code and PNG) and optional fonts
+│   └── platform/                   paths, atomic writes, backups, settings, desktop launcher,
+│                                   instance lock, session (last note), text files
+└── tests/
+    ├── unit/                       one folder per package; Qt tests skip without PySide6
+    ├── integration/                notes lifecycle on a real disk
+    └── ui/                         tests that open real windows (need PySide6)
 ```
 
 ## Responsibilities of Every Module
 
 - **`core/`**: Contains domain models, business logic services, and data repositories. Independent of the UI and of Qt. It reaches the filesystem only through `platform/`.
-- **`editor/`**: Implements the native Markdown text editor, parsing utilities, rendering widgets, and autosave management.
+- **`editor/`**: The native Markdown text editor: what each line of Markdown looks like (`markdown/`, pure functions), the Qt widgets that draw it, paper and zoom, find in the note, and autosave. It knows nothing about libraries: the window gives it a note and a place to save images.
 - **`math/`**: Manages LaTeX handling, mathematical symbol definitions, cursor insertion logic, finding the formula under the cursor and turning a formula into an image. Independent of core domain services and of Qt.
-- **`ui/`**: Qt-based windows, panels, dialogs, custom widgets, and theme definitions.
+- **`ui/`**: Qt-based windows, panels, dialogs, custom widgets, and theme definitions. The main window connects the other packages; the rules of the application live elsewhere (`core/`, `editor/`, `platform/`).
 - **`i18n/`**: Every text the user reads, in the chosen language (English, Português, Español, Deutsch). Standard library only, so every other module may use it. See `docs/development/translations.md`.
-- **`platform/`**: OS-specific filesystem interactions, path resolution, atomic writes, backup scheduling, the application-menu launcher, and logging.
+- **`platform/`**: OS-specific filesystem interactions, path resolution (XDG folders on Linux, `%APPDATA%` / `%LOCALAPPDATA%` on Windows), atomic writes, backup scheduling, the application-menu launcher, and logging.
 
 ## Dependency Direction Rules
 
@@ -120,9 +113,11 @@ Rules:
 2. **UI must not contain business logic.** UI calls core services.
 3. **Platform-specific operations must be isolated** inside `platform/`. `ui/` (settings, backups, trash), `core/` and `editor/` call it; it never calls back.
 4. **Math must be independent from Core.** (`math` ⊥ `core`)
-5. **No circular dependencies.** Ideally this is checked automatically with a tool such as `import-linter`.
+5. **No circular dependencies.**
 
-> Note: this table was derived from the architecture diagram. If the code needs a dependency that is
+The table above is checked on the real imports by `tests/unit/test_architecture.py`; it also checks that `core/`, `math/`, `platform/` and `i18n/` never import Qt. A change that breaks a rule fails the tests.
+
+> Note: this table was derived from the architecture diagram and is the one the test uses. If the code needs a dependency that is
 > not listed, update this table through an architecture decision (`docs/decisions/`) instead of
 > silently breaking the rule.
 
@@ -157,6 +152,23 @@ To prevent file corruption during power loss or application crashes:
 
 The backup service periodically copies library files to a designated local backup directory. Backup frequency and retention policies are user-configurable. Compatible with third-party sync software (e.g., Google Drive sync client) operating on local directories.
 
+## Images and Attachments
+
+Pasting an image (Ctrl+V with image data, or image files copied from a file manager) saves it in the **attachments folder** of the library (default `Anexos`, changeable in Settings; always a relative folder inside the library) and writes a normal Markdown link: `![](Anexos/img-20261210-042100.png)`. The link is relative to the note, so the files still work in any other Markdown program.
+
+- `core/attachments.py` saves the bytes (atomic write, unique names, size limit) and builds the link. `resolve_image_target` is the only place that turns a link back into a file: it refuses web addresses, absolute paths and anything outside the library, so a note cannot make Mathix read arbitrary files.
+- `editor/markdown/images.py` finds an image link under a position (ignoring code). `MarkdownEditor` only asks its window to save (`set_attachment_saver`); it never learns where the file goes.
+- `ui/widgets/image_popup.py` shows the picture in the same card as formulas; `image_viewer.py` opens an image at full size when it is clicked in the file tree.
+- Backups still copy only `.md` files: images are not part of them yet.
+
+## Search
+
+`core/search.py` reads every note of the library (skipping hidden folders) and returns the lines that contain all the words of the query, ignoring case and accents; a note whose name matches is listed first. There is no index: for a few thousand notes reading the disk is fast enough, and the result is always current. `ui/dialogs/search_dialog.py` runs it in a background thread and shows results in batches; a new query cancels the old one. If a library gets too big, an index can be added behind `search_notes` without touching the window.
+
+## Appearance File
+
+Every color, the fonts and the title sizes are in one commented file, `appearance.toml` in the config folder, that the user edits (Settings opens it). `ui/themes/appearance.py` (no Qt) reads it with `tomllib`, checks every value (wrong ones are ignored and reported) and installs the result into `tokens.py` (interface colors) and `editor/palette.py` (editor colors) before any window exists. `ThemeManager` watches the file and repaints the open window when it is saved. The defaults stay in the code; the file only overrides them.
+
 ## Native Qt Editor Strategy
 
 Using standard Qt Widgets (`QPlainTextEdit` or customized text widgets) with syntax highlighting and direct rendering, avoiding WebEngine or embedded web views.
@@ -181,9 +193,9 @@ A step-by-step solver is a separate future project (`docs/decisions/0003-solving
 
 ## Testing Strategy
 
-- **Unit Tests (`tests/unit/`):** Test core domain logic, markdown parsing, and math utilities in isolation.
-- **Integration Tests (`tests/integration/`):** Verify interaction between repositories, filesystem operations, and backup services.
-- **UI Tests (`tests/ui/`):** Use `pytest-qt` to test widget interactions, dialogs, and window states.
+- **Unit Tests (`tests/unit/`):** Test core logic, Markdown handling, math and platform code in isolation, plus the translations (every language has every key) and the dependency rules between packages (`test_architecture.py`).
+- **Integration Tests (`tests/integration/`):** A note's life on a real disk: create, edit, rename, trash.
+- **UI Tests (`tests/ui/`, and the Qt parts of `tests/unit/`):** Open real widgets with `pytest-qt`. They are skipped where PySide6 is not installed, so a green run without PySide6 does not cover them: run the full suite on a machine with it (`QT_QPA_PLATFORM=offscreen` works on a server).
 
 ## Error Handling & Security
 
@@ -193,7 +205,7 @@ A step-by-step solver is a separate future project (`docs/decisions/0003-solving
 
 ## Future Flatpak Distribution
 
-Packaged as a Flatpak application to ensure dependency isolation and easy installation across Linux distributions (Zorin OS, Ubuntu, Fedora, etc.).
+Planned: packaged as a Flatpak application to ensure dependency isolation and easy installation across Linux distributions (Zorin OS, Ubuntu, Fedora, etc.).
 
 ## Recommended Implementation Roadmap
 
@@ -204,12 +216,12 @@ Packaged as a Flatpak application to ensure dependency isolation and easy instal
 5. **Phase 5 (UI & Integration):** Sidebar, windows, themes, and end-to-end integration tests. (COMPLETE)
 6. **Phase 6 (Formula rendering):** Find the formula at the cursor, renderer with grid environments, popup. (COMPLETE; the timing values may be tuned after real use)
 7. **Phase 7 (Release):** Language selector, `.desktop` launcher, version 0.1.0 and GitHub release. (COMPLETE in 0.1.0)
+8. **Phase 8 (0.1.1):** Audit fixes, light theme, `.deb` package. (COMPLETE)
+9. **Phase 9 (0.1.2):** Images, search in all notes, appearance file. (Windows installer: built by CI, waiting for manual testing on Windows.)
 
 ## Features Not Yet Implemented
 
-The list of postponed and planned features lives in `docs/development/scope.md` (single source of
-truth). Two status notes that matter for the architecture:
+The list of postponed and planned features lives in `docs/development/scope.md` (single source of truth). Two notes that matter for the architecture:
 
-- **Backup engine:** implemented, with fixed defaults editable in Settings.
 - **Reading mode with every formula drawn:** v0.2, reuses the same renderer and cache (`docs/decisions/0002-latex-rendering-engine.md`).
 - **Step-by-step solving:** future project of the owner (see `docs/decisions/0003-solving-engine.md`).

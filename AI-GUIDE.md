@@ -14,6 +14,8 @@ Mathix is a native Linux note-taking and knowledge organization application buil
 4. **Math (`math/`):** Independent module handling LaTeX, symbol insertion and formula rendering (an image from text, no Qt).
 5. **Editor (`editor/`):** Manages text editing, markdown handling, and autosave.
 
+These boundaries are checked by `tests/unit/test_architecture.py` (what each package may import, and that `core/`, `math/`, `platform/` and `i18n/` never import Qt). The full table is in `ARCHITECTURE.md`.
+
 ## Coding Standards & Python Conventions
 
 - **Python Version:** 3.11+ with full type hints on every function signature, checked by `mypy src` (configured in `pyproject.toml`).
@@ -85,7 +87,7 @@ This rule does not change the language of code: all code comments and docstrings
 - Never write text the user reads directly in the code. Add a key to every file in `src/mathix/i18n/locales/` and use `tr("key")` (see `docs/development/translations.md`). A test fails if a language is missing a key.
 - Formula rendering uses matplotlib mathtext behind the interface defined in `docs/decisions/0002-latex-rendering-engine.md` (accepted). Do not add or switch to another rendering engine (MicroTeX, KaTeX, ...) without a new decision record.
 - Do not implement, stub or add dependencies for the step-by-step solving engine; it is the owner's own project (`docs/decisions/0003-solving-engine.md`).
-- Do not implement features outside `docs/development/scope.md` (plugins, AI, graph view, calendar, daily notes, task aggregation, global search, visual formula editor, interactive graphs, Google Drive API integration).
+- Do not implement features outside `docs/development/scope.md` (plugins, AI, graph view, calendar, daily notes, task aggregation, visual formula editor, interactive graphs, Google Drive API integration).
 
 ## AI Agent Workflow
 
@@ -97,7 +99,7 @@ Every agent must follow this sequence before and during execution:
 5. Inspect existing code before editing.
 6. Identify the responsible module and make minimal, surgical changes.
 7. Add or update unit/integration tests.
-8. Execute tests and check linting and types (`ruff check`, `ruff format --check`, `mypy src`).
+8. Execute tests and check linting and types (`ruff check`, `ruff format --check`, `mypy src`). Qt tests are skipped where PySide6 is missing: say so in the report instead of calling the run complete.
 9. Review final diff.
 10. Update `CHANGELOG.md` when the change is visible to users.
 11. Report results using the required final response format.

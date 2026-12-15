@@ -21,26 +21,10 @@ class MathixError(Exception):
     """
 
 
-class LibraryError(MathixError):
-    """Raised when a library root cannot be created, opened, or validated.
-
-    This covers missing directories, invalid roots, and configuration problems
-    that prevent the application from operating on a user's library.
-    """
-
-
 class NoteError(MathixError):
     """Raised when a note cannot be read, written, or parsed safely.
 
     Typical causes include missing files, permission problems, and encoding
     failures. Repositories translate low-level I/O errors into this type so the
     rest of the application can handle note failures uniformly.
-    """
-
-
-class BackupError(MathixError):
-    """Raised when a backup operation cannot be completed.
-
-    Backup failures must never corrupt the source library, so the backup layer
-    reports problems through this exception instead of silently ignoring them.
     """

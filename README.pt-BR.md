@@ -11,6 +11,9 @@
 - **Suas notas são arquivos `.md` comuns** em pastas comuns. O Mathix lê o disco como ele está: mova ou edite arquivos com qualquer outro programa e o Mathix simplesmente mostra.
 - **Fórmulas desenhadas onde você escreve.** Digite `$x^2$` ou `$$\frac{a}{b}$$` e deixe o cursor do texto ou o mouse parado sobre ela: um popup mostra a fórmula como num documento LaTeX, inclusive matrizes, `cases` e equações alinhadas. O arquivo continua com o texto simples.
 - **Um painel de símbolos** (letras gregas, integrais, somatórios, limites, conjuntos, setas...) que insere o LaTeX no cursor.
+- **Imagens.** Cole um print ou um arquivo de imagem: ele é salvo numa pasta de anexos da sua biblioteca (`Anexos` por padrão, configurável) e ligado como Markdown comum, `![](Anexos/img.png)`. Deixe o cursor sobre o link para ver a imagem; clique na imagem na árvore de arquivos para abri-la em tamanho total.
+- **Busca em tudo.** Ctrl+Shift+F procura o texto de todas as notas, ignorando maiúsculas e acentos, e abre o resultado na linha certa.
+- **Seu visual em um arquivo.** Cores, fontes e tamanhos de título ficam num `appearance.toml` comentado (Configurações > Aparência > "Editar arquivo de aparência"); ao salvar, a janela aberta se atualiza.
 - **Seguro por princípio.** Salvamento automático com escrita atômica, aviso (nunca perda de texto) quando uma nota muda no disco por fora, exclusão vai para a lixeira do sistema, e backups `.zip` automáticos das suas notas.
 - **Nativo e offline.** Qt Widgets (PySide6): sem Electron, sem navegador embutido, sem conta, sem rede.
 - **Quatro idiomas:** English, Português (Brasil), Español e Deutsch.
@@ -27,6 +30,12 @@ sudo apt install ./mathix_0.1.1_amd64.deb
 ```
 
 O Mathix aparece no menu de aplicativos, ou abra com `mathix`. Para remover: `sudo apt remove mathix`. O pacote é feito para o Ubuntu 24.04 (Python 3.12); para outra versão do Python, gere você mesmo com `./packaging/deb/build-deb.sh`.
+
+### Windows 10 / 11
+
+Baixe `Mathix-<versão>-setup.exe` na [última versão](https://github.com/adamjeiel/mathix/releases/latest) e execute. Ele instala só para o seu usuário (sem direitos de administrador) e cria uma entrada no menu Iniciar. O Windows pode avisar "O Windows protegeu o computador", porque o instalador não é assinado: clique em **Mais informações** e depois em **Executar assim mesmo**. Se não puder instalar programas, baixe `Mathix-<versão>-windows-portable.zip`, extraia onde quiser e execute `mathix.exe`. Desinstalar nunca apaga as suas notas. As configurações ficam em `%APPDATA%\mathix`; logs e cache em `%LOCALAPPDATA%\mathix`.
+
+A versão para Windows é nova e foi menos testada que a do Linux; [avise](https://github.com/adamjeiel/mathix/issues) se algo estranho aparecer.
 
 ### A partir do código-fonte
 
@@ -74,7 +83,15 @@ Outras opções: `mathix --version`, `mathix --help`.
 | Ctrl+B / Ctrl+I | Negrito / itálico no texto selecionado |
 | Ctrl+\ | Mostrar ou ocultar a barra lateral |
 | Ctrl+Enter | Desenhar a fórmula sob o cursor na hora |
+| Ctrl+F | Buscar na nota aberta |
+| Ctrl+Shift+F | Buscar em todas as notas |
+| Ctrl + roda, Ctrl+`+` / `-` / `0` | Aumentar ou diminuir o texto, voltar ao tamanho |
 | F2 / Del | Renomear / mover para a lixeira (na barra lateral) |
+
+### Escrevendo código e imagens
+
+- Código: `` `no texto` `` e blocos com três crases, ou, em teclados onde a crase é tecla morta (como o ABNT2), `'no texto'` e blocos com três apóstrofos. O apóstrofo só começa código depois de espaço ou pontuação, então `it's` e `d'água` continuam texto comum.
+- Imagens: cole com Ctrl+V. O link é relativo à nota, então os arquivos continuam funcionando em qualquer outro programa de Markdown. Os backups ainda não incluem imagens.
 
 ### Fórmulas
 
@@ -90,7 +107,9 @@ Outras opções: `mathix --version`, `mathix --help`.
 | --- | --- |
 | Suas notas | A pasta da biblioteca que você escolheu |
 | Backups | `~/.mathix/backups/<biblioteca>/` (fora da biblioteca; dá para mudar nas Configurações) |
-| Configurações | `~/.config/mathix/config.json` |
+| Configurações | `~/.config/mathix/config.json` (Windows: `%APPDATA%\mathix\config.json`) |
+| Cores, fontes, tamanhos de título | `appearance.toml`, na mesma pasta das configurações (criado pelo botão nas Configurações) |
+| Imagens coladas | A pasta de anexos dentro da sua biblioteca (`Anexos` por padrão) |
 
 ## Para quem desenvolve
 
@@ -103,7 +122,7 @@ pre-commit install
 ruff check src tests          # verificação de estilo
 ruff format --check src tests # formatação
 mypy src                      # tipos
-pytest                        # testes (QT_QPA_PLATFORM=offscreen em servidor)
+pytest                        # testes (QT_QPA_PLATFORM=offscreen em servidor; os testes de janela são pulados sem PySide6)
 ```
 
 Regras de arquitetura, convenções e como publicar uma versão estão em [ARCHITECTURE.md](ARCHITECTURE.md), [AI-GUIDE.md](AI-GUIDE.md), [CONTRIBUTING.md](CONTRIBUTING.md), [`docs/development/translations.md`](docs/development/translations.md) e [`docs/development/release-checklist.md`](docs/development/release-checklist.md).
