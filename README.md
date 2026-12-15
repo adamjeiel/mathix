@@ -6,6 +6,10 @@
   <img src="assets/mathix-print.png" alt="Mathix, dark theme" width="49%">
   <img src="assets/mathix-print-claro.png" alt="Mathix, light theme" width="49%">
 </p>
+<p>
+  <img src="assets/mathix-print-catppuccin.png" alt="Mathix with the Catppuccin color scheme" width="49%">
+  <img src="assets/mathix-print-e-ink.png" alt="Mathix with the E-Ink color scheme" width="49%">
+</p>
 
 [Português (Brasil)](README.pt-BR.md) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
 
