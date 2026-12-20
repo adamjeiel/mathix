@@ -221,6 +221,7 @@ Planned: packaged as a Flatpak application to ensure dependency isolation and ea
 7. **Phase 7 (Release):** Language selector, `.desktop` launcher, version 0.1.0 and GitHub release. (COMPLETE in 0.1.0)
 8. **Phase 8 (0.1.1):** Audit fixes, light theme, `.deb` package. (COMPLETE)
 9. **Phase 9 (0.1.2):** Images, search in all notes, appearance file. (COMPLETE in 0.1.2, including the Windows installer.)
+10. **Phase 10 (1.0.0):** Drag and drop, tables, code colors, color schemes, new Settings, first-run consent, image backups. (COMPLETE in 1.0.0)
 
 ## Features Not Yet Implemented
 

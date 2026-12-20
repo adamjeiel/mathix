@@ -49,7 +49,7 @@ notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in
 
 Backups hold the `.md` notes and the images (png, jpg, gif, bmp, webp, svg) of the library.
 
-## v0.1.3 (in progress)
+## v1.0.0 (released)
 - **Color schemes:** Gruvbox plus Catppuccin, E-Ink, Ecology Green and Gran Turismo, chosen in
   Settings > Appearance and applied over the appearance file.
 - **Sidebar:** drag and drop to move notes, images and folders (issue #8; image links of a moved

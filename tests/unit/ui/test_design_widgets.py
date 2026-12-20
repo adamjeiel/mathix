@@ -8,6 +8,7 @@ import unittest
 
 try:
     from PySide6.QtCore import QFileInfo
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QDockWidget, QToolButton
 
     from mathix.platform.settings import Settings
@@ -87,6 +88,7 @@ class TestDesignWidgets(unittest.TestCase):
         dock = window.findChild(QDockWidget)
         self.assertIsNotNone(dock.titleBarWidget())
         window.editor.setPlainText("one two three")
+        QTest.qWait(500)  # the word count is updated 300 ms after typing stops
         self.assertEqual(window._status_words.text(), "3 words")
         window.deleteLater()
 

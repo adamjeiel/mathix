@@ -11,7 +11,7 @@
   <img src="assets/mathix-print-ecology-green.png" alt="Mathix with Ecology Green, dark theme" width="49%">
 </p>
 
-[Português (Brasil)](README.pt-BR.md) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
+[Website](https://adamjeiel.github.io/mathix/) · [Português (Brasil)](README.pt-BR.md) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
 
 ## What you get
 

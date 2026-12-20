@@ -1,57 +1,58 @@
-# Mathix 0.1.2 — images, search, your own colors, and Windows
+# Mathix 1.0.0 — drag-and-drop, tables, colored code, and a polished UI
 
-Mathix is an offline notebook for studying math and engineering, for Linux and now Windows.
+Mathix is an offline notebook for studying math and engineering, for Linux and Windows.
 Your notes are plain Markdown files on disk; Mathix is the editor on top.
 
-**0.1.2 is the first stable release.** 0.1.0 and 0.1.1 were early versions; this is the one to
-install. Mathix now does what it set out to do, so don't expect a new release soon: from here on
-it will be updated only when something important needs fixing.
+**1.0.0 is the stable release.** This version brings the features that were planned for the
+first stable version: drag-and-drop in the sidebar, table formatting, syntax highlighting for
+code blocks, and a completely reorganized Settings window with live previews.
 
 ## New
-- **Windows 10 / 11.** `Mathix-0.1.2-setup.exe` installs for your user only (no administrator
-  rights) and adds a Start menu entry. There is also a portable `.zip` for computers where you
-  cannot install programs. The installer is not code-signed, so Windows asks once: choose
-  **More info**, then **Run anyway**.
-- **Images in notes.** Paste an image (Ctrl+V) and Mathix saves it in an attachments folder of
-  your library (`Anexos` by default; change it in Settings > Editor) and writes the Markdown
-  link. A card shows the image when the cursor rests on the link, the file tree lists your
-  images, and a click opens them at full size inside Mathix.
-- **Search in all notes (Ctrl+Shift+F).** Finds lines in every note as you type, ignoring case
-  and accents; Enter opens the note at that line.
-- **Your own colors and fonts.** Every color, the fonts and the title sizes live in one text
-  file, `appearance.toml` (Settings > Appearance > "Edit appearance file"). Saving it updates
-  the open window; a wrong value is ignored and reported.
-- **Code with apostrophes.** `'code'` and `'''` blocks work next to backticks, for keyboards
-  where the backtick is a dead key.
-- **More Markdown styling.** Quote marks, task boxes (`[ ]` / `[x]`), horizontal rules, table
-  bars and code backgrounds are colored.
+- **Backups include images.** The backup zip now holds the library's images next to the notes,
+  so a restore keeps every image link working; adding or changing an image also triggers a new
+  backup.
+- **Move notes by dragging.** Drag a note, image or folder onto another folder in the sidebar.
+  It never overwrites, a folder can not go into itself, and the open note stays attached to
+  autosave. The image links of a moved note are adjusted so its pictures still show.
+- **Resizable sidebar.** Drag the right edge of the sidebar; the width is remembered.
+- **Tables.** Table lines use a fixed-width font so the bars line up, and Ctrl+Shift+T makes
+  the columns of the table under the cursor the same width. Tables also line up by themselves
+  when the cursor leaves them (one undo step; can be turned off in Settings; also in the
+  right-click menu).
+- **Colored code.** Blocks fenced with ````python or ````c color keywords, strings, numbers,
+  comments and well-known names, in every color scheme.
+- **Justified text** is now on by default; Settings > Editor > Justify text turns it off.
+- **Visual polish.** Themed buttons with smooth hover and a small press effect and a clear
+  focus ring, soft fades when pages in Settings change, when dialogs open and when the symbol
+  panel is shown or hidden, subtle shadows on floating cards, friendly empty states, a spinner
+  while searching and a "Backing up..." mark in the status bar. Settings > Appearance > Smooth
+  animations turns every animation off.
+- **First-run welcome.** A short window asks, with a mandatory Yes / No for each, whether
+  Mathix may align table columns and fix image links when a note is moved. "Skip" answers
+  No to both. It is shown once; the choices live in Settings > Behavior > Edits to my notes.
+- **Consent for edits.** Mathix changes the text of a note by itself only if allowed. Both
+  permissions are off until you say Yes. The status bar shows "Auto-edit: on / off" (click
+  to review). Notes always stay plain Markdown, and actions you start yourself always work.
 
-## Fixed
-- `pyproject.toml` was missing from the repository, which broke installing from source.
+## Changed
+- **Settings window reorganized:** pages General, Appearance, Editor, Behavior, Backup; a
+  search box; a tooltip on every option; "Reset this page"; colors grouped as primary /
+  secondary / accent with a swatch and Reset button each. Themes, color schemes and fonts
+  are previewed live on the real window (Cancel undoes it). The color scheme **Apply**
+  button is gone: OK saves the choice.
 
 ## Install
-**Windows:** download `Mathix-0.1.2-setup.exe` (or the portable `.zip`) from this page and run it.
+**Windows:** download `Mathix-1.0.0-setup.exe` (or the portable `.zip`) from this page and
+run it.
 
-**Ubuntu / Debian / Zorin:** download `mathix_0.1.2_amd64.deb` and run
-`sudo apt install ./mathix_0.1.2_amd64.deb`. To check the download, compare
-`sha256sum mathix_0.1.2_amd64.deb` with the `.sha256` file on this page.
+**Ubuntu / Debian / Zorin:** download `mathix_1.0.0_amd64.deb` and run
+`sudo apt install ./mathix_1.0.0_amd64.deb`. To check the download, compare
+`sha256sum mathix_1.0.0_amd64.deb` with the `.sha256` file on this page.
 
 **Any Linux with Python 3.11+:**
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install mathix-0.1.2-py3-none-any.whl
+pip install mathix-1.0.0-py3-none-any.whl
 mathix --install-desktop   # optional: adds Mathix to your app menu
 mathix
 ```
-
-## Known limits
-- **Backups copy only `.md` files**, so pasted images are not in them. Copy your `Anexos`
-  folder yourself until this is fixed.
-- The Windows version is newer than the Linux one and has had less testing.
-- Nested grids, `array` and `\left\{ \begin{aligned}…\right.` fall back to raw text in the popup.
-- The editor highlighter still italicizes `\*escaped\*` text.
-- The window title bar and system dialogs follow your system theme, not Mathix's.
-- Opening a note from the command line while Mathix is already running shows the
-  "already running" message; close the other window first.
-
-Full details in CHANGELOG.md.

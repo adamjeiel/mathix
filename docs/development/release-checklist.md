@@ -1,6 +1,6 @@
 # Release checklist
 
-Steps to publish a version (example: `0.1.2`). The version is written in one place only:
+Steps to publish a version (example: `1.0.0`). The version is written in one place only:
 `__version__` in `src/mathix/__init__.py` (`pyproject.toml` reads it from there).
 
 ## 1. Prepare
@@ -66,8 +66,8 @@ tests on a machine without PySide6, so this list is what covers them.
       sidebar, editor, icons and the Markdown reference.
 - [ ] Look at the checkboxes in Settings: checked and unchecked are easy to tell apart.
 - [ ] The compact sidebar opens when the mouse touches the left edge and hides after a moment.
-- [ ] Settings > Appearance > Color scheme: apply each scheme in dark and light; the window
-      repaints at once; with edits in the file a question appears and `appearance.toml.bak`
+- [ ] Settings > Appearance > Color scheme: pick each scheme in dark and light; the window
+      repaints at once, before OK (Cancel undoes it); with edits in the file a question appears and `appearance.toml.bak`
       is created; applying Gruvbox restores the default look.
 - [ ] Settings > Appearance > "Edit appearance file": the file opens; change `h1_scale` and a
       color, save, and the open window changes by itself; a wrong value shows a warning
@@ -120,6 +120,12 @@ Windows PC (the automatic check does not open a visible window):
 - [ ] Uninstall: the notes and `%APPDATA%\mathix` stay.
 
 To build by hand: `powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1`.
+
+## Flatpak
+
+Publishing the release also triggers `.github/workflows/flatpak.yml`, which builds
+`mathix.flatpak` and attaches it. Confirm it appears under the release assets, then
+`flatpak install --user mathix.flatpak` and start it. See `packaging/flatpak/README.md`.
 
 ## Debian package
 

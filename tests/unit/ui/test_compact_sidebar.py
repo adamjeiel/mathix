@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import sys
 import unittest
+from unittest import mock
 
 try:
-    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
     from mathix.ui.widgets.compact_sidebar import SIDEBAR_WIDTH, CompactSidebarHost
@@ -56,7 +56,12 @@ class TestCompactSidebar(unittest.TestCase):
     def test_request_hide_hides_when_mouse_is_elsewhere(self) -> None:
         self.host.show_sidebar()
         self.host.request_hide(10)
-        QTest.qWait(80)
+        self.assertTrue(self.host._hide_timer.isActive())
+        # What the timer runs. A headless screen may park the pointer over the sidebar (and
+        # send "pointer entered" events that cancel the timer), so the timer itself is not
+        # waited for and the pointer is declared to be elsewhere.
+        with mock.patch.object(self.host._sidebar, "underMouse", return_value=False):
+            self.host._hide_if_nobody_is_using_it()
         self.assertFalse(self.host.is_sidebar_shown())
 
     def test_sidebar_follows_window_height(self) -> None:

@@ -11,7 +11,7 @@
   <img src="assets/mathix-print-ecology-green.png" alt="Mathix com Ecology Green, tema escuro" width="49%">
 </p>
 
-[English](README.md) · [Guia de uso](docs/user-guide.pt-BR.md) · [Histórico de mudanças](CHANGELOG.md)
+[Site](https://adamjeiel.github.io/mathix/) · [English](README.md) · [Guia de uso](docs/user-guide.pt-BR.md) · [Histórico de mudanças](CHANGELOG.md)
 
 > Os documentos técnicos do projeto estão em inglês.
 
