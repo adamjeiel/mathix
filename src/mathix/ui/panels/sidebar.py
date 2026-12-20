@@ -45,7 +45,9 @@ _REPEAT_SECONDS = 0.35
 class _LibraryModel(QFileSystemModel):
     """The file tree model: folder names get the theme's folder color."""
 
-    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
+    def data(  # type: ignore[override]
+        self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole
+    ) -> Any:
         if role == Qt.ItemDataRole.ForegroundRole and index.column() == 0 and self.isDir(index):
             return QBrush(QColor(active_tokens().folder))
         return super().data(index, role)

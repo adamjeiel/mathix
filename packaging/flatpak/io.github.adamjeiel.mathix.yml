@@ -17,22 +17,16 @@ finish-args:
   # No --share=network: Mathix is fully offline.
 
 modules:
-  # matplotlib (formula rendering). Downloaded while building; see README.md for the
-  # offline version that Flathub requires.
-  - name: python-deps
-    buildsystem: simple
-    build-options:
-      build-args:
-        - --share=network
-    build-commands:
-      - pip3 install --prefix=/app --no-cache-dir --no-deps matplotlib numpy pillow
-        contourpy cycler fonttools kiwisolver packaging pyparsing python-dateutil six
+  # matplotlib and helpers: fixed downloads with checksums (works offline, as Flathub needs).
+  # Regenerate with packaging/flatpak/generate-sources.py.
+  - python-deps.json
 
   - name: mathix
     buildsystem: simple
     build-options:
-      build-args:
-        - --share=network
+      # setuptools in the runtime needs `packaging`, which python-deps put in /app.
+      env:
+        PYTHONPATH: /app/lib/python3.12/site-packages
     build-commands:
       # The wheel is built from this source tree; PySide6 comes from the base app.
       - pip3 install --prefix=/app --no-cache-dir --no-deps --no-build-isolation .

@@ -31,7 +31,7 @@
 **Ubuntu / Debian / Zorin:** baixe `mathix_<versão>_amd64.deb` na mesma página e rode:
 
 ```bash
-sudo apt install ./mathix_0.1.2_amd64.deb
+sudo apt install ./mathix_1.0.0_amd64.deb
 ```
 
 Outros sistemas, ou para rodar do código-fonte: veja [A partir do código-fonte](docs/user-guide.pt-BR.md#a-partir-do-código-fonte).

@@ -577,7 +577,7 @@ class MainWindow(QMainWindow):
     def _apply_settings(self, settings: Settings) -> None:
         """Make the whole window follow ``settings`` (used at startup and after OK)."""
         app = QApplication.instance()
-        if app is not None:
+        if isinstance(app, QApplication):
             interface_font = QFont(app.font())
             interface_font.setPointSize(settings.ui_font_size)
             app.setFont(interface_font)

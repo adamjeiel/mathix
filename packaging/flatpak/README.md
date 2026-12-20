@@ -2,7 +2,8 @@
 
 Builds Mathix as a Flatpak (`io.github.adamjeiel.mathix`), which runs on any Linux
 distribution. PySide6 comes from the `io.qt.PySide.BaseApp` base app; matplotlib and its
-helpers are installed while building.
+helpers come from fixed, checksummed downloads listed in `python-deps.json`, so the build
+needs no network once the sources are fetched.
 
 **Status: written but not yet test-built.** The first build may need small fixes (runtime
 version, a missing Python helper). Please try it once and report what happens.
@@ -31,6 +32,8 @@ flatpak install --user mathix.flatpak
 | File | Role |
 |------|------|
 | `io.github.adamjeiel.mathix.yml` | the recipe (runtime, permissions, build steps) |
+| `python-deps.json` | the offline list of Python packages (made by `generate-sources.py`) |
+| `generate-sources.py` | rewrites `python-deps.json`; run it after changing dependencies |
 | `io.github.adamjeiel.mathix.desktop` | menu entry, named after the app id as Flatpak requires |
 
 The icons and the AppStream description are reused from `src/mathix/ui/resources/icons/` and
@@ -44,7 +47,6 @@ file chooser still works through the portal for other folders.
 
 ## Publishing on Flathub (later)
 
-Flathub builds without internet, so the `python-deps` module would have to list every Python
-package as a fixed download (generate it with
-[flatpak-pip-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/pip)) and
-the `mathix` module would use a `git` source with a tag. That is a separate step.
+The dependency list is already offline-ready. What is still missing for Flathub: in the
+`mathix` module, replace the `dir` source with a `git` source pinned to a release tag, and
+open a pull request in the `flathub/flathub` repository with this recipe.

@@ -161,9 +161,8 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         language = set_language(resolve_language(load_settings().language))
 
         prefer_system_dialogs()
-        app = QApplication.instance()
-        if app is None:
-            app = QApplication(args)
+        existing = QApplication.instance()
+        app = existing if isinstance(existing, QApplication) else QApplication(args)
         install_qt_translations(app, language)
 
         # One Mathix per user: two copies would overwrite each other's settings and notes.

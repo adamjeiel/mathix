@@ -5,8 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
 ### Added
-- **Flatpak recipe** (`packaging/flatpak/` and a `flatpak.yml` workflow that builds `mathix.flatpak` on release). Not yet test-built.
+- **Flatpak recipe** (`packaging/flatpak/` and a `flatpak.yml` workflow that builds `mathix.flatpak` on release). Python dependencies are fixed, checksummed downloads (`generate-sources.py`), so it builds offline as Flathub requires. Not yet test-built.
 - **Backups include images.** The backup zip now holds the library's images next to the notes, so a restore keeps every image link working; adding or changing an image also triggers a new backup.
 - **Visual polish.** Mathix's own buttons (themed, with smooth hover and a small press effect and
   a clear focus ring), soft fades when pages in Settings change, when dialogs open and when the
@@ -215,7 +217,8 @@ First release: the MVP described in `docs/development/scope.md`.
 - The unused topbar module and its test (its buttons now live in the sidebar footer).
 - Unused legacy code: folder, note and tag services and JSON repositories, and their models.
 
-[Unreleased]: https://github.com/adamjeiel/mathix/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/adamjeiel/mathix/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/adamjeiel/mathix/releases/tag/v1.0.0
 [0.1.2]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.2
 [0.1.1]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.1
 [0.1.0]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.0

@@ -173,8 +173,8 @@ class MarkdownEditor(QPlainTextEdit):
             if isinstance(image, QImage) and not image.isNull():
                 buffer = QBuffer()
                 buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-                image.save(buffer, "PNG")
-                link = saver(bytes(buffer.data()))
+                image.save(buffer, "PNG")  # type: ignore[call-overload]
+                link = saver(bytes(buffer.data()))  # type: ignore[call-overload]
                 return [link] if link is not None else []
         return []
 
@@ -624,13 +624,13 @@ class MarkdownEditor(QPlainTextEdit):
         start_x = left - (left % grid_size) + (offset.x() % grid_size)
         x = start_x
         while x < right:
-            painter.drawLine(x, top, x, bottom)
+            painter.drawLine(x, top, x, bottom)  # type: ignore[call-overload]
             x += grid_size
 
         start_y = top - (top % grid_size) + (offset.y() % grid_size)
         y = start_y
         while y < bottom:
-            painter.drawLine(left, y, right, y)
+            painter.drawLine(left, y, right, y)  # type: ignore[call-overload]
             y += grid_size
 
     def _paint_rules(self, painter: QPainter, event: QPaintEvent) -> None:
