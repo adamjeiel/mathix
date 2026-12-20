@@ -10,7 +10,9 @@
 <meta property="og:image" content="images/gruvbox-light.webp">
 <meta name="theme-color" content="#fbf1c7">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -32,7 +34,7 @@
 <main id="topo">
 <section class="hero"><div class="wrap">
   <img class="app-icon" src="images/icon.png" alt="" width="96" height="96">
-  <h1 data-en="Study math in plain notes.">Estude matemática em notas simples.</h1>
+  <h1 data-en="Simple studying, your way.">Estudos simples, e do seu jeito.</h1>
   <p class="sub" data-en="Mathix is an offline notebook for math and engineering. Your notes are ordinary Markdown files, and formulas appear typeset as you write them.">O Mathix é um caderno offline para matemática e engenharia. Suas notas são arquivos Markdown comuns, e as fórmulas aparecem desenhadas enquanto você escreve.</p>
   <div class="cta">
     <a class="btn" id="main-dl" href="#baixar" data-en="Download for free">Baixar de graça</a>
@@ -48,8 +50,8 @@
 
 <section class="sec" id="como"><div class="wrap two">
   <div>
-    <h2 data-en="You type. It shows the math.">Você digita. Ele mostra a matemática.</h2>
-    <p class="sub left" data-en="Write a formula between dollar signs and rest the cursor on it. A small popup shows it typeset, next to the text. The file keeps only what you typed.">Escreva uma fórmula entre cifrões e pare o cursor sobre ela. Um pequeno popup mostra o resultado desenhado, ao lado do texto. O arquivo guarda só o que você digitou.</p>
+    <h2 data-en="Features that <em>really</em> make studying easier">Recursos que <em>realmente</em> facilitam os estudos</h2>
+    <p class="sub left" data-en="Write formulas, code blocks, text or tables, all easy to read and saved as plain .md.">Escreva fórmulas, blocos de código, textos ou tabelas, tudo com exibição facilitada e salvos em .md puro.</p>
   </div>
   <div class="demo" aria-label="Exemplo de fórmula">
     <code class="src">$$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$</code>
@@ -62,14 +64,14 @@
 </div></section>
 
 <section class="sec alt" id="recursos"><div class="wrap">
-  <h2 class="center" data-en="Small, calm and yours">Pequeno, calmo e seu</h2>
+  <h2 class="center" data-en="Compact: nothing more, nothing less.">Compacto, nada a mais, nada a menos.</h2>
   <div class="cards">
-    <article><span class="glyph">∑</span><h3 data-en="Formulas as you write">Fórmulas enquanto escreve</h3><p data-en="LaTeX syntax, a symbol panel and a cheat sheet, without leaving the editor.">Sintaxe LaTeX, painel de símbolos e um formulário, sem sair do editor.</p></article>
-    <article><span class="glyph">#</span><h3 data-en="Plain files">Arquivos simples</h3><p data-en="Notes are .md files in normal folders. Open them anywhere, sync them your way, keep them in Git.">Notas são arquivos .md em pastas normais. Abra em qualquer lugar, sincronize do seu jeito, guarde no Git.</p></article>
+    <article><span class="glyph">∑</span><h3 data-en="Formulas as you write">Fórmulas enquanto escreve</h3><p data-en="LaTeX syntax, code blocks and autosave.">Sintaxe LaTeX, blocos de código e auto-save.</p></article>
+    <article><span class="glyph">#</span><h3 data-en="Plain files">Arquivos simples</h3><p data-en="Notes are .md files in normal folders. Open them anywhere, sync them your way.">Notas são arquivos .md em pastas normais. Abra em qualquer lugar, sincronize do seu jeito.</p></article>
     <article><span class="glyph">⌕</span><h3 data-en="Find anything">Ache qualquer coisa</h3><p data-en="Search across all your notes, and move them around by dragging in the sidebar.">Busca em todas as notas e organização arrastando e soltando na barra lateral.</p></article>
     <article><span class="glyph">⎘</span><h3 data-en="Images and code">Imagens e código</h3><p data-en="Paste a screenshot and it is saved next to the note. Code blocks come colored.">Cole uma captura de tela e ela é salva junto da nota. Blocos de código vêm coloridos.</p></article>
     <article><span class="glyph">✓</span><h3 data-en="Safe by design">Seguro por padrão</h3><p data-en="Autosave that cannot corrupt a file, backups with images, deleted notes go to the trash.">Salvamento que não corrompe arquivo, backups com imagens e notas apagadas vão para a lixeira.</p></article>
-    <article><span class="glyph">∞</span><h3 data-en="Offline, private">Offline e privado</h3><p data-en="No account, no network, nothing leaves your computer. In English, Português, Español and Deutsch.">Sem conta, sem rede, nada sai do seu computador. Em English, Português, Español e Deutsch.</p></article>
+    <article><span class="glyph">∞</span><h3 data-en="Offline, private">Offline e privado</h3><p data-en="No account, no network, nothing leaves your computer. In English, Portuguese, Spanish and German.">Sem conta, sem rede, nada sai do seu computador. Em português, inglês, espanhol e alemão.</p></article>
   </div>
 </div></section>
 
@@ -93,14 +95,10 @@
     <article data-os="win"><h3>Windows 10 / 11</h3>
       <p data-en="Installer (no administrator rights needed) or a portable .zip. It is not code-signed yet, so Windows may warn once: choose More info, then Run anyway.">Instalador (sem precisar de administrador) ou um .zip portátil. Ainda não é assinado, então o Windows pode avisar uma vez: escolha Mais informações e depois Executar assim mesmo.</p>
       <a class="btn" href="https://github.com/adamjeiel/mathix/releases/latest" data-en="Get the installer">Baixar o instalador</a></article>
-    <article data-os="linux"><h3>Ubuntu · Debian · Zorin</h3>
+    <article data-os="linux"><h3 data-en="Debian and derivatives">Debian e derivados</h3>
       <p data-en="Download the .deb from the releases page, then:">Baixe o .deb na página de lançamentos e rode:</p>
       <pre class="cmd">sudo apt install ./mathix_1.0.0_amd64.deb</pre>
       <a class="btn" href="https://github.com/adamjeiel/mathix/releases/latest" data-en="Get the .deb">Baixar o .deb</a></article>
-    <article><h3>Flatpak</h3>
-      <p data-en="Any Linux. New and still lightly tested.">Qualquer Linux. Novo e ainda pouco testado.</p>
-      <pre class="cmd">flatpak install --user mathix.flatpak</pre>
-      <a class="btn soft" href="https://github.com/adamjeiel/mathix/releases/latest" data-en="Get the Flatpak">Baixar o Flatpak</a></article>
     <article><h3 data-en="From source">Pelo código</h3>
       <p data-en="Python 3.11 or newer, in a virtual environment. The user guide has the steps.">Python 3.11 ou mais novo, num ambiente virtual. O guia do usuário tem o passo a passo.</p>
       <a class="btn soft" href="https://github.com/adamjeiel/mathix/blob/main/docs/user-guide.md#installing-from-source" data-en="Read the guide">Ler o guia</a></article>
@@ -109,7 +107,7 @@
 </main>
 
 <footer><div class="wrap foot">
-  <p data-en="Mathix is free software under the GNU GPL v3.0. Made by Adam J., with the help of AI.">O Mathix é software livre sob a GPL v3.0. Feito por Adam J., com ajuda de IA.</p>
+  <p data-en="Mathix is free software under the GNU GPL v3.0. Made by Adam J.">O Mathix é software livre sob a GPL v3.0. Feito por Adam J.</p>
   <p class="links"><a href="https://github.com/adamjeiel/mathix">GitHub</a><a href="https://github.com/adamjeiel/mathix/blob/main/docs/user-guide.pt-BR.md" data-en="User guide">Guia do usuário</a><a href="https://github.com/adamjeiel/mathix/blob/main/CHANGELOG.md" data-en="Changelog">Mudanças</a><a href="https://github.com/adamjeiel/mathix/issues" data-en="Report a bug">Relatar erro</a><a href="https://adamjeiel.github.io/portfolio">Portfolio</a></p>
 </div></footer>
 </body>

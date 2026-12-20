@@ -38,8 +38,8 @@
     state.lang = lang;
     root.lang = lang === 'en' ? 'en' : 'pt-BR';
     document.querySelectorAll('[data-en]').forEach(function (n) {
-      if (n.dataset.pt === undefined) n.dataset.pt = n.textContent;
-      n.textContent = lang === 'en' ? n.dataset.en : n.dataset.pt;
+      if (n.dataset.pt === undefined) n.dataset.pt = n.innerHTML;
+      n.innerHTML = lang === 'en' ? n.dataset.en : n.dataset.pt; /* our own static text, may hold <em> */
     });
     document.getElementById('lang').textContent = lang === 'en' ? 'PT' : 'EN';
     setScheme(state.scheme);
