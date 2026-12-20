@@ -1,0 +1,44 @@
+# Builds the Flatpak bundle and attaches it to a release when it is published.
+name: Flatpak
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+
+      - name: Build
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean \
+            --repo=repo build-dir packaging/flatpak/io.github.adamjeiel.mathix.yml
+          flatpak build-bundle repo mathix.flatpak io.github.adamjeiel.mathix
+
+      - name: Checksum
+        run: sha256sum mathix.flatpak > mathix.flatpak.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mathix-flatpak
+          path: |
+            mathix.flatpak
+            mathix.flatpak.sha256
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" mathix.flatpak mathix.flatpak.sha256 --clobber

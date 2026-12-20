@@ -2,6 +2,14 @@
 
 Everything about *using* Mathix that does not fit on the front page. [Português (Brasil)](user-guide.pt-BR.md) · [Back to the README](../README.md)
 
+## Edits Mathix makes to your notes
+On the first run Mathix asks two Yes / No questions (or you can skip, which means No). They decide
+whether Mathix may (1) align table columns when you leave a table and (2) fix image links when you
+move a note. With No, your text is never changed by itself. The status bar shows **Auto-edit: on / off**;
+click it to review. Change the answers any time in Settings > Behavior > Edits to my notes. Your notes
+stay plain `.md` files: Mathix adds no hidden data or special syntax. Things you start yourself, like
+Ctrl+Shift+T, always work.
+
 ## Shortcuts
 
 | Keys | What it does |
@@ -13,13 +21,22 @@ Everything about *using* Mathix that does not fit on the front page. [Português
 | Ctrl+Enter | Draw the formula under the cursor right away |
 | Ctrl+F | Find in the open note |
 | Ctrl+Shift+F | Search in all notes |
+| Ctrl+Shift+T | Make the columns of the Markdown table under the cursor the same width |
 | Ctrl + wheel, Ctrl+`+` / `-` / `0` | Zoom the text, reset the zoom |
 | F2 / Del | Rename / move to trash (in the sidebar) |
+| Drag and drop | Move a note, image or folder into another folder (in the sidebar) |
 
 ## Writing code and images
 
 - Code: `` `inline` `` and fenced blocks with three backticks, or, on keyboards where the backtick is a dead key (like the Brazilian ABNT2), `'inline'` and blocks fenced with three apostrophes. An apostrophe only starts code after a space or punctuation, so `it's` and `d'água` stay plain text.
-- Images: paste with Ctrl+V. The link is relative to the note, so the files keep working in any other Markdown program. Backups do not include images yet.
+- Colored code: write the language after the opening fence, for example ` ```python ` or ` ```c ` (also `py`; any letter case). Keywords, strings, numbers, comments and well-known names get colors, and the text of the note is never changed. Other languages are shown as plain code. In a block fenced with apostrophes, a Python `'''` string would close the block, so use backticks for Python.
+- Tables: write them with `|` bars. Table lines use a fixed-width font so the bars line up. **Ctrl+Shift+T** with the cursor in a table makes every column as wide as its widest cell (one undo step; bars inside `code` or `$formulas$` and `\|` are never treated as column borders). If you allow it (Settings > Behavior), when the cursor leaves a table Mathix lines up its columns by itself (Ctrl+Z undoes just that; and the right-click menu has "Format table"). Read-only text and tables inside code blocks are never touched.
+- Images: paste with Ctrl+V. The link is relative to the note, so the files keep working in any other Markdown program. Backups include the images too.
+
+## The sidebar
+
+- **Move things:** drag a note, image or folder onto a folder to move it there (drop on empty space to move it to the library's top level). Nothing is ever overwritten: if the folder already has an item with that name, you get a message and nothing moves. Moving a note also adjusts its image links (`![](Anexos/a.png)` becomes `![](../Anexos/a.png)`, and so on) so the pictures still show.
+- **Resize:** drag the right edge of the sidebar (the pointer becomes a double arrow). The width is remembered.
 
 ## Formulas
 
@@ -31,11 +48,15 @@ Everything about *using* Mathix that does not fit on the front page. [Português
 
 ## Color schemes
 
-Settings > Appearance > **Color scheme** lists five ready-made looks, each with a dark and a light version: Gruvbox (the default), Catppuccin, E-Ink, Ecology Green and Gran Turismo. Pick one and press **Apply**: Mathix repaints at once. The dark / light / system choice just above it still decides which version you see.
+Settings > Appearance > **Color scheme** lists five ready-made looks, each with a dark and a light version: Gruvbox (the default), Catppuccin, E-Ink, Ecology Green and Gran Turismo. Pick one and Mathix repaints at once, before you press OK (Cancel undoes it). Under it, colors are grouped as primary (surfaces and text), secondary (buttons, lines, titles) and accent (highlights and status): click a swatch to change it, use its **Reset** button to go back, or **Restore scheme colors** for all. The window's search box finds any option, every option has a tooltip, and **Reset this page** puts one page back to its defaults. Options are grouped as General, Appearance, Editor, Behavior and Backup. The dark / light / system choice just above it still decides which version you see.
 
 A scheme is just a complete `appearance.toml`, so applying one **replaces your appearance file**. If the file holds your own edits, Mathix asks first and keeps your old file next to it as `appearance.toml.bak`. After applying, you can keep editing the file by hand ("Edit appearance file"). To go back to the default, apply Gruvbox.
 
 You can make your own scheme: copy any file from `src/mathix/ui/resources/themes/` (or the file Mathix generates), change the colors and use it as your `appearance.toml`.
+
+## Smooth animations
+Fades, slides and button feedback are short and calm. If you prefer an instant interface, turn off
+Settings > Appearance > **Smooth animations**.
 
 ## Where things are stored
 

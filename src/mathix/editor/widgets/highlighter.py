@@ -165,6 +165,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 "quote_marker": _fmt(p.list_marker, bold=True),
                 "task_box": _fmt(p.list_marker, bold=True),
                 "task_done": _fmt(p.link, bold=True),
+                "table_row": _fmt(monospace=True, size=code_size),
                 "table_bar": _fmt(p.list_marker, bold=True),
                 "table_separator": _fmt(p.marker),
                 "hr": _fmt(p.list_marker, bold=True),
@@ -175,6 +176,16 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 "math_block": _fmt(p.math, italic=True, background=p.math_bg),
                 "code_inline": _fmt(p.code, background=p.code_bg, monospace=True, size=code_size),
                 "code_block": _fmt(p.code, background=p.code_bg, monospace=True, size=code_size),
+                # Code in a fenced block with a language (python, c). These reuse accent colors
+                # every color scheme already has. Which color goes to which role was chosen so
+                # strings, numbers and names stay apart from plain code in every scheme
+                # (tests/unit/ui/test_code_colors.py checks it). Bold keywords and italic
+                # comments tell them apart even in the one-color E-Ink scheme.
+                "code_keyword": _fmt(p.link, bold=True),
+                "code_string": _fmt(p.list_marker),
+                "code_comment": _fmt(p.marker, italic=True),
+                "code_number": _fmt(p.image),
+                "code_builtin": _fmt(p.heading),
             }
         )
         return formats

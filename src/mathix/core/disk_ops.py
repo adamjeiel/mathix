@@ -161,6 +161,35 @@ def rename_entry(path: Path, new_name: str, *, library_root: Path) -> Path:
     return target
 
 
+def move_entry(path: Path, destination: Path, *, library_root: Path) -> Path:
+    """Move a note, image or folder into the folder ``destination`` and return the new path.
+
+    Used by drag and drop in the sidebar. Never overwrites: if the destination already holds
+    an item with the same name, a ``NoteError`` is raised and nothing changes. A folder can
+    not be moved into itself or into one of its own sub-folders. Dropping an item on the
+    folder it already lives in changes nothing and returns the same path.
+    """
+    # Both ends must be inside the library, and the library root itself never moves.
+    _require_inside(library_root, path, allow_root=False)
+    _require_inside(library_root, destination, allow_root=True)
+    if not path.exists():
+        raise NoteError(tr("error.item_missing"))
+    if not destination.is_dir():
+        raise NoteError(tr("error.destination_missing"))
+    # Dropping on its own folder is a no-op, not an error: the user just let go too early.
+    if path.parent.resolve() == destination.resolve():
+        return path
+    # A folder inside itself would vanish from the tree (and the disk call would fail).
+    if path.is_dir() and _is_inside(path, destination, allow_root=True):
+        raise NoteError(tr("error.move_into_itself"))
+    target = destination / path.name
+    # Path.rename silently replaces an existing file on Linux, so check first.
+    if target.exists():
+        raise NoteError(tr("error.already_exists", name=path.name))
+    path.rename(target)
+    return target
+
+
 def trash_entry(path: Path, trasher: Callable[[str], bool], *, library_root: Path) -> None:
     """Move a note or folder to the system trash (never a permanent delete).
 

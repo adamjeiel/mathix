@@ -3,12 +3,12 @@
 **A notebook for studying math and engineering, for Linux and Windows.** Plain Markdown notes on your own disk, formulas drawn as you write them, and nothing that needs the internet.
 
 <p>
-  <img src="assets/mathix-print.png" alt="Mathix, dark theme" width="49%">
-  <img src="assets/mathix-print-claro.png" alt="Mathix, light theme" width="49%">
+  <img src="assets/mathix-print-gruvbox-light.png" alt="Mathix with Gruvbox, light theme" width="49%">
+  <img src="assets/mathix-print-catppuccin.png" alt="Mathix with Catppuccin, dark theme" width="49%">
 </p>
 <p>
-  <img src="assets/mathix-print-catppuccin.png" alt="Mathix with the Catppuccin color scheme" width="49%">
-  <img src="assets/mathix-print-e-ink.png" alt="Mathix with the E-Ink color scheme" width="49%">
+  <img src="assets/mathix-print-e-ink.png" alt="Mathix with E-Ink, light theme" width="49%">
+  <img src="assets/mathix-print-ecology-green.png" alt="Mathix with Ecology Green, dark theme" width="49%">
 </p>
 
 [Português (Brasil)](README.pt-BR.md) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)

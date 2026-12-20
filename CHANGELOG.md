@@ -6,13 +6,47 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Flatpak recipe** (`packaging/flatpak/` and a `flatpak.yml` workflow that builds `mathix.flatpak` on release). Not yet test-built.
+- **Backups include images.** The backup zip now holds the library's images next to the notes, so a restore keeps every image link working; adding or changing an image also triggers a new backup.
+- **Visual polish.** Mathix's own buttons (themed, with smooth hover and a small press effect and
+  a clear focus ring), soft fades when pages in Settings change, when dialogs open and when the
+  symbol panel is shown or hidden, subtle shadows on floating cards (the compact sidebar and the
+  formula card), friendly empty states (no library / no note open, search with no query or no
+  results), a spinner while searching and a "Backing up..." mark in the status bar. Settings >
+  Appearance > Smooth animations turns every animation off.
+- **First-run welcome.** A short window asks, with a mandatory Yes / No for each, whether Mathix
+  may align table columns and fix image links when a note is moved. "Skip" answers No to both.
+  It is shown once; the choices live in Settings > Behavior > Edits to my notes.
+- **Consent for edits.** Mathix changes the text of a note by itself only if allowed. Both
+  permissions are off until you say Yes (this changes the old default of automatic table alignment).
+  The status bar shows "Auto-edit: on / off" (click to review). Notes always stay plain Markdown, and
+  actions you start yourself (Ctrl+Shift+T, "Format table") always work.
 - **Color schemes.** Settings > Appearance > Color scheme: Gruvbox (default), Catppuccin, E-Ink,
   Ecology Green and Gran Turismo, each with a dark and a light version. Applying one writes it as
   your `appearance.toml` (asking first if the file holds your own edits, and keeping the old file
   as `appearance.toml.bak`); you can keep editing it by hand afterwards.
 
+- **Move notes by dragging.** Drag a note, image or folder onto another folder in the sidebar (or
+  onto empty space for the library's top level). It never overwrites, a folder can not go into
+  itself, and the open note stays attached to autosave. The image links of a moved note are
+  adjusted so its pictures still show. (#8)
+- **Resizable sidebar.** Drag the right edge of the sidebar; the width is remembered. (#10, #11)
+- **Justified text** is now on by default; Settings > Editor > Justify text turns it off. Qt applies it to the whole
+  note, code and tables included. (#15)
+- **Tables.** Table lines use a fixed-width font so the bars line up, and Ctrl+Shift+T makes the
+  columns of the table under the cursor the same width. Tables also line up by themselves when the
+  cursor leaves them (one undo step; can be turned off in Settings; also in the right-click menu). (#16)
+- **Colored code.** Blocks fenced with ```python or ```c color keywords, strings, numbers,
+  comments and well-known names, in every color scheme. (#17)
+
 ### Changed
+- **Settings window reorganized:** pages General, Appearance, Editor, Behavior, Backup; a search box;
+  a tooltip on every option; "Reset this page"; colors grouped as primary / secondary / accent with
+  a swatch and Reset button each. Themes, color schemes and fonts are previewed live on the real
+  window (Cancel undoes it). The color scheme **Apply** button is gone: OK saves the choice.
 - The README and the user guide mention the color schemes.
+- The state kept for each line of a note now also carries the language of a code block
+  (`block_kind()` in `editor/markdown/highlighting.py` gives the kind of block).
 
 ## [0.1.2] - 2026-12-15
 

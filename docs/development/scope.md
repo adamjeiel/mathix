@@ -47,19 +47,34 @@ notebook margin line and ruled paper, serif titles, zoom (Ctrl + wheel), find in
 - **Windows package:** a per-user installer (`.exe`) and a portable `.zip`, built by GitHub
   Actions (`packaging/windows/`). Not code-signed.
 
-Known gap: backups still copy only `.md` files, so images are not in them (planned for 0.1.3).
+Backups hold the `.md` notes and the images (png, jpg, gif, bmp, webp, svg) of the library.
 
 ## v0.1.3 (in progress)
 - **Color schemes:** Gruvbox plus Catppuccin, E-Ink, Ecology Green and Gran Turismo, chosen in
   Settings > Appearance and applied over the appearance file.
+- **Sidebar:** drag and drop to move notes, images and folders (issue #8; image links of a moved
+  note are adjusted), and a draggable edge to resize it, remembered (issues #10, #11).
+- **First run and consent:** a one-time welcome with mandatory Yes/No permissions
+  (`auto_align_tables`, `relink_images_on_move`, flag `onboarding_done`); the app edits note text
+  only with consent, notes stay plain Markdown, a status-bar badge shows the state.
+- **Visual polish:** themed `Button`, calm fades/shadows (`ui/widgets/motion.py`), empty states,
+  search/backup loading marks, `animations` setting to turn motion off.
+- **Settings:** grouped pages, search, tooltips, per-page reset, live preview of theme/scheme/
+  colors/fonts, single-color editing saved into `appearance.toml`.
+- **Editor:** justified text, on by default with an opt-out toggle (issue #15); fixed-width table rows and
+  Ctrl+Shift+T, a right-click item and automatic alignment (when the cursor leaves a table; setting
+  `auto_align_tables`, off by default; needs consent) to even out the columns of a table (issue #16); colors for Python and C in code
+  blocks fenced with ```python / ```c (issue #17).
 
 ## Next (v0.2)
 Colored multi-tags on folders; `[[Note]]` links;
 custom folder order; editable favorites/formulary; read mode / side panel with
 all formulas rendered; Tab snippets, auto-close of brackets, explained LaTeX errors.
 
+## Packaging in progress
+Flatpak recipe in `packaging/flatpak/` (written, waiting for a first real build on Linux).
+
 ## Later (no date)
 Step-by-step solving engine and the "show answers" box: the owner's own engine in C, working
 on the formula as text (ADR 0003; SymPy only as a development-time checker, never shipped).
-Numeric calculator, units (pint), function plots, plugins, visual formula editor, Drive,
-Flatpak.
+Numeric calculator, units (pint), function plots, plugins, visual formula editor, Drive.

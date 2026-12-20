@@ -8,6 +8,7 @@ import pytest
 from mathix.editor.markdown.highlighting import (
     IN_CODE_BLOCK,
     NORMAL,
+    block_kind,
     scan_line,
     style_runs,
 )
@@ -28,7 +29,8 @@ def test_5_6_text_after_a_one_line_fence_is_not_swallowed() -> None:
 
 
 def test_5_6_a_normal_opening_fence_still_opens() -> None:
-    assert scan_line("```python", NORMAL)[1] == IN_CODE_BLOCK
+    # With a language the state also carries it, so compare the kind of block.
+    assert block_kind(scan_line("```python", NORMAL)[1]) == IN_CODE_BLOCK
     assert scan_line("```", NORMAL)[1] == IN_CODE_BLOCK
     assert scan_line("```", IN_CODE_BLOCK)[1] == NORMAL
 

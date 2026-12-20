@@ -17,9 +17,9 @@ adding or fixing a language a job for anyone, with no programming.
 ```python
 from mathix.i18n import tr, tr_plural
 
-tr("sidebar.open_library")                       # "Open Library" / "Abrir biblioteca" ...
-tr("main.error_rename", error=str(exc))          # fields: "Could not rename: {error}"
-tr_plural("status.words", count)                 # uses status.words.one / status.words.other
+tr("sidebar.open_library")  # "Open Library" / "Abrir biblioteca" ...
+tr("main.error_rename", error=str(exc))  # fields: "Could not rename: {error}"
+tr_plural("status.words", count)  # uses status.words.one / status.words.other
 ```
 
 Rules:

@@ -3,12 +3,12 @@
 **Um caderno para estudar matemática e engenharia, para Linux e Windows.** Notas em Markdown simples no seu próprio disco, fórmulas desenhadas enquanto você escreve, e nada que dependa da internet.
 
 <p>
-  <img src="assets/mathix-print.png" alt="Mathix, tema escuro" width="49%">
-  <img src="assets/mathix-print-claro.png" alt="Mathix, tema claro" width="49%">
+  <img src="assets/mathix-print-gruvbox-light.png" alt="Mathix com Gruvbox, tema claro" width="49%">
+  <img src="assets/mathix-print-catppuccin.png" alt="Mathix com Catppuccin, tema escuro" width="49%">
 </p>
 <p>
-  <img src="assets/mathix-print-catppuccin.png" alt="Mathix com o esquema de cores Catppuccin" width="49%">
-  <img src="assets/mathix-print-e-ink.png" alt="Mathix com o esquema de cores E-Ink" width="49%">
+  <img src="assets/mathix-print-e-ink.png" alt="Mathix com E-Ink, tema claro" width="49%">
+  <img src="assets/mathix-print-ecology-green.png" alt="Mathix com Ecology Green, tema escuro" width="49%">
 </p>
 
 [English](README.md) · [Guia de uso](docs/user-guide.pt-BR.md) · [Histórico de mudanças](CHANGELOG.md)

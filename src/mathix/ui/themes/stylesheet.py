@@ -44,6 +44,12 @@ QPushButton:default {{
     font-weight: 600;
 }}
 QPushButton:default:hover {{ background-color: {t.text_strong}; border-color: {t.text_strong}; }}
+QPushButton:default:disabled {{
+    background-color: {t.panel};
+    border-color: {t.border};
+    color: {t.text_muted};
+    font-weight: normal;
+}}
 
 QToolButton {{
     background-color: transparent;
@@ -82,6 +88,12 @@ QToolButton:focus {{ border-color: {t.accent}; }}
 #settingsHint {{
     color: {t.text_muted};
     font-size: 11px;
+}}
+#settingsGroup {{
+    color: {t.text_muted};
+    font-size: 12px;
+    font-weight: 600;
+    padding-top: 8px;
 }}
 #symbolButton {{
     background-color: {t.panel};
@@ -219,8 +231,24 @@ QToolTip {{
     background-color: {t.chrome};
     color: {t.text};
     border: 1px solid {t.border};
-    padding: 4px 8px;
+    border-radius: {t.radius_small}px;
+    padding: 5px 10px;
 }}
+
+/* ---- Empty states ---- */
+#emptyState {{
+    background-color: {t.panel};
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+}}
+#emptyTitle {{
+    color: {t.title};
+    font-family: '{serif}';
+    font-size: 20px;
+    font-weight: 600;
+    background: transparent;
+}}
+#emptyHint {{ color: {t.text_muted}; font-size: 13px; background: transparent; }}
 
 /* ---- Formula popup (the card under the cursor) ---- */
 #formulaPopup {{
@@ -232,6 +260,9 @@ QToolTip {{
 
 /* ---- Status bar ---- */
 #statusToggle {{ padding: 2px 8px; }}
+#editBadge {{ padding: 2px 8px; font-size: 12px; border: none; }}
+#editBadge[consent="on"] {{ color: {t.success}; }}
+#editBadge[consent="off"] {{ color: {t.text_muted}; }}
 QStatusBar {{
     background-color: {t.chrome};
     border-top: 1px solid {t.border};

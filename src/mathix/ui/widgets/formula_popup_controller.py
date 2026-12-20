@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QShortcut, QTextCursor
+from shiboken6 import isValid
 
 from mathix.editor.markdown.images import ImageRef, find_image_at
 from mathix.editor.widgets import MarkdownEditor
@@ -101,6 +102,10 @@ class FormulaPopupController(QObject):
         self._hide_card()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # While the window is destroyed Qt still delivers events here, after the editor is
+        # gone. There is nothing left to watch then, and touching it would raise an error.
+        if not isValid(self._editor):
+            return False
         kind = event.type()
         if watched is self._editor:
             if kind == QEvent.Type.FocusOut:

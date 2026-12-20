@@ -11,6 +11,7 @@ from mathix.editor.markdown.highlighting import (
     IN_MATH_BLOCK,
     NORMAL,
     StyledSpan,
+    block_kind,
     scan_line,
 )
 
@@ -83,10 +84,21 @@ class TestScanLine(unittest.TestCase):
         for rule in ("---", "***", "___", "- - -"):
             self.assertEqual(styles(rule), [("hr", rule)], rule)
         self.assertEqual(styles("--"), [])
+        # A table row is drawn in fixed-width letters (so the bars line up) with colored bars.
         self.assertEqual(
-            styles("| a | b |"), [("table_bar", "|"), ("table_bar", "|"), ("table_bar", "|")]
+            styles("| a | b |"),
+            [
+                ("table_row", "| a | b |"),
+                ("table_bar", "|"),
+                ("table_bar", "|"),
+                ("table_bar", "|"),
+            ],
         )
-        self.assertEqual(styles("|---|:--:|"), [("table_separator", "|---|:--:|")])
+        self.assertEqual(
+            styles("|---|:--:|"),
+            [("table_row", "|---|:--:|"), ("table_separator", "|---|:--:|")],
+        )
+        self.assertNotIn("table_row", [s for s, _ in styles("a | b without outer bars")])
         self.assertEqual(styles("a `|` b"), [("code_inline", "`|`")])
 
     def test_list_marker_and_quote(self) -> None:
@@ -98,7 +110,8 @@ class TestScanLine(unittest.TestCase):
         self.assertEqual(styles("~~old~~")[0], ("strike", "~~old~~"))
 
     def test_fenced_code_block_spans_lines(self) -> None:
-        _, state = scan_line("```python", NORMAL)
+        # A language Mathix does not color (text): the code is shown as it is, no Markdown in it.
+        _, state = scan_line("```text", NORMAL)
         self.assertEqual(state, IN_CODE_BLOCK)
         spans, state = scan_line("x = **1**", state)
         self.assertEqual(spans, [StyledSpan(0, 9, "code_block")])
@@ -141,9 +154,9 @@ class ApostropheCodeTests(unittest.TestCase):
 
     def test_triple_apostrophes_open_and_close_a_block(self) -> None:
         spans, state = scan_line("'''python", NORMAL)
-        self.assertEqual((spans[0].style, state), ("code_block", IN_APOSTROPHE_BLOCK))
+        self.assertEqual((spans[0].style, block_kind(state)), ("code_block", IN_APOSTROPHE_BLOCK))
         spans, state = scan_line("x = 'a'", state)
-        self.assertEqual((spans[0].style, state), ("code_block", IN_APOSTROPHE_BLOCK))
+        self.assertEqual((spans[0].style, block_kind(state)), ("code_block", IN_APOSTROPHE_BLOCK))
         spans, state = scan_line("'''", state)
         self.assertEqual((spans[0].style, state), ("code_block", NORMAL))
 

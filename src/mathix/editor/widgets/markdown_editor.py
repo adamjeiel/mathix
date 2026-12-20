@@ -6,9 +6,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QIODevice, QMimeData, QRect, Qt, Signal
+from PySide6.QtCore import QBuffer, QIODevice, QMimeData, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
+    QContextMenuEvent,
     QFont,
     QImage,
     QKeyEvent,
@@ -17,20 +18,24 @@ from PySide6.QtGui import (
     QPaintEvent,
     QResizeEvent,
     QShortcut,
+    QTextBlock,
     QTextCursor,
     QTextDocument,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QFrame, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QFrame, QMenu, QPlainTextEdit, QWidget
 
 from mathix.editor.find import count_matches
 from mathix.editor.markdown.emphasis import plan_emphasis
+from mathix.editor.markdown.highlighting import NORMAL
+from mathix.editor.markdown.tables import find_table, format_table, is_row_line
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
 from mathix.editor.paper import DOCUMENT_MARGIN, MARGIN_LINE_X, rule_positions
 from mathix.editor.widgets.find_bar import FindBar
 from mathix.editor.widgets.highlighter import MarkdownHighlighter
 from mathix.editor.widgets.line_numbers import LineNumberArea
 from mathix.editor.zoom import zoomed
+from mathix.i18n import tr
 
 
 class MarkdownEditor(QPlainTextEdit):
@@ -72,6 +77,10 @@ class MarkdownEditor(QPlainTextEdit):
         self.blockCountChanged.connect(self._update_line_number_area_width)
         self.updateRequest.connect(self._update_line_number_area)
         self.cursorPositionChanged.connect(self._on_cursor_position_changed)
+        # Tables are tidied once the cursor leaves them (see _track_table_cursor).
+        self._auto_align_tables = False  # only after the user allowed it
+        self._table_anchor: QTextCursor | None = None  # start of the table the cursor is in
+        self.cursorPositionChanged.connect(self._track_table_cursor)
 
         # Syntax highlighter
         self._colors = GRUVBOX_DARK
@@ -104,6 +113,10 @@ class MarkdownEditor(QPlainTextEdit):
         self._italic_shortcut = QShortcut(QKeySequence.StandardKey.Italic, self)
         self._italic_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
         self._italic_shortcut.activated.connect(self.toggle_italic)
+        # Ctrl+Shift+T: make the columns of the table under the cursor the same width.
+        self._table_shortcut = QShortcut(QKeySequence("Ctrl+Shift+T"), self)
+        self._table_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+        self._table_shortcut.activated.connect(self.format_table_at_cursor)
 
     # -----------------------------------------------------------------------
     # Line number area
@@ -423,6 +436,153 @@ class MarkdownEditor(QPlainTextEdit):
     # -----------------------------------------------------------------------
     # Key handling
     # -----------------------------------------------------------------------
+
+    def is_justified(self) -> bool:
+        """Return True if wrapped lines are stretched to both margins."""
+        return bool(self.document().defaultTextOption().alignment() & Qt.AlignmentFlag.AlignJustify)
+
+    def set_justified(self, enabled: bool) -> None:
+        """Justify the text (both margins straight) or align it to the left.
+
+        Qt's plain-text editor applies one alignment to the whole note: it ignores the
+        alignment of single blocks, so code and tables can not be excluded. Only lines that
+        wrap are stretched, and the last line of a paragraph never is, so short lines of
+        code or of a table look the same either way.
+        """
+        option = self.document().defaultTextOption()
+        option.setAlignment(
+            Qt.AlignmentFlag.AlignJustify if enabled else Qt.AlignmentFlag.AlignLeft
+        )
+        self.document().setDefaultTextOption(option)
+        self.viewport().update()
+
+    # -----------------------------------------------------------------------
+    # Tables
+    # -----------------------------------------------------------------------
+
+    def set_auto_align_tables(self, enabled: bool) -> None:
+        """Turn the automatic alignment of a table (once the cursor leaves it) on or off."""
+        self._auto_align_tables = enabled
+        if not enabled:
+            self._table_anchor = None
+
+    def _table_around(self, block: QTextBlock) -> tuple[list[QTextBlock], int, int] | None:
+        """The Markdown table that contains ``block``, or None.
+
+        Returns ``(blocks, first, last)``: ``blocks`` is the run of lines around ``block``
+        that look like table rows, and ``first`` / ``last`` are the positions in it of the
+        header row and of the last row of the table. A line inside a code or formula block
+        (the highlighter left a state open) is never part of a table.
+        """
+        blocks = [block]
+        while blocks[0].previous().isValid() and is_row_line(blocks[0].previous().text()):
+            blocks.insert(0, blocks[0].previous())
+        while blocks[-1].next().isValid() and is_row_line(blocks[-1].next().text()):
+            blocks.append(blocks[-1].next())
+        lines = [each.text() for each in blocks]
+        blocked = [each.userState() > NORMAL for each in blocks]
+        span = find_table(lines, blocks.index(block), blocked)
+        return None if span is None else (blocks, span[0], span[1])
+
+    def _rewrite_table(self, blocks: list[QTextBlock], first: int, last: int) -> bool:
+        """Replace the table lines with the tidy version, as ONE undo step.
+
+        Only the spaces around the cells change. Returns False when it was already tidy.
+        """
+        old = [each.text() for each in blocks[first : last + 1]]
+        new = format_table(old)
+        if new == old:
+            return False
+        edit = QTextCursor(self.document())
+        edit.setPosition(blocks[first].position())
+        edit.setPosition(
+            blocks[last].position() + len(blocks[last].text()), QTextCursor.MoveMode.KeepAnchor
+        )
+        edit.beginEditBlock()
+        edit.insertText("\n".join(new))
+        edit.endEditBlock()
+        return True
+
+    def format_table_at_cursor(self) -> bool:
+        """Make the columns of the Markdown table under the cursor the same width (Ctrl+Shift+T).
+
+        Returns True if the text changed (False when the cursor is not in a table, the table
+        is inside a code block, the note is read-only, or the table was already tidy).
+        """
+        cursor = self.textCursor()
+        current = cursor.block()
+        found = None if self.isReadOnly() else self._table_around(current)
+        if found is None:
+            return False
+        blocks, first, last = found
+        # Read the position before editing: the old block objects are stale afterwards.
+        target_number = current.blockNumber()
+        column = cursor.positionInBlock()
+        if not self._rewrite_table(blocks, first, last):
+            return False
+        target = self.document().findBlockByNumber(target_number)
+        cursor.setPosition(target.position() + min(column, len(target.text())))
+        self.setTextCursor(cursor)
+        return True
+
+    def _track_table_cursor(self) -> None:
+        """Tidy a table once the cursor has left it (when the setting is on).
+
+        While the cursor is in a table nothing changes, so typing is never disturbed. The
+        start of that table is remembered; when the cursor is somewhere else, the table is
+        aligned as a separate undo step.
+        """
+        if not self._auto_align_tables:
+            return
+        block = self.textCursor().block()
+        anchor = self._table_anchor
+        if anchor is None and "|" not in block.text():
+            return  # the usual case while typing ordinary text: nothing to look at
+        found = self._table_around(block)
+        here = found[0][found[1]].blockNumber() if found is not None else None
+        if anchor is not None and anchor.block().blockNumber() != here:
+            # The cursor left the table it was in: tidy it once this cursor move is over.
+            self._table_anchor = None
+            QTimer.singleShot(0, lambda: self._align_table_left_behind(anchor))
+        if found is not None:
+            self._table_anchor = QTextCursor(self.document())
+            self._table_anchor.setPosition(found[0][found[1]].position())
+
+    def _align_table_left_behind(self, anchor: QTextCursor) -> None:
+        """Align the table that starts where ``anchor`` is, unless the cursor came back to it."""
+        block = anchor.block()
+        if not self._auto_align_tables or self.isReadOnly() or not block.isValid():
+            return
+        found = self._table_around(block)
+        if found is None:
+            return
+        blocks, first, last = found
+        here = self.textCursor().block().blockNumber()
+        if blocks[first].blockNumber() <= here <= blocks[last].blockNumber():
+            return  # the user is back inside the table: leave it alone
+        self._rewrite_table(blocks, first, last)
+
+    def _context_menu(self, position: QPoint) -> QMenu:
+        """The usual right-click menu, plus "Format table" when the click is on a table."""
+        menu = self.createStandardContextMenu(position)
+        block = self.cursorForPosition(position).block()
+        found = None if self.isReadOnly() else self._table_around(block)
+        if found is not None:
+            menu.addSeparator()
+            action = menu.addAction(tr("editor.menu_format_table"))
+            action.triggered.connect(lambda: self._format_table_containing(block))
+        return menu
+
+    def _format_table_containing(self, block: QTextBlock) -> None:
+        """Align the table that ``block`` belongs to, wherever the cursor is."""
+        found = self._table_around(block)
+        if found is not None and not self.isReadOnly():
+            self._rewrite_table(*found)
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        menu = self._context_menu(event.pos())
+        menu.exec(event.globalPos())
+        menu.deleteLater()
 
     def is_grid_enabled(self) -> bool:
         """Return True if math notebook grid background is active."""

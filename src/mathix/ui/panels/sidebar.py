@@ -12,8 +12,17 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QDir, QModelIndex, QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QKeySequence, QShortcut
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QKeySequence,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QFileSystemModel,
     QLabel,
     QMenu,
@@ -42,6 +51,69 @@ class _LibraryModel(QFileSystemModel):
         return super().data(index, role)
 
 
+class _DropTree(QTreeView):
+    """The tree, able to drag notes and folders onto other folders.
+
+    It never moves anything itself: when something is dropped it only says WHAT was dropped
+    and WHERE (``move_requested``), and the main window does the move with the safe disk
+    operations. The model is left untouched, so Qt can not rename files behind our back.
+    """
+
+    move_requested = Signal(list, str)  # (paths dragged, folder they were dropped on)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)  # F2 is ours
+
+    def _target_folder(self, position: QPoint) -> str | None:
+        """Folder a drop at ``position`` goes to: the folder under it, the folder of the note
+        under it, or the library root when it is dropped on the empty area."""
+        model = self.model()
+        if not isinstance(model, QFileSystemModel):
+            return None
+        index = self.indexAt(position)
+        if not index.isValid():
+            return model.filePath(self.rootIndex())
+        path = Path(model.filePath(index))
+        return str(path if model.isDir(index) else path.parent)
+
+    @staticmethod
+    def _dragged_paths(event: QDropEvent | QDragMoveEvent | QDragEnterEvent) -> list[str]:
+        """The local files and folders carried by a drag."""
+        return [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        # Only drags of files and folders are welcome (not text or pictures from elsewhere).
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        super().dragMoveEvent(event)  # draws the drop indicator under the pointer
+        # Show the "no" cursor for a drag of anything but files.
+        if not event.mimeData().hasUrls():
+            event.ignore()
+        else:
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        folder = self._target_folder(event.position().toPoint())
+        paths = self._dragged_paths(event)
+        if folder is not None and paths:
+            self.move_requested.emit(paths, folder)
+        # Ignored on purpose: Qt must not move or remove anything, the window does it.
+        event.setDropAction(Qt.DropAction.IgnoreAction)
+        event.accept()
+        self.viewport().update()
+
+
 class SidebarPanel(QWidget):
     """Sidebar with the folder/.md tree of the active library.
 
@@ -50,6 +122,7 @@ class SidebarPanel(QWidget):
         new_note_requested / new_folder_requested: Emitted with the folder
             where the new item should be created.
         rename_requested / delete_requested: Emitted with the item's path.
+        move_requested: Emitted with the dragged paths and the folder they were dropped on.
         open_library_requested / open_note_requested / settings_requested: Emitted by
             the three buttons at the bottom of the sidebar.
 
@@ -62,6 +135,7 @@ class SidebarPanel(QWidget):
     new_folder_requested = Signal(str)
     rename_requested = Signal(str)
     delete_requested = Signal(str)
+    move_requested = Signal(list, str)  # (paths dragged, folder they were dropped on)
     open_library_requested = Signal()
     open_note_requested = Signal()
     settings_requested = Signal()
@@ -79,7 +153,7 @@ class SidebarPanel(QWidget):
         self._header.setObjectName("sidebarHeader")
         layout.addWidget(self._header)
 
-        self._tree_view = QTreeView(self)
+        self._tree_view = _DropTree(self)
         self._tree_view.setHeaderHidden(True)
         self._tree_view.setIndentation(16)
         self._tree_view.setUniformRowHeights(True)
@@ -91,6 +165,7 @@ class SidebarPanel(QWidget):
         self._current_library: Library | None = None
         self._last_opened: tuple[str, float] = ("", 0.0)
         self._tree_view.clicked.connect(self._on_item_clicked)
+        self._tree_view.move_requested.connect(self.move_requested)  # passed on to the window
         # Enter / Return (and double click, depending on the desktop) on a note opens it too.
         self._tree_view.activated.connect(self._on_item_clicked)
 
@@ -160,6 +235,7 @@ class SidebarPanel(QWidget):
         model.setIconProvider(self._icons)
         model.setNameFilters(["*.md", *(f"*{suffix}" for suffix in IMAGE_SUFFIXES)])
         model.setNameFilterDisables(False)  # hide other files instead of greying
+        model.setReadOnly(False)  # a read-only model refuses drops; _DropTree never lets Qt move
         model.setFilter(QDir.Filter.AllDirs | QDir.Filter.Files | QDir.Filter.NoDotAndDotDot)
         model.setRootPath(root)
 

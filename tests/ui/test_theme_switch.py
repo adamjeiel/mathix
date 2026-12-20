@@ -16,6 +16,7 @@ from mathix.platform.settings import Settings
 from mathix.ui.dialogs.settings_dialog import SettingsDialog
 from mathix.ui.themes.active import active_theme_name, set_active_theme
 from mathix.ui.themes.manager import ThemeManager
+from mathix.ui.themes.tokens import GRUVBOX_LIGHT_TOKENS, tokens_for
 from mathix.ui.windows.main_window import MainWindow
 
 
@@ -96,3 +97,25 @@ def test_the_settings_window_offers_and_returns_the_theme(app: QApplication) -> 
     dialog.set_values(Settings(theme="system"))
     assert dialog.result_settings().theme == "system"
     dialog.deleteLater()
+
+
+def test_settings_preview_shows_changes_on_the_window_and_cancel_undoes_them(
+    app: QApplication,
+) -> None:
+    manager = ThemeManager(app, "dark")
+    manager.start()
+    window = MainWindow(theme=manager)
+    window._apply_settings(window._settings)
+    dialog = SettingsDialog(window._settings, window, preview=window)
+    dialog._theme.setCurrentIndex(dialog._theme.findData("light"))
+    dialog._justify_text.setChecked(False)
+    assert manager.name == "light"  # seen before OK
+    assert window.editor.is_justified() is False
+    dialog._preset.setCurrentIndex(dialog._preset.findData("e-ink"))
+    assert tokens_for("light") != GRUVBOX_LIGHT_TOKENS
+    dialog.reject()
+    assert manager.name == "dark"
+    assert window.editor.is_justified() is True
+    assert tokens_for("light") == GRUVBOX_LIGHT_TOKENS
+    dialog.deleteLater()
+    window.deleteLater()

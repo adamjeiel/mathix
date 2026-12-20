@@ -8,6 +8,8 @@ into a cohesive desktop window conforming to the Gruvbox theme and ui-spec.md.
 
 from __future__ import annotations
 
+import contextlib
+from dataclasses import replace
 from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
@@ -18,6 +20,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
     QFileDialog,
+    QHBoxLayout,
     QInputDialog,
     QLabel,
     QMainWindow,
@@ -30,12 +33,14 @@ from mathix.core.attachments import (
     copy_image_file,
     image_link,
     is_image_name,
+    relink_images_after_move,
     resolve_image_target,
     save_image_bytes,
 )
 from mathix.core.disk_ops import (
     create_folder,
     create_note,
+    move_entry,
     rename_entry,
     save_conflict_copy,
     trash_entry,
@@ -62,15 +67,20 @@ from mathix.platform.session import is_inside, load_last_note, save_last_note
 from mathix.platform.settings import STARTUP_FOLDER, Settings
 from mathix.platform.text_file import read_text_file
 from mathix.ui.backup_runner import BackupRunner
+from mathix.ui.dialogs.onboarding_dialog import OnboardingDialog
 from mathix.ui.dialogs.search_dialog import SearchDialog
-from mathix.ui.dialogs.settings_dialog import SettingsDialog
+from mathix.ui.dialogs.settings_dialog import PREVIEW_FIELDS, SettingsDialog
 from mathix.ui.panels import MathToolbarPanel, SidebarPanel
 from mathix.ui.resources.icons import make_icon
 from mathix.ui.themes.active import serif_family
+from mathix.ui.themes.appearance import Appearance
 from mathix.ui.themes.manager import ThemeManager
 from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
+from mathix.ui.widgets.empty_state import EmptyStateOverlay
 from mathix.ui.widgets.formula_popup_controller import FormulaPopupController
 from mathix.ui.widgets.image_viewer import ImageViewer
+from mathix.ui.widgets.motion import fade_in, fade_out, set_motion_enabled
+from mathix.ui.widgets.spinner import Spinner
 from mathix.ui.widgets.status_text import (
     SaveState,
     count_words,
@@ -146,9 +156,7 @@ class MainWindow(QMainWindow):
         # Compact sidebar: the editor uses the full width and the sidebar floats over
         # its left edge when the mouse touches it (like Zen Browser's compact mode).
         self._sidebar_host = CompactSidebarHost(self.editor, self.sidebar, self)
-        self.editor.textChanged.connect(self._sidebar_host.request_hide)  # typing hides it
-        self._toggle_sidebar_shortcut = QShortcut(QKeySequence("Ctrl+\\"), self)
-        self._toggle_sidebar_shortcut.activated.connect(self._sidebar_host.toggle_sidebar)
+        self._connect_sidebar_host()
 
         # Set up dock widget for math toolbar (right side, docked)
         self._math_dock = QDockWidget(tr("main.math_dock"), self)
@@ -165,6 +173,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self._sidebar_host)
 
         self._build_status_bar()
+        self._build_empty_state()
 
         # Last: bring back the library from the previous session. The sidebar shows
         # for a moment so the user knows it exists, then tucks itself away.
@@ -197,6 +206,19 @@ class MainWindow(QMainWindow):
         self._status_backup.setVisible(False)
         bar.addWidget(self._status_note, 1)
         bar.addPermanentWidget(self._status_backup)
+        self._backup_busy = QWidget()
+        busy_layout = QHBoxLayout(self._backup_busy)
+        busy_layout.setContentsMargins(0, 0, 0, 0)
+        busy_layout.setSpacing(4)
+        busy_layout.addWidget(Spinner())
+        busy_layout.addWidget(QLabel(tr("status.backing_up")))
+        self._backup_busy.setVisible(False)
+        bar.addPermanentWidget(self._backup_busy)
+        self._edit_badge = QToolButton()
+        self._edit_badge.setObjectName("editBadge")
+        self._edit_badge.setAutoRaise(True)
+        self._edit_badge.clicked.connect(lambda: self._open_settings(page="behavior"))
+        bar.addPermanentWidget(self._edit_badge)
         for label in (self._status_save, self._status_words, self._status_cursor):
             bar.addPermanentWidget(label)
         bar.addPermanentWidget(self._build_symbols_toggle())
@@ -224,9 +246,51 @@ class MainWindow(QMainWindow):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setCheckable(True)
         button.setChecked(action.isChecked())
-        button.clicked.connect(lambda _checked=False: action.trigger())
+        button.clicked.connect(lambda _checked=False: self._toggle_symbols())
         action.toggled.connect(button.setChecked)
         return button
+
+    def _toggle_symbols(self) -> None:
+        """Show or hide the symbol panel with a soft fade instead of a sudden jump."""
+        dock = self._math_dock
+        if dock.isVisible():
+            fade_out(self.math_toolbar, dock.hide)
+        else:
+            dock.show()
+            fade_in(self.math_toolbar)
+
+    # -----------------------------------------------------------------------
+    # Empty state: a friendly card instead of a blank page
+    # -----------------------------------------------------------------------
+
+    def _build_empty_state(self) -> None:
+        """The card shown over the writing area while no note is open."""
+        self._empty_state = EmptyStateOverlay(self.editor.viewport())
+        self._empty_state.card.action_clicked.connect(self._on_empty_action)
+        self.editor.textChanged.connect(self._refresh_empty_state)
+        self._refresh_empty_state()
+
+    def _on_empty_action(self) -> None:
+        if self._current_library is None:
+            self._open_library()
+        else:
+            self._new_note_from_shortcut()
+
+    def _refresh_empty_state(self) -> None:
+        """Show the card when there is nothing to write in; hide it as soon as there is."""
+        empty = self._current_note_path is None and not self.editor.toPlainText().strip()
+        if not empty:
+            self._empty_state.hide()
+        elif self._current_library is None:
+            self._empty_state.show_with(
+                tr("empty.no_library_title"),
+                tr("empty.no_library_hint"),
+                tr("sidebar.open_library"),
+            )
+        else:
+            self._empty_state.show_with(
+                tr("empty.no_note_title"), tr("empty.no_note_hint"), tr("main.new_note_title")
+            )
 
     def _set_save_state(self, state: SaveState | None) -> None:
         self._save_state = state
@@ -246,6 +310,8 @@ class MainWindow(QMainWindow):
         """Show the open note's path (relative to the library) in the status bar."""
         root = self._current_library.root_path if self._current_library else None
         self._status_note.setText(display_path(self._current_note_path, root))
+        if hasattr(self, "_empty_state"):
+            self._refresh_empty_state()
 
     def _open_library(self) -> None:
         """Open a library folder and register it."""
@@ -416,9 +482,23 @@ class MainWindow(QMainWindow):
         back = 0 if wraps else max(-result.cursor_offset_from_end, 0)
         self.editor.insert_snippet(result.text_to_insert, cursor_back=back, replace_selection=wraps)
 
-    def _open_settings(self) -> None:
-        """Open the Settings window; save and apply the changes on OK."""
-        dialog = SettingsDialog(self._settings, self)
+    def _connect_sidebar_host(self) -> None:
+        """Typing hides the floating sidebar, Ctrl+\\ toggles it, its width is remembered."""
+        self.editor.textChanged.connect(self._sidebar_host.request_hide)
+        self._toggle_sidebar_shortcut = QShortcut(QKeySequence("Ctrl+\\"), self)
+        self._toggle_sidebar_shortcut.activated.connect(self._sidebar_host.toggle_sidebar)
+        self._sidebar_host.width_changed.connect(self._remember_sidebar_width)
+
+    def _remember_sidebar_width(self, width: int) -> None:
+        """The user dragged the sidebar edge: keep the new width for the next start."""
+        self._settings = replace(self._settings, sidebar_width=width)
+        # A width that can not be remembered is not worth a message box.
+        with contextlib.suppress(OSError):
+            save_settings(self._settings)
+
+    def _open_settings(self, page: str = "general") -> None:
+        """Open the Settings window (on ``page``); save and apply the changes on OK."""
+        dialog = SettingsDialog(self._settings, self, preview=self, initial_page=page)
         if not dialog.exec():
             return
         new_settings = dialog.result_settings()
@@ -433,6 +513,48 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self, tr("main.language_restart_title"), tr("main.language_restart_text")
             )
+
+    def _refresh_edit_badge(self, settings: Settings) -> None:
+        """Status bar: say plainly whether Mathix may change notes by itself."""
+        allowed = settings.auto_align_tables or settings.relink_images_on_move
+        self._edit_badge.setText(tr("status.edits_on" if allowed else "status.edits_off"))
+        self._edit_badge.setToolTip(
+            tr("status.edits_on_tip" if allowed else "status.edits_off_tip")
+        )
+        self._edit_badge.setProperty("consent", "on" if allowed else "off")
+        style = self._edit_badge.style()
+        style.unpolish(self._edit_badge)
+        style.polish(self._edit_badge)
+
+    def run_onboarding_if_needed(self) -> bool:
+        """First run only: ask the welcome questions and remember the answers.
+
+        Returns ``True`` when the window was shown. It is never shown again afterwards, even
+        if the user skipped it.
+        """
+        if self._settings.onboarding_done:
+            return False
+        dialog = OnboardingDialog(self)
+        dialog.exec()
+        new_settings = dialog.apply_to(self._settings)
+        try:
+            save_settings(new_settings)
+        except OSError as exc:
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_save_settings", error=exc))
+        self._settings = new_settings
+        self._apply_settings(new_settings)
+        dialog.deleteLater()
+        return True
+
+    def preview_settings(self, settings: Settings) -> None:
+        """Settings window: show the look-related values on this window (nothing is saved)."""
+        visual = {name: getattr(settings, name) for name in PREVIEW_FIELDS}
+        self._apply_settings(replace(self._settings, **visual))
+
+    def preview_appearance(self, appearance: Appearance | None) -> None:
+        """Settings window: show a color scheme on screen; ``None`` returns to the file."""
+        if self._theme is not None:
+            self._theme.preview_appearance(appearance)
 
     def _show_appearance_problems(self, problems: list[str]) -> None:
         """The appearance file was saved with mistakes: say which lines were ignored."""
@@ -464,9 +586,15 @@ class MainWindow(QMainWindow):
         self.editor.apply_font(settings.editor_font_family, settings.editor_font_size)
         self.editor.set_grid_enabled(settings.show_grid)
         self.editor.set_line_numbers_visible(settings.show_line_numbers)
+        self.editor.set_justified(settings.justify_text)
+        self.editor.set_auto_align_tables(settings.auto_align_tables)
+        self._refresh_edit_badge(settings)
+        set_motion_enabled(settings.animations)
+        self._sidebar_host.set_animated(settings.animations)
         self._formula_popup.set_enabled(settings.show_formula_popup)
         self._autosave.set_debounce_ms(settings.autosave_interval_ms)
         self._sidebar_host.set_hide_delay(settings.sidebar_hide_delay_ms)
+        self._sidebar_host.set_sidebar_width(settings.sidebar_width)
         self._sidebar_host.set_compact(settings.sidebar_compact)
         self._apply_backup_settings(settings)
 
@@ -480,6 +608,7 @@ class MainWindow(QMainWindow):
         self.sidebar.new_folder_requested.connect(self._new_folder)
         self.sidebar.rename_requested.connect(self._rename_entry)
         self.sidebar.delete_requested.connect(self._delete_entry)
+        self.sidebar.move_requested.connect(self._move_entries)
         self._new_note_shortcut = QShortcut(QKeySequence.StandardKey.New, self)
         self._new_note_shortcut.activated.connect(self._new_note_from_shortcut)
         self._find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
@@ -522,10 +651,11 @@ class MainWindow(QMainWindow):
         """Periodic backup, in a worker thread. Failures are logged and shown in the status bar."""
         target = self._backup_target()
         if target is not None:
-            self._backup_runner.start(*target)
+            self._backup_busy.setVisible(self._backup_runner.start(*target))
 
     def _on_backup_finished(self, outcome: BackupOutcome) -> None:
         """Show a small warning in the status bar while backups keep failing."""
+        self._backup_busy.setVisible(False)
         self._status_backup.setVisible(self._backup_failures.record(ok=outcome.ok))
 
     def _run_final_backup(self) -> None:
@@ -620,6 +750,69 @@ class MainWindow(QMainWindow):
             self._current_note_path = new_open
             self._refresh_note_status()
             self.setWindowTitle(f"Mathix - {new_open.name}")
+
+    def _move_entries(self, paths: list[str], folder: str) -> None:
+        """Drag and drop in the sidebar: move notes and folders into ``folder``.
+
+        Each item is moved with the safe disk operation (never overwrites, stays inside the
+        library). The open note is kept attached to autosave, and the image links of moved
+        notes are adjusted so their pictures still show. A problem with one item is
+        reported and the others still move.
+        """
+        root = self._library_root()
+        if root is None:
+            return
+        destination = Path(folder)
+        moving = [Path(text) for text in paths]
+        # An item whose parent folder is also being moved comes along with it already.
+        moving = [path for path in moving if not any(other in path.parents for other in moving)]
+        for path in moving:
+            self._move_one(path, destination, root)
+        self.sidebar.expand_folder(destination)
+
+    def _move_one(self, path: Path, destination: Path, root: Path) -> None:
+        """Move one item (see ``_move_entries``); shows a message when it can not."""
+        affects_open = self._affects_open_note(path)
+        if affects_open and not self._flush_pending():
+            return  # the text is not on disk yet: moving now could lose it
+        open_path = self._current_note_path
+        if affects_open:
+            self._autosave.set_target(None)  # no write may land on the old place meanwhile
+        relinked = 0
+        try:
+            new_path = move_entry(path, destination, library_root=root)
+            if new_path != path:
+                if self._settings.relink_images_on_move:  # only with the user's permission
+                    relinked = relink_images_after_move(path, new_path, root)
+                elif relink_images_after_move(path, new_path, root, dry_run=True):
+                    self.statusBar().showMessage(tr("main.move_links_kept"), 10_000)
+        except (NoteError, OSError) as exc:
+            QMessageBox.warning(self, tr("common.error"), tr("main.error_move", error=exc))
+            if affects_open and open_path is not None and open_path.exists():
+                self._autosave.set_target(open_path)  # nothing moved: re-attach
+            elif affects_open and open_path is not None:
+                # The move happened but the links could not be adjusted: follow the note.
+                self._follow_moved_note(path, destination / path.name, open_path)
+            return
+        if affects_open and open_path is not None:
+            self._follow_moved_note(path, new_path, open_path, reload=relinked > 0)
+
+    def _follow_moved_note(
+        self, old_item: Path, new_item: Path, open_path: Path, *, reload: bool = False
+    ) -> None:
+        """Keep the open note attached to autosave after it (or its folder) moved.
+
+        With ``reload`` the note is read again from disk, because its image links were just
+        rewritten there and the editor must not save its old text over them.
+        """
+        new_open = new_item / open_path.relative_to(old_item) if old_item.is_dir() else new_item
+        if reload:
+            self._open_file(str(new_open))
+            return
+        self._autosave.set_target(new_open)
+        self._current_note_path = new_open
+        self._refresh_note_status()
+        self.setWindowTitle(f"Mathix - {new_open.name}")
 
     @staticmethod
     def _move_to_trash(path: str) -> bool:

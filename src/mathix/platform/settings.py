@@ -57,6 +57,10 @@ class Settings:
     autosave_interval_ms: int = 1000
     show_grid: bool = True
     show_line_numbers: bool = True
+    justify_text: bool = True  # stretch wrapped lines to both margins (can be turned off)
+    # Permissions: Mathix changes the text of a note by itself only when the user said yes.
+    auto_align_tables: bool = False  # even out a table's columns when the cursor leaves it
+    relink_images_on_move: bool = False  # fix a note's image links when it is moved
     show_formula_popup: bool = True  # draw the formula under the cursor in a small card
     attachment_folder: str = DEFAULT_ATTACHMENT_FOLDER  # pasted images go here (in the library)
     # Appearance
@@ -64,6 +68,10 @@ class Settings:
     ui_font_size: int = 11
     sidebar_compact: bool = True  # False = sidebar always visible next to the editor
     sidebar_hide_delay_ms: int = 600
+    animations: bool = True  # fades, slides and button feedback (False = instant)
+    sidebar_width: int = 280  # pixels; changed by dragging the sidebar edge
+    # First run
+    onboarding_done: bool = False  # the welcome questions were answered (or skipped)
     # Backup
     backup_enabled: bool = True
     backup_interval_minutes: int = 10
@@ -84,6 +92,7 @@ LIMITS: dict[str, tuple[int, int]] = {
     "autosave_interval_ms": (500, 10_000),
     "ui_font_size": (8, 24),
     "sidebar_hide_delay_ms": (200, 3_000),
+    "sidebar_width": (180, 600),
     "backup_interval_minutes": (1, 120),
     "backup_keep": (1, 100),
 }

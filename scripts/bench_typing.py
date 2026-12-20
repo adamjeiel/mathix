@@ -47,8 +47,10 @@ def main() -> None:
         editor.textCursor().insertText("a")
         app.processEvents()
         timings.append((time.perf_counter() - start) * 1000)
-    print(f"{lines} lines: {statistics.mean(timings):.2f} ms per keystroke "
-          f"(median {statistics.median(timings):.2f}, worst {max(timings):.2f})")
+    print(
+        f"{lines} lines: {statistics.mean(timings):.2f} ms per keystroke "
+        f"(median {statistics.median(timings):.2f}, worst {max(timings):.2f})"
+    )
     cursor = editor.textCursor()
     cursor.movePosition(QTextCursor.MoveOperation.End)
 

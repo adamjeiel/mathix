@@ -16,10 +16,29 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from mathix.editor.markdown.code_languages import language_from_fence, scan_code_line
+
 NORMAL = 0
 IN_CODE_BLOCK = 1
 IN_MATH_BLOCK = 2
 IN_APOSTROPHE_BLOCK = 3  # a block fenced with ''' (easy to type on any keyboard)
+
+# A state is ONE whole number (Qt keeps it for every line). The lowest 4 bits say what kind of
+# block is open (the constants above); a code block that names a language also carries that
+# language (next 4 bits) and what its code left open, like a Python """ string or a C /* comment
+# (the rest). Plain states, with no language, are exactly the constants above.
+_KIND_MASK = 0xF
+_LANGUAGE_SHIFT = 4
+_SUB_SHIFT = 8
+
+
+def block_kind(state: int) -> int:
+    """What kind of block a state means: ``NORMAL``, ``IN_CODE_BLOCK``, ``IN_MATH_BLOCK``..."""
+    return state & _KIND_MASK
+
+
+def _code_state(kind: int, language: int, sub: int) -> int:
+    return kind | (language << _LANGUAGE_SHIFT) | (sub << _SUB_SHIFT)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,15 +86,29 @@ def _overlaps(start: int, end: int, taken: list[tuple[int, int]]) -> bool:
 
 
 def _scan_code_block(text: str, state: int) -> tuple[list[StyledSpan], int]:
-    """A line that is part of a ``` fenced code block (fences included)."""
+    """A line that is part of a ``` fenced code block (fences included).
+
+    When the opening fence names a language (```` ```python ````, ```` ```c ````) the code on the
+    lines in between is colored too.
+    """
     stripped = text.strip()
-    if state == NORMAL:  # opening fence
-        new_state = IN_APOSTROPHE_BLOCK if stripped.startswith("'''") else IN_CODE_BLOCK
-    else:
-        closing = "'''" if state == IN_APOSTROPHE_BLOCK else "```"
-        new_state = NORMAL if stripped.startswith(closing) else state
+    kind = block_kind(state)
+    if kind == NORMAL:  # opening fence
+        new_kind = IN_APOSTROPHE_BLOCK if stripped.startswith("'''") else IN_CODE_BLOCK
+        language = language_from_fence(text)
+        spans = [StyledSpan(0, len(text), "code_block")] if text else []
+        return spans, _code_state(new_kind, language, 0) if language else new_kind
+    closing = "'''" if kind == IN_APOSTROPHE_BLOCK else "```"
+    if stripped.startswith(closing):  # the closing fence ends the block, whatever the code says
+        return ([StyledSpan(0, len(text), "code_block")] if text else []), NORMAL
     spans = [StyledSpan(0, len(text), "code_block")] if text else []
-    return spans, new_state
+    language = (state >> _LANGUAGE_SHIFT) & 0xF
+    if not language or not text:
+        return spans, state
+    # Color the code. What the line leaves open (a """ string, a /* comment) goes in the state.
+    colored, sub = scan_code_line(text, language, state >> _SUB_SHIFT)
+    spans.extend(StyledSpan(start, length, style) for start, length, style in colored)
+    return spans, _code_state(kind, language, sub)
 
 
 def _scan_math_block(text: str, state: int) -> tuple[list[StyledSpan], int]:
@@ -120,9 +153,12 @@ def _scan_table(text: str, spans: list[StyledSpan], masked: list[tuple[int, int]
     if "|" not in stripped:
         return
     if _TABLE_SEPARATOR.match(text) and "-" in stripped:
+        # Fixed-width letters first, so the bars of every row line up in the same columns.
+        spans.append(StyledSpan(0, len(text), "table_row"))
         spans.append(StyledSpan(0, len(text), "table_separator"))
         return
     if stripped.startswith("|") or stripped.endswith("|"):
+        spans.append(StyledSpan(0, len(text), "table_row"))
         for index, char in enumerate(text):
             if char == "|" and not _overlaps(index, index + 1, masked):
                 spans.append(StyledSpan(index, 1, "table_bar"))
@@ -216,8 +252,8 @@ def scan_line(text: str, state: int = NORMAL) -> tuple[list[StyledSpan], int]:
 
     Args:
         text: The line (no newline).
-        state: ``NORMAL``, ``IN_CODE_BLOCK`` or ``IN_MATH_BLOCK``: what the
-            previous line left open.
+        state: What the previous line left open: ``NORMAL``, or a block state (see
+            ``block_kind``). Use the state returned for the previous line as it is.
 
     Returns:
         ``(spans, new_state)``. Spans are listed so that applying them in order
@@ -225,12 +261,13 @@ def scan_line(text: str, state: int = NORMAL) -> tuple[list[StyledSpan], int]:
         bold span first and then its dimmed ``**`` markers.
     """
     stripped = text.strip()
-    if state == NORMAL and _is_one_line_fence(stripped):
+    kind = block_kind(state)
+    if kind == NORMAL and _is_one_line_fence(stripped):
         start = len(text) - len(text.lstrip())
         return [StyledSpan(start, len(stripped), "code_inline")], NORMAL
-    if state in (IN_CODE_BLOCK, IN_APOSTROPHE_BLOCK) or stripped.startswith(("```", "'''")):
+    if kind in (IN_CODE_BLOCK, IN_APOSTROPHE_BLOCK) or stripped.startswith(("```", "'''")):
         return _scan_code_block(text, state)
-    if state == IN_MATH_BLOCK or (stripped.startswith("$$") and stripped.count("$$") == 1):
+    if kind == IN_MATH_BLOCK or (stripped.startswith("$$") and stripped.count("$$") == 1):
         return _scan_math_block(text, state)
 
     if _RULE.match(text):

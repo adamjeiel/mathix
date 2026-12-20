@@ -14,6 +14,7 @@ from PySide6.QtGui import QFontDatabase, QPixmap
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from mathix.math.rendering import FormulaRenderError, render
+from mathix.ui.widgets.motion import soft_shadow
 
 _MARGIN_X = 12
 _MARGIN_Y = 8
@@ -36,6 +37,7 @@ class FormulaPopup(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(_MARGIN_X, _MARGIN_Y, _MARGIN_X, _MARGIN_Y)
         layout.addWidget(self._label)
+        soft_shadow(self, blur=22, offset=3, alpha=80)
         self.hide()
 
     def show_formula(self, latex: str, anchor: QRect, *, color: str, font_size: float) -> None:

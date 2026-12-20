@@ -13,16 +13,21 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QDialog,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from mathix.core.search import DEFAULT_LIMIT, SearchHit, query_terms, search_notes
 from mathix.i18n import tr
+from mathix.ui.widgets.empty_state import EmptyState
+from mathix.ui.widgets.motion import fade_window_in
+from mathix.ui.widgets.spinner import Spinner
 
 _BATCH = 25  # results sent to the window at a time
 _TYPING_PAUSE_MS = 250  # wait for the user to stop typing before searching
@@ -76,14 +81,26 @@ class SearchDialog(QDialog):
         self._input.setClearButtonEnabled(True)
         self._status = QLabel("")
         self._status.setObjectName("settingsHint")
+        self._spinner = Spinner()
+        self._spinner.hide()
         self._results = QListWidget()
         self._results.setWordWrap(True)
         self._results.setUniformItemSizes(False)
+        # Under the status line: the results, or a friendly card when there are none.
+        self._card = EmptyState(tr("search.empty_title"), tr("search.hint"), elevated=False)
+        self._body = QStackedWidget()
+        self._body.addWidget(self._results)
+        self._body.addWidget(self._card)
+        self._body.setCurrentWidget(self._card)
 
+        status_row = QHBoxLayout()
+        status_row.setSpacing(8)
+        status_row.addWidget(self._spinner)
+        status_row.addWidget(self._status, 1)
         layout = QVBoxLayout(self)
         layout.addWidget(self._input)
-        layout.addWidget(self._status)
-        layout.addWidget(self._results, 1)
+        layout.addLayout(status_row)
+        layout.addWidget(self._body, 1)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -104,6 +121,7 @@ class SearchDialog(QDialog):
             self._input.clear()
             self._results.clear()
             self._status.clear()
+            self._show_card(tr("search.empty_title"), tr("search.hint"))
         self.show()
         self.raise_()
         self.activateWindow()
@@ -127,8 +145,12 @@ class SearchDialog(QDialog):
         root, query = self._root, self._input.text()
         if root is None or not query_terms(query):
             self._status.setText(tr("search.hint") if query.strip() else "")
+            self._spinner.hide()
+            self._show_card(tr("search.empty_title"), tr("search.hint"))
             return
         self._status.setText(tr("search.searching"))
+        self._spinner.show()
+        self._body.setCurrentWidget(self._results)
         thread = _SearchThread(root, query, self)
         thread.found.connect(self._add_hits)
         thread.finished.connect(self._finished)
@@ -153,12 +175,22 @@ class SearchDialog(QDialog):
         thread = self._thread
         if thread is None or thread.isRunning():
             return
+        self._spinner.hide()
         if self._count == 0:
             self._status.setText(tr("search.none"))
+            self._show_card(tr("search.none"), tr("search.none_hint"))
         elif thread.truncated:
             self._status.setText(tr("search.more", count=self._count))
         else:
             self._status.setText(tr("search.count", count=self._count))
+
+    def _show_card(self, title: str, hint: str) -> None:
+        self._card.set_texts(title, hint)
+        self._body.setCurrentWidget(self._card)
+
+    def showEvent(self, event) -> None:  # type: ignore[no-untyped-def]
+        super().showEvent(event)
+        fade_window_in(self)
 
     def _open_item(self, item: QListWidgetItem) -> None:
         self.open_requested.emit(str(item.data(_PATH_ROLE)), int(item.data(_LINE_ROLE)))

@@ -11,6 +11,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+from PySide6.QtCore import QEvent
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -59,8 +60,17 @@ class FakeEditor:
 def window() -> Iterator[MainWindow]:
     QApplication.instance() or QApplication([])
     instance = MainWindow()
+    real_editor, real_autosave = instance.editor, instance._autosave
     yield instance
+    # The tests swap the editor and autosave for fakes. The window's own timers (the word
+    # count, backups) would still fire later, in the middle of OTHER tests, and fail on the
+    # fakes. So put the real objects back, stop the timers and destroy the window right here.
+    instance.editor = real_editor
+    instance._autosave = real_autosave
+    instance._words_timer.stop()
+    instance._backup_timer.stop()
     instance.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def _attach(window: MainWindow, autosave: FakeAutosave, current: Path) -> FakeEditor:

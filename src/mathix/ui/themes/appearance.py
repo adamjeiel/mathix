@@ -94,6 +94,15 @@ PALETTE_HELP = {
 }
 
 
+# The colors the Settings window lets you change, grouped by role. The others (and the whole
+# editor palette) stay in the appearance file for people who want finer control.
+TOKEN_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("primary", ("canvas", "chrome", "panel", "text")),
+    ("secondary", ("raised", "border", "text_muted", "title", "folder")),
+    ("accent", ("accent", "on_accent", "select_bg", "select_fg", "success", "danger")),
+)
+
+
 @dataclass(frozen=True, slots=True)
 class Appearance:
     """Everything the appearance file controls, already checked."""
@@ -300,6 +309,38 @@ def default_appearance_text() -> str:
         lines.append(f"# ---- {theme} theme: the editor ----")
         lines += _table(f"{theme}.editor", palette, PALETTE_HELP)
     return "\n".join(lines)
+
+
+def update_appearance_text(text: str, edits: Mapping[str, Mapping[str, str]]) -> str:
+    """The appearance file ``text`` with some values changed, everything else left as it is.
+
+    ``edits`` maps a table name (``"dark.interface"``) to ``{name: value}``. A value that is
+    already in the file is replaced in place; a missing one is added under its table; a
+    missing table is added at the end. Comments and the other lines are not touched.
+    """
+    lines = text.splitlines()
+    for table, values in edits.items():
+        header = re.compile(rf"^\s*\[{re.escape(table)}\]\s*(#.*)?$")
+        start = next((i for i, line in enumerate(lines) if header.match(line)), None)
+        if start is None:
+            if lines and lines[-1].strip():
+                lines.append("")
+            lines.append(f"[{table}]")
+            lines.extend(f"{name} = {_toml_value(value)}" for name, value in values.items())
+            continue
+        for name, value in values.items():
+            end = next(
+                (i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")),
+                len(lines),
+            )
+            key = re.compile(rf"^\s*{re.escape(name)}\s*=")
+            found = next((i for i in range(start + 1, end) if key.match(lines[i])), None)
+            new_line = f"{name} = {_toml_value(value)}"
+            if found is None:
+                lines.insert(start + 1, new_line)
+            else:
+                lines[found] = new_line
+    return "\n".join(lines) + "\n"
 
 
 def ensure_appearance_file(path: Path | None = None) -> Path:

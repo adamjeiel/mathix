@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWi
 
 from mathix.i18n import tr, tr_symbol
 from mathix.math.symbols import MathSymbol, SymbolCatalog
+from mathix.ui.widgets.buttons import Button
 
 
 class MathToolbarPanel(QWidget):
@@ -71,7 +72,7 @@ class MathToolbarPanel(QWidget):
         max_cols = 3
 
         for sym in favorites:
-            btn = QPushButton(sym.display_label, self)
+            btn = Button(sym.display_label, self, variant="tile")
             btn.setToolTip(f"{tr_symbol(sym.name)} ({sym.latex_snippet})")
             btn.setObjectName("symbolButton")
             btn.setFixedSize(40, 40)

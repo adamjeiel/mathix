@@ -12,6 +12,7 @@ import os
 import sys
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from mathix import __app_name__, __status__, __version__
 from mathix.i18n import resolve_language, set_language, tr
@@ -109,6 +110,15 @@ def report_startup_error(exc: BaseException, qt_app: object | None) -> None:
         get_logger(__name__).exception("Could not show the startup error dialog")
 
 
+def _show_window(window: Any, args: list[str]) -> None:
+    """Show the main window, ask the first-run questions (once) and open a note if given."""
+    window.show()
+    window.run_onboarding_if_needed()
+    note = note_argument(args)
+    if note is not None:
+        window.open_path(note)
+
+
 def main(headless: bool = False, argv: list[str] | None = None) -> int:
     """Run the Mathix application bootstrap and return an exit code.
 
@@ -181,10 +191,7 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
 
         # Create and show main window
         window = MainWindow(theme=theme)
-        window.show()
-        note = note_argument(args)
-        if note is not None:
-            window.open_path(note)
+        _show_window(window, args)
 
         return int(app.exec())
     except ImportError as exc:

@@ -11,8 +11,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from mathix.platform.backup import (
+    IMAGE_SUFFIXES,
     backup_dir_for,
     create_backup,
+    iter_backup_files,
     iter_notes,
     list_backups,
     needs_backup,
@@ -51,7 +53,7 @@ class TestCreate(BackupTestCase):
         zip_path = create_backup(self.lib, self.dest)
         self.assertIsNotNone(zip_path)
         with zipfile.ZipFile(zip_path) as archive:
-            self.assertEqual(sorted(archive.namelist()), ["a.md", "limites/b.md"])
+            self.assertEqual(sorted(archive.namelist()), ["a.md", "image.png", "limites/b.md"])
             self.assertEqual(archive.read("a.md").decode(), "# A")
 
     def test_name_has_date_and_time(self) -> None:
@@ -79,6 +81,37 @@ class TestCreate(BackupTestCase):
         other = Path(self._tmp.name) / "elsewhere" / "Calculo"
         other.mkdir(parents=True)
         self.assertNotEqual(backup_dir_for(self.root, self.lib), backup_dir_for(self.root, other))
+
+
+class TestImages(BackupTestCase):
+    def test_iter_notes_stays_notes_only(self) -> None:
+        self.assertEqual([p.name for p in iter_notes(self.lib)], ["a.md", "b.md"])
+
+    def test_hidden_folders_and_other_files_are_left_out(self) -> None:
+        (self.lib / ".mathix" / "secret.png").write_bytes(b"x")
+        (self.lib / "data.bin").write_bytes(b"x")
+        names = [p.name for p in iter_backup_files(self.lib)]
+        self.assertEqual(names, ["a.md", "image.png", "b.md"])
+
+    def test_symlinked_image_outside_library_is_skipped(self) -> None:
+        outside = Path(self._tmp.name) / "outside.png"
+        outside.write_bytes(b"x")
+        try:
+            (self.lib / "link.png").symlink_to(outside)
+        except OSError:
+            self.skipTest("symlinks not available")
+        self.assertNotIn("link.png", [p.name for p in iter_backup_files(self.lib)])
+
+    def test_new_or_changed_image_triggers_a_backup(self) -> None:
+        create_backup(self.lib, self.dest)
+        self.assertFalse(needs_backup(self.lib, self.dest))
+        (self.lib / "image.png").write_bytes(b"changed image")
+        self.assertTrue(needs_backup(self.lib, self.dest))
+
+    def test_suffix_list_matches_core(self) -> None:
+        from mathix.core.attachments import IMAGE_SUFFIXES as CORE
+
+        self.assertEqual(IMAGE_SUFFIXES, CORE)
 
 
 class TestWhenToBackup(BackupTestCase):
@@ -130,7 +163,8 @@ class TestRestore(BackupTestCase):
         zip_path = create_backup(self.lib, self.dest)
         target = Path(self._tmp.name) / "restored"
         restored = restore_backup(zip_path, target)
-        self.assertEqual(len(restored), 2)
+        self.assertEqual(len(restored), 3)
+        self.assertEqual((target / "image.png").read_bytes(), b"png")
         self.assertEqual((target / "limites" / "b.md").read_text(encoding="utf-8"), "# B")
 
     def test_refuses_non_empty_target(self) -> None:

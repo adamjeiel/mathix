@@ -21,7 +21,12 @@ from mathix.ui.themes.active import (
     set_active_theme,
     set_serif_family,
 )
-from mathix.ui.themes.appearance import appearance_path, apply_appearance, load_appearance
+from mathix.ui.themes.appearance import (
+    Appearance,
+    appearance_path,
+    apply_appearance,
+    load_appearance,
+)
 from mathix.ui.themes.fonts import current_serif_family
 from mathix.ui.themes.gruvbox import apply_theme_colors
 from mathix.ui.themes.resolve import SYSTEM, resolve_theme
@@ -115,15 +120,26 @@ class ThemeManager(QObject):
     def reload_appearance(self) -> list[str]:
         """Read the appearance file again and repaint everything; return its warnings."""
         appearance = load_appearance()
+        self._show(appearance)
+        if appearance.warnings:
+            self.appearance_problems.emit(list(appearance.warnings))
+        return list(appearance.warnings)
+
+    def preview_appearance(self, appearance: Appearance | None) -> None:
+        """Show ``appearance`` on screen without saving it; ``None`` goes back to the file.
+
+        The Settings window uses this so a color scheme or a color can be judged on the real
+        window before OK. Nothing is written and no warning box is shown.
+        """
+        self._show(load_appearance() if appearance is None else appearance)
+
+    def _show(self, appearance: Appearance) -> None:
         apply_appearance(appearance)
         set_serif_family(current_serif_family(serif_preference()))
         font = QFont(self._app.font())
         font.setFamily(interface_family())
         self._app.setFont(font)
         self._apply(force=True)
-        if appearance.warnings:
-            self.appearance_problems.emit(list(appearance.warnings))
-        return list(appearance.warnings)
 
     def _resolve(self) -> str:
         return resolve_theme(self._setting, self.system_is_dark())

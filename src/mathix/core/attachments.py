@@ -18,7 +18,7 @@ from urllib.parse import quote, unquote
 from mathix.core.disk_ops import sanitize_name
 from mathix.core.errors import NoteError
 from mathix.i18n import tr
-from mathix.platform.atomic_write import atomic_write_bytes
+from mathix.platform.atomic_write import atomic_write_bytes, atomic_write_text
 from mathix.platform.settings import DEFAULT_ATTACHMENT_FOLDER, clean_attachment_folder
 
 ATTACHMENT_FOLDER = DEFAULT_ATTACHMENT_FOLDER  # the folder name when Settings does not change it
@@ -27,6 +27,8 @@ MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024  # largest image that is saved
 MAX_PREVIEW_BYTES = 30 * 1024 * 1024  # largest image the popup opens
 
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")  # http:, file:, C: ...
+_IMAGE_LINK = re.compile(r"(!\[[^\]\n]*\]\()([^)\n]+)(\))")  # ![alt](target)
+_FENCES = ("```", "'''")  # lines between two of these are code: links there are left alone
 
 
 def is_image_name(name: str) -> bool:
@@ -122,3 +124,73 @@ def resolve_image_target(target: str, note: Path | None, root: Path | None) -> P
         return path if ok and path.stat().st_size <= MAX_PREVIEW_BYTES else None
     except (OSError, ValueError):
         return None
+
+
+def _relink_text(text: str, old_note: Path, new_note: Path, root: Path) -> str:
+    """``text`` with every image link rewritten so it still reaches its file from ``new_note``."""
+    new_base = new_note.parent.resolve()
+    in_code = False
+    lines = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        # A one-line ```code``` is not a fence: it neither opens nor closes a block.
+        one_line = len(stripped) > 6 and any(
+            stripped.startswith(f) and stripped.endswith(f) for f in _FENCES
+        )
+        if stripped.startswith(_FENCES) and not one_line:
+            in_code = not in_code  # a fence line opens or closes a code block
+            lines.append(line)
+        elif in_code:
+            lines.append(line)  # links inside code are examples, not images
+        else:
+            lines.append(
+                _IMAGE_LINK.sub(lambda match: _relinked(match, old_note, new_base, root), line)
+            )
+    return "\n".join(lines)
+
+
+def _relinked(match: re.Match[str], old_note: Path, new_base: Path, root: Path) -> str:
+    """One ``![alt](target)`` rewritten for the note's new folder (unchanged if not an image
+    of the library, if it has a title, or if it already works from the new place)."""
+    target = match.group(2)
+    # Only plain links are touched: web addresses and links with a "title" stay as written.
+    image = None if " " in target.strip() else resolve_image_target(target, old_note, root)
+    if image is None:
+        return match.group(0)
+    link = quote(Path(os.path.relpath(image, new_base)).as_posix())
+    return f"{match.group(1)}{link}{match.group(3)}"
+
+
+def relink_images_after_move(
+    old_path: Path, new_path: Path, root: Path, *, dry_run: bool = False
+) -> int:
+    """Keep image links working after a note (or a folder of notes) was moved.
+
+    Image links are written relative to the note's folder, so moving a note to a folder at
+    another depth would break them. For every moved ``.md`` file, each plain image link that
+    pointed to an existing image of the library is rewritten to reach the same image from the
+    new place, and the file is saved atomically. Nothing else in the note changes. Returns how
+    many notes were changed. ``old_path`` no longer needs to exist. With ``dry_run`` nothing
+    is written: the result is how many notes *would* change (used to tell the user that links
+    were left alone).
+    """
+    if new_path.is_dir():
+        pairs = [
+            (old_path / note.relative_to(new_path), note) for note in sorted(new_path.rglob("*.md"))
+        ]
+    elif new_path.suffix.lower() == ".md":
+        pairs = [(old_path, new_path)]
+    else:
+        return 0
+    changed = 0
+    for old_note, new_note in pairs:
+        try:
+            text = new_note.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue  # an unreadable note is left exactly as it is
+        updated = _relink_text(text, old_note, new_note, root)
+        if updated != text:
+            if not dry_run:
+                atomic_write_text(new_note, updated)
+            changed += 1
+    return changed

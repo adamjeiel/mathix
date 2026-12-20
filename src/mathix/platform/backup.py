@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Automatic backups of a library's notes.
+"""Automatic backups of a library's notes and their images.
 
-A backup is one ``.zip`` with every ``.md`` note of the library (relative
-paths kept), named with the date and time. Backups live OUTSIDE the library,
+A backup is one ``.zip`` with every ``.md`` note and every image of the library (relative
+paths kept, so the image links in the notes still work after a restore), named with the date
+and time. Backups live OUTSIDE the library,
 by default in ``~/.mathix/backups/<library>/``, so they never show up in the
 notes tree and are not lost if the library folder is deleted.
 
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -23,6 +25,9 @@ from mathix.platform.logging import get_logger
 from mathix.platform.paths import default_backup_dir
 
 NOTE_SUFFIX = ".md"
+# Same list as ``core.attachments.IMAGE_SUFFIXES`` (this layer may not import ``core``;
+# a test keeps the two equal).
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg")
 DEFAULT_KEEP = 10
 MANIFEST_NAME = "manifest.json"  # what the newest backup contained (not a .zip)
 
@@ -43,36 +48,48 @@ def backup_dir_for(backup_root: Path, library_root: Path) -> Path:
     return backup_root / f"{resolved.name or 'library'}-{fingerprint}"
 
 
-def iter_notes(library_root: Path) -> list[Path]:
-    """All ``.md`` files in the library, skipping hidden folders such as ``.mathix``.
+def _visible_files(library_root: Path, suffixes: tuple[str, ...]) -> list[Path]:
+    """Files of the library with one of ``suffixes``, skipping hidden folders (``.mathix``...).
 
     A symlink whose target is outside the library (or does not exist) is skipped, so a
     backup never copies files that are not part of the notes (for example ``~/.ssh``).
     """
     real_root = library_root.resolve()
-    notes = []
-    for path in library_root.rglob(f"*{NOTE_SUFFIX}"):
-        relative = path.relative_to(library_root)
-        if any(part.startswith(".") for part in relative.parts):
-            continue
-        if path.is_symlink():
-            try:
-                target = path.resolve(strict=True)
-            except OSError:
+    found: list[Path] = []
+    for folder, subfolders, names in os.walk(library_root):
+        subfolders[:] = [name for name in subfolders if not name.startswith(".")]
+        for name in names:
+            if name.startswith(".") or not name.lower().endswith(suffixes):
                 continue
-            if real_root not in target.parents:
-                continue
-        if path.is_file():
-            notes.append(path)
-    return sorted(notes)
+            path = Path(folder) / name
+            if path.is_symlink():
+                try:
+                    target = path.resolve(strict=True)
+                except OSError:
+                    continue
+                if real_root not in target.parents:
+                    continue
+            if path.is_file():
+                found.append(path)
+    return sorted(found)
 
 
-def _snapshot(library_root: Path, notes: list[Path]) -> dict[str, list[int]]:
-    """Path, size and modification time (ns) of every note, to compare with the next run."""
+def iter_notes(library_root: Path) -> list[Path]:
+    """All ``.md`` files in the library, skipping hidden folders such as ``.mathix``."""
+    return _visible_files(library_root, (NOTE_SUFFIX,))
+
+
+def iter_backup_files(library_root: Path) -> list[Path]:
+    """Everything a backup holds: the notes and the images (same rules as ``iter_notes``)."""
+    return _visible_files(library_root, (NOTE_SUFFIX, *IMAGE_SUFFIXES))
+
+
+def _snapshot(library_root: Path, files: list[Path]) -> dict[str, list[int]]:
+    """Path, size and modification time (ns) of every file, to compare with the next run."""
     snapshot: dict[str, list[int]] = {}
-    for note in notes:
-        info = note.stat()
-        snapshot[note.relative_to(library_root).as_posix()] = [info.st_size, info.st_mtime_ns]
+    for path in files:
+        info = path.stat()
+        snapshot[path.relative_to(library_root).as_posix()] = [info.st_size, info.st_mtime_ns]
     return snapshot
 
 
@@ -102,27 +119,27 @@ def list_backups(dest_dir: Path) -> list[Path]:
 
 
 def needs_backup(library_root: Path, dest_dir: Path) -> bool:
-    """True if the notes differ from what the newest backup contained.
+    """True if the notes or images differ from what the newest backup contained.
 
-    Compares path, size and modification time of every note with the manifest saved
-    by the last backup. This notices new notes (even with an old date), deleted notes
-    and edits. Without a readable manifest, a backup is taken to be safe.
+    Compares path, size and modification time of every file with the manifest saved
+    by the last backup. This notices new files (even with an old date), deleted files
+    and edits. Without a readable manifest, a backup is taken to be safe. A library with
+    images but no notes needs no backup.
     """
-    notes = iter_notes(library_root)
-    if not notes:
+    if not iter_notes(library_root):
         return False
     if not list_backups(dest_dir):
         return True
-    return _read_manifest(dest_dir) != _snapshot(library_root, notes)
+    return _read_manifest(dest_dir) != _snapshot(library_root, iter_backup_files(library_root))
 
 
 def create_backup(
     library_root: Path, dest_dir: Path, *, now: datetime | None = None
 ) -> Path | None:
-    """Zip every note of the library into ``dest_dir``. Returns None if there are none."""
-    notes = iter_notes(library_root)
-    if not notes:
+    """Zip every note and image of the library into ``dest_dir``. None if there are no notes."""
+    if not iter_notes(library_root):
         return None
+    files = iter_backup_files(library_root)
     stamp = (now or datetime.now()).strftime("%Y-%m-%d_%H-%M-%S")
     dest_dir.mkdir(parents=True, exist_ok=True)
     target = dest_dir / f"{library_root.resolve().name or 'library'}-{stamp}.zip"
@@ -135,12 +152,12 @@ def create_backup(
     try:
         # strict_timestamps=False: zip cannot store dates before 1980; clamp, do not fail.
         with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
-            for note in notes:
-                archive.write(note, note.relative_to(library_root).as_posix())
+            for path in files:
+                archive.write(path, path.relative_to(library_root).as_posix())
         temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)
-    _write_manifest(dest_dir, _snapshot(library_root, notes))
+    _write_manifest(dest_dir, _snapshot(library_root, files))
     return target
 
 
