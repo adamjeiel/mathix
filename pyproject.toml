@@ -33,7 +33,7 @@ dev = [
     "pytest>=7.0.0",
     "pytest-qt>=4.2.0",
     "ruff==0.17.8",  # keep equal to rev in .pre-commit-config.yaml
-    "mypy>=1.8.0",
+    "mypy>=2.5.0",
 ]
 
 [project.urls]
