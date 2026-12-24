@@ -3,8 +3,17 @@
 # Update versions: pre-commit autoupdate
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.9
+    rev: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+  # Type check with the project's own environment (pip install -e .[dev]).
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy src
+        language: system
+        types: [python]
+        pass_filenames: false

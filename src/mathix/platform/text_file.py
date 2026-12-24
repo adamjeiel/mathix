@@ -44,5 +44,5 @@ def read_text_file(path: Path) -> tuple[str, TextFormat]:
 
 def write_text_file(path: Path, text: str, text_format: TextFormat) -> None:
     """Atomically write ``text`` (with ``"\\n"`` endings) using ``text_format``."""
-    content = ("﻿" if text_format.bom else "") + text
+    content = ("\ufeff" if text_format.bom else "") + text
     atomic_write_text(path, content, newline=text_format.newline)

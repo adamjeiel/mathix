@@ -46,6 +46,7 @@ class ImagePopup(FormulaPopup):
         self.raise_()
 
     def _load(self, path: Path) -> QPixmap | None:
+        """Read an image scaled to fit the card; ``None`` if unreadable or too large."""
         ratio = self.devicePixelRatioF()
         reader = QImageReader(str(path))
         reader.setAutoTransform(True)  # honor the camera's rotation

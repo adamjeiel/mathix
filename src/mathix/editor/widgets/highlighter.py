@@ -69,6 +69,7 @@ def _fmt(  # noqa: PLR0913 - one option per text-format property
     size: float | None = None,
     family: str | None = None,
 ) -> QTextCharFormat:
+    """Build a Qt text format from the given color and font options."""
     fmt = QTextCharFormat()
     if color:
         fmt.setForeground(QColor(color))
@@ -135,6 +136,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
         self.rehighlight()
 
     def _build_formats(self, p: EditorPalette) -> dict[str, QTextCharFormat]:
+        """Create every text style from the palette and the current fonts."""
         document = self.document()
         base = document.defaultFont().pointSizeF() if document is not None else 11.0
         base = self._base_size or (base if base > 0 else 11.0)

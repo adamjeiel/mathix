@@ -20,6 +20,7 @@ class FindBar(QFrame):
     closed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Create the text box, the match counter and the previous, next and close buttons."""
         super().__init__(parent)
         self.setObjectName("findBar")
         self._input = QLineEdit()

@@ -84,20 +84,6 @@ def save_config(config: dict[str, Any]) -> None:
     atomic_write_text(_config_path(), content)
 
 
-def get_config_value(key: str, default: Any = None) -> Any:
-    """Convenience helper to read a single configuration value."""
-    cfg = load_config()
-    return cfg.get(key, default)
-
-
-def set_config_value(key: str, value: Any) -> None:
-    """Convenience helper to update a single configuration value."""
-    cfg = load_config()
-    if key in _DEFAULTS:
-        cfg[key] = value
-        save_config(cfg)
-
-
 def load_settings() -> Settings:
     """Load the user's settings (always valid; missing or bad values use defaults)."""
     return settings_from_dict(load_config())

@@ -30,6 +30,8 @@ from mathix.ui.widgets.motion import fade_window_in
 
 @dataclass(frozen=True)
 class _Question:
+    """One permission asked on first run."""
+
     setting: str  # the Settings field this permission is stored in
     text: str
     hint: str
@@ -39,6 +41,7 @@ class OnboardingDialog(QDialog):
     """Ask the first-run permissions. Read the outcome with ``apply_to(settings)``."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the welcome window with its Yes / No questions."""
         super().__init__(parent)
         self.setWindowTitle(tr("onboarding.title"))
         self.setModal(True)
@@ -88,6 +91,7 @@ class OnboardingDialog(QDialog):
         return label
 
     def _question_block(self, question: _Question) -> QVBoxLayout:
+        """Lay out one question with its hint and the Yes and No choices."""
         block = QVBoxLayout()
         block.setSpacing(4)
         block.addWidget(self._wrapped(question.text))

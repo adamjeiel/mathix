@@ -54,9 +54,9 @@ class MarkdownEditor(QPlainTextEdit):
     # Emitted when cursor position changes
     cursor_position_changed = Signal(int, int)  # line, column
     # Emitted when user requests math symbol insertion
-    math_symbol_requested = Signal(str)  # LaTeX text to insert
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Set up the font, grid, line numbers, shortcuts and highlighting."""
         super().__init__(parent)
 
         # Font setup
@@ -309,6 +309,7 @@ class MarkdownEditor(QPlainTextEdit):
             self._update_line_number_area_width(0)
 
     def line_number_area_paint_event(self, event: QPaintEvent) -> None:
+        """Draw the numbers of the visible lines in the left margin."""
         painter = QPainter(self._line_number_area)
         colors = self._colors
         painter.fillRect(event.rect(), QColor(colors.gutter))
@@ -344,17 +345,6 @@ class MarkdownEditor(QPlainTextEdit):
         line = cursor.blockNumber() + 1
         column = cursor.columnNumber() + 1
         self.cursor_position_changed.emit(line, column)
-
-    def insert_math_symbol(self, latex: str) -> None:
-        """Insert LaTeX text at current cursor position.
-
-        Args:
-            latex: LaTeX text to insert (e.g., "\\alpha", "\\int_0^1").
-        """
-        cursor = self.textCursor()
-        cursor.insertText(latex)
-        self.setTextCursor(cursor)
-        self.ensureCursorVisible()
 
     def selected_text(self) -> str:
         """The selected text with real line breaks (empty if nothing is selected)."""
@@ -407,6 +397,7 @@ class MarkdownEditor(QPlainTextEdit):
         return count
 
     def _toggle_emphasis(self, *, bold: bool) -> None:
+        """Add or remove bold or italic markers around the selection, as one undo step."""
         cursor = self.textCursor()
         start, end = cursor.selectionStart(), cursor.selectionEnd()
         plan = plan_emphasis(self._count_stars(start, -1), self._count_stars(end, +1), bold=bold)

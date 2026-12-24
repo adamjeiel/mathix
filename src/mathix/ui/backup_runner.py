@@ -22,6 +22,8 @@ class _Done(QObject):
 
 
 class _Job(QRunnable):
+    """One backup run, executed on a worker thread."""
+
     def __init__(self, library_root: Path, backup_root: Path, keep: int, done: _Done) -> None:
         super().__init__()
         self._args = (library_root, backup_root, keep)

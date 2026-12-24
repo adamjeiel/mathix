@@ -49,6 +49,7 @@ class AutosaveService(QObject):
         *,
         debounce_ms: int | None = None,
     ) -> None:
+        """Start with no file attached; ``debounce_ms`` defaults to the saved setting."""
         super().__init__(parent)
 
         # Active file state

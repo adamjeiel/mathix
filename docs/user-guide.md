@@ -19,6 +19,7 @@ Ctrl+Shift+T, always work.
 | Ctrl+B / Ctrl+I | Bold / italic for the selected text |
 | Ctrl+\ | Show or hide the sidebar |
 | Ctrl+Enter | Draw the formula under the cursor right away |
+| Ctrl+E | Switch between the editor and a read-only preview (formulas and images drawn) |
 | Ctrl+F | Find in the open note |
 | Ctrl+Shift+F | Search in all notes |
 | Ctrl+Shift+T | Make the columns of the Markdown table under the cursor the same width |
@@ -67,6 +68,15 @@ Settings > Appearance > **Smooth animations**.
 | Settings | `~/.config/mathix/config.json` (Windows: `%APPDATA%\mathix\config.json`) |
 | Colors, fonts, title sizes | `appearance.toml` in the same folder as the settings (created by the button in Settings) |
 | Pasted images | The attachments folder inside your library (`Anexos` by default) |
+
+## Restoring a backup
+
+Backups are ordinary `.zip` files with your notes and images, in `~/.mathix/backups/<library>-<code>/` unless you chose another folder (Settings > Backup opens it).
+
+1. Close Mathix.
+2. Pick the zip by the date and time in its name.
+3. Extract it into a **new, empty folder**, not over your library.
+4. Open Mathix, use **Open Library** and choose that folder. Compare before deleting anything.
 
 ## Installing from source
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Module execution entry point for ``python -m mathix``.
 
 This module keeps the command-line bootstrap intentionally thin. It only

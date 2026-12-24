@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Foundation tests for the Mathix package bootstrap.
 
 These tests validate only the pieces that exist at the foundation stage: the

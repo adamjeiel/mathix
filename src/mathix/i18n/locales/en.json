@@ -375,5 +375,10 @@
   "empty.no_note_hint": "Choose a note in the sidebar, or start a new one.",
   "search.empty_title": "Search every note",
   "search.none_hint": "Try fewer or different words.",
-  "status.backing_up": "Backing up..."
+  "status.backing_up": "Backing up...",
+  "status.preview": "Read-only preview",
+  "status.preview_tip": "Ctrl+E goes back to the editor",
+  "preview.image_missing": "(image: {name})",
+  "cheat.preview.name": "Read-only preview",
+  "cheat.preview.note": "Switch between the editor and a read-only view of the note, with formulas and images drawn."
 }

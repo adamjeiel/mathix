@@ -375,5 +375,10 @@
   "empty.no_note_hint": "Wählen Sie eine Notiz in der Seitenleiste oder beginnen Sie eine neue.",
   "search.empty_title": "Alle Notizen durchsuchen",
   "search.none_hint": "Versuchen Sie weniger oder andere Wörter.",
-  "status.backing_up": "Sicherung läuft..."
+  "status.backing_up": "Sicherung läuft...",
+  "status.preview": "Nur-Lesen-Vorschau",
+  "status.preview_tip": "Strg+E wechselt zurück zum Editor",
+  "preview.image_missing": "(Bild: {name})",
+  "cheat.preview.name": "Schreibgeschützte Vorschau",
+  "cheat.preview.note": "Wechselt zwischen Editor und schreibgeschützter Ansicht der Notiz mit gezeichneten Formeln und Bildern."
 }

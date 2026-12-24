@@ -69,6 +69,7 @@ class SearchDialog(QDialog):
     open_requested = Signal(str, int)  # note path, line number (0 = just open the note)
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the search box, the result list and the typing delay."""
         super().__init__(parent)
         self.setWindowTitle(tr("search.title"))
         self.resize(640, 480)

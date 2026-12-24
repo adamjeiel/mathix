@@ -125,6 +125,7 @@ CHEAT_SHEET: tuple[CheatSection, ...] = (
             CheatEntry("save", "Ctrl+S"),
             CheatEntry("sidebar", "Ctrl+\\"),
             CheatEntry("show_formula", "Ctrl+Enter"),
+            CheatEntry("preview", "Ctrl+E"),
             CheatEntry("rename", "F2"),
             CheatEntry("trash", "Del"),
         ),

@@ -12,7 +12,7 @@ import os
 import sys
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mathix import __app_name__, __status__, __version__
 from mathix.i18n import resolve_language, set_language, tr
@@ -22,6 +22,11 @@ from mathix.platform.desktop_entry import ICON_SIZES, install_launcher, uninstal
 from mathix.platform.instance_lock import InstanceLock
 from mathix.platform.logging import get_logger
 from mathix.platform.paths import config_dir
+
+if TYPE_CHECKING:  # Qt is imported lazily: headless mode must work without it
+    from PySide6.QtWidgets import QApplication
+
+    from mathix.ui.themes.manager import ThemeManager
 
 
 def prefer_system_dialogs() -> None:
@@ -119,6 +124,34 @@ def _show_window(window: Any, args: list[str]) -> None:
         window.open_path(note)
 
 
+def _apply_look(app: QApplication) -> ThemeManager:
+    """Apply the appearance file, the font, the theme and the application identity."""
+    from PySide6.QtWidgets import QApplication  # noqa: PLC0415
+
+    from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
+    from mathix.ui.themes.appearance import (  # noqa: PLC0415
+        apply_appearance,
+        load_appearance,
+    )
+    from mathix.ui.themes.gruvbox import apply_app_font  # noqa: PLC0415
+    from mathix.ui.themes.manager import ThemeManager  # noqa: PLC0415
+
+    # The appearance file (colors, fonts, title sizes), then the font, then the theme the
+    # user chose (dark, light or the desktop's)
+    appearance = load_appearance()
+    apply_appearance(appearance)
+    for warning in appearance.warnings:
+        get_logger(__name__).warning("appearance file: %s", warning)
+    apply_app_font(app)
+    theme = ThemeManager(app, load_settings().theme)
+    theme.start()
+    theme.watch_appearance_file()
+    QApplication.setApplicationName("Mathix")
+    QApplication.setDesktopFileName("mathix")  # lets the desktop match window and launcher
+    QApplication.setWindowIcon(app_icon())
+    return theme
+
+
 def main(headless: bool = False, argv: list[str] | None = None) -> int:
     """Run the Mathix application bootstrap and return an exit code.
 
@@ -147,13 +180,6 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
         # Lazy imports on purpose: headless mode must work without PySide6.
         from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
-        from mathix.ui.resources.icons import app_icon  # noqa: PLC0415
-        from mathix.ui.themes.appearance import (  # noqa: PLC0415
-            apply_appearance,
-            load_appearance,
-        )
-        from mathix.ui.themes.gruvbox import apply_app_font  # noqa: PLC0415
-        from mathix.ui.themes.manager import ThemeManager  # noqa: PLC0415
         from mathix.ui.translations import install_qt_translations  # noqa: PLC0415
         from mathix.ui.windows import MainWindow  # noqa: PLC0415
 
@@ -174,19 +200,7 @@ def main(headless: bool = False, argv: list[str] | None = None) -> int:
             )
             return 1
 
-        # The appearance file (colors, fonts, title sizes), then the font, then the theme the
-        # user chose (dark, light or the desktop's)
-        appearance = load_appearance()
-        apply_appearance(appearance)
-        for warning in appearance.warnings:
-            get_logger(__name__).warning("appearance file: %s", warning)
-        apply_app_font(app)
-        theme = ThemeManager(app, load_settings().theme)
-        theme.start()
-        theme.watch_appearance_file()
-        QApplication.setApplicationName("Mathix")
-        QApplication.setDesktopFileName("mathix")  # lets the desktop match window and launcher
-        QApplication.setWindowIcon(app_icon())
+        theme = _apply_look(app)
 
         # Create and show main window
         window = MainWindow(theme=theme)

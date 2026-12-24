@@ -95,7 +95,7 @@ way on X11 and Wayland. It ignores mouse events.
 - `tests/unit/math/test_rendering_grid.py`: reading matrices and rejecting bad input.
 - `tests/unit/math/test_rendering_fences.py`: bracket geometry.
 - `tests/unit/math/test_rendering.py`: real drawing (skipped without matplotlib).
-- `tests/unit/ui/test_formula_popup.py`: the card and the show/hide rules (skipped without Qt).
+- `tests/ui/test_formula_popup.py`: the card and the show/hide rules (skipped without Qt).
 
 ## Known limits
 

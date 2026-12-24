@@ -53,6 +53,7 @@ class FormulaPopupController(QObject):
         delay_ms: int = DEFAULT_DELAY_MS,
         hover_delay_ms: int = HOVER_DELAY_MS,
     ) -> None:
+        """Watch the editor's cursor and mouse to know when to show a preview."""
         super().__init__(editor)
         self._editor = editor
         self._enabled = True
@@ -102,6 +103,7 @@ class FormulaPopupController(QObject):
         self._hide_card()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Show or hide the card according to editor focus, keys and mouse movement."""
         # While the window is destroyed Qt still delivers events here, after the editor is
         # gone. There is nothing left to watch then, and touching it would raise an error.
         if not isValid(self._editor):
@@ -179,6 +181,7 @@ class FormulaPopupController(QObject):
     def _show(
         self, span: FormulaSpan | ImageRef | None, anchor: QRect, source: _Source, text: str
     ) -> None:
+        """Show the formula or image found under the cursor or the mouse."""
         if span is None:
             if self._source is source:
                 self._hide_card()

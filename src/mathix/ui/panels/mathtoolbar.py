@@ -34,6 +34,7 @@ class MathToolbarPanel(QWidget):
         *,
         catalog: SymbolCatalog | None = None,
     ) -> None:
+        """Build one button for each symbol of the catalog."""
         super().__init__(parent)
 
         self._catalog = catalog or SymbolCatalog()

@@ -17,8 +17,26 @@ def build_stylesheet(t: Tokens, serif: str = "serif", interface: str = "Helvetic
 
     ``serif`` is the font family of the titles and ``interface`` the one of the other text.
     """
-    return f"""
-/* ---- Base ---- */
+    sections = (
+        _base_rules(t, interface),
+        _buttons_rules(t),
+        _symbol_palette_rules(t, serif),
+        _sidebar_and_file_tree_rules(t, serif),
+        _settings_window_lists_rules(t, serif),
+        _read_only_text_rules(),
+        _inputs_rules(t),
+        _menus_and_tooltips_rules(t),
+        _empty_states_rules(t, serif),
+        _formula_popup_rules(t),
+        _status_bar_rules(t, serif),
+        _scroll_bars_rules(t),
+    )
+    return "\n" + "".join(sections)
+
+
+def _base_rules(t: Tokens, interface: str) -> str:
+    """Rules for: base."""
+    return f"""/* ---- Base ---- */
 QMainWindow, QDialog {{ background-color: {t.canvas}; }}
 QWidget {{ color: {t.text}; font-family: '{interface}'; }}
 QWidget:disabled {{ color: {t.text_muted}; }}
@@ -26,7 +44,12 @@ QLabel {{ background: transparent; }}
 QMainWindow::separator {{ background: {t.border}; width: 1px; height: 1px; }}
 QDockWidget {{ border: none; }}
 
-/* ---- Buttons ---- */
+"""
+
+
+def _buttons_rules(t: Tokens) -> str:
+    """Rules for: buttons."""
+    return f"""/* ---- Buttons ---- */
 QPushButton {{
     background-color: {t.raised};
     border: 1px solid {t.border};
@@ -66,7 +89,12 @@ QToolButton:checked {{
 }}
 QToolButton:focus {{ border-color: {t.accent}; }}
 
-/* ---- Symbol palette ---- */
+"""
+
+
+def _symbol_palette_rules(t: Tokens, serif: str) -> str:
+    """Rules for: symbol palette."""
+    return f"""/* ---- Symbol palette ---- */
 #mathPanel {{
     background-color: {t.chrome};
     border-left: 1px solid {t.border};
@@ -106,7 +134,12 @@ QToolButton:focus {{ border-color: {t.accent}; }}
 #symbolButton:hover {{ background-color: {t.raised}; border-color: {t.accent}; }}
 #symbolButton:pressed {{ background-color: {t.accent_soft}; }}
 
-/* ---- Sidebar and file tree ---- */
+"""
+
+
+def _sidebar_and_file_tree_rules(t: Tokens, serif: str) -> str:
+    """Rules for: sidebar and file tree."""
+    return f"""/* ---- Sidebar and file tree ---- */
 #sidebarFooter {{
     background-color: {t.chrome};
     border-top: 1px solid {t.border};
@@ -145,7 +178,12 @@ QTreeView::item:selected {{
     color: {t.select_fg};
 }}
 
-/* ---- Settings window lists ---- */
+"""
+
+
+def _settings_window_lists_rules(t: Tokens, serif: str) -> str:
+    """Rules for: settings window lists."""
+    return f"""/* ---- Settings window lists ---- */
 QListWidget {{
     background-color: {t.chrome};
     border: none;
@@ -168,10 +206,20 @@ QListWidget::item:selected {{
     color: {t.select_fg};
 }}
 
-/* ---- Read-only text (Markdown reference) ---- */
-QTextBrowser {{ background-color: transparent; border: none; }}
+"""
 
-/* ---- Inputs ---- */
+
+def _read_only_text_rules() -> str:
+    """Rules for: read-only text (markdown reference)."""
+    return """/* ---- Read-only text (Markdown reference) ---- */
+QTextBrowser { background-color: transparent; border: none; }
+
+"""
+
+
+def _inputs_rules(t: Tokens) -> str:
+    """Rules for: inputs."""
+    return f"""/* ---- Inputs ---- */
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
     background-color: {t.panel};
     border: 1px solid {t.border};
@@ -218,7 +266,12 @@ QGroupBox {{
 }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 4px; color: {t.text_muted}; }}
 
-/* ---- Menus and tooltips ---- */
+"""
+
+
+def _menus_and_tooltips_rules(t: Tokens) -> str:
+    """Rules for: menus and tooltips."""
+    return f"""/* ---- Menus and tooltips ---- */
 QMenu {{
     background-color: {t.panel};
     border: 1px solid {t.border};
@@ -235,7 +288,12 @@ QToolTip {{
     padding: 5px 10px;
 }}
 
-/* ---- Empty states ---- */
+"""
+
+
+def _empty_states_rules(t: Tokens, serif: str) -> str:
+    """Rules for: empty states."""
+    return f"""/* ---- Empty states ---- */
 #emptyState {{
     background-color: {t.panel};
     border: 1px solid {t.border};
@@ -250,7 +308,12 @@ QToolTip {{
 }}
 #emptyHint {{ color: {t.text_muted}; font-size: 13px; background: transparent; }}
 
-/* ---- Formula popup (the card under the cursor) ---- */
+"""
+
+
+def _formula_popup_rules(t: Tokens) -> str:
+    """Rules for: formula popup (the card under the cursor)."""
+    return f"""/* ---- Formula popup (the card under the cursor) ---- */
 #formulaPopup {{
     background-color: {t.panel};
     border: 1px solid {t.border};
@@ -258,7 +321,12 @@ QToolTip {{
 }}
 #formulaPopup QLabel {{ background: transparent; color: {t.text}; }}
 
-/* ---- Status bar ---- */
+"""
+
+
+def _status_bar_rules(t: Tokens, serif: str) -> str:
+    """Rules for: status bar."""
+    return f"""/* ---- Status bar ---- */
 #statusToggle {{ padding: 2px 8px; }}
 #editBadge {{ padding: 2px 8px; font-size: 12px; border: none; }}
 #editBadge[consent="on"] {{ color: {t.success}; }}
@@ -272,7 +340,12 @@ QStatusBar::item {{ border: none; }}
 QStatusBar QLabel {{ color: {t.text_muted}; font-size: 12px; padding: 2px 8px; }}
 #statusPath {{ color: {t.text}; font-family: '{serif}'; font-size: 14px; }}
 
-/* ---- Scroll bars: thin, no arrows ---- */
+"""
+
+
+def _scroll_bars_rules(t: Tokens) -> str:
+    """Rules for: scroll bars: thin, no arrows."""
+    return f"""/* ---- Scroll bars: thin, no arrows ---- */
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0px; }}
 QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 0px; }}
 QScrollBar::handle:vertical {{

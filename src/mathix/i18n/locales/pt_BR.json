@@ -375,5 +375,10 @@
   "empty.no_note_hint": "Escolha uma nota na barra lateral ou comece uma nova.",
   "search.empty_title": "Busque em todas as notas",
   "search.none_hint": "Tente menos palavras ou palavras diferentes.",
-  "status.backing_up": "Fazendo backup..."
+  "status.backing_up": "Fazendo backup...",
+  "status.preview": "Prévia somente leitura",
+  "status.preview_tip": "Ctrl+E volta ao editor",
+  "preview.image_missing": "(imagem: {name})",
+  "cheat.preview.name": "Pré-visualização somente leitura",
+  "cheat.preview.note": "Alterna entre o editor e uma visão somente leitura da nota, com fórmulas e imagens desenhadas."
 }

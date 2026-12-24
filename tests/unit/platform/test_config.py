@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mathix.platform.config import get_config_value, load_config, save_config, set_config_value
+from mathix.platform.config import load_config, save_config
 
 
 class TestConfig(unittest.TestCase):
@@ -67,18 +67,6 @@ class TestConfig(unittest.TestCase):
 
         loaded = load_config()
         self.assertNotIn("unknown_key", loaded)
-
-    def test_get_config_value(self):
-        """get_config_value must return the stored value."""
-        cfg = load_config()
-        cfg["language"] = "en_US"
-        save_config(cfg)
-        self.assertEqual(get_config_value("language"), "en_US")
-
-    def test_set_config_value(self):
-        """set_config_value must update a single key."""
-        set_config_value("math_toolbar_hide_delay_ms", 3000)
-        self.assertEqual(get_config_value("math_toolbar_hide_delay_ms"), 3000)
 
     def test_corrupted_config_falls_back_to_defaults(self):
         """A corrupted JSON file must not crash; defaults are used."""

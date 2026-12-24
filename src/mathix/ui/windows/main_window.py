@@ -14,16 +14,14 @@ from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
 
-from PySide6.QtCore import QFile, QSize, Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
     QFileDialog,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
-    QMainWindow,
     QMessageBox,
     QToolButton,
     QWidget,
@@ -33,17 +31,11 @@ from mathix.core.attachments import (
     copy_image_file,
     image_link,
     is_image_name,
-    relink_images_after_move,
     resolve_image_target,
     save_image_bytes,
 )
 from mathix.core.disk_ops import (
-    create_folder,
-    create_note,
-    move_entry,
-    rename_entry,
     save_conflict_copy,
-    trash_entry,
 )
 from mathix.core.errors import NoteError
 from mathix.core.models import Library
@@ -79,7 +71,8 @@ from mathix.ui.widgets.compact_sidebar import CompactSidebarHost
 from mathix.ui.widgets.empty_state import EmptyStateOverlay
 from mathix.ui.widgets.formula_popup_controller import FormulaPopupController
 from mathix.ui.widgets.image_viewer import ImageViewer
-from mathix.ui.widgets.motion import fade_in, fade_out, set_motion_enabled
+from mathix.ui.widgets.motion import FadeStackedWidget, fade_in, fade_out, set_motion_enabled
+from mathix.ui.widgets.note_preview import NotePreview
 from mathix.ui.widgets.spinner import Spinner
 from mathix.ui.widgets.status_text import (
     SaveState,
@@ -89,6 +82,8 @@ from mathix.ui.widgets.status_text import (
     format_words,
     save_badge,
 )
+from mathix.ui.windows.file_actions import FileActions
+from mathix.ui.windows.preview_mode import PreviewMode
 
 
 class UnsavedChoice(Enum):
@@ -100,7 +95,7 @@ class UnsavedChoice(Enum):
     CANCEL = auto()
 
 
-class MainWindow(QMainWindow):
+class MainWindow(FileActions):
     """Main application window."""
 
     _closing = False  # True while the close dialog runs (it replaces the save-failed popup)
@@ -109,6 +104,7 @@ class MainWindow(QMainWindow):
     _search_dialog: SearchDialog | None = None  # created on the first Ctrl+Shift+F
 
     def __init__(self, parent: QWidget | None = None, *, theme: ThemeManager | None = None) -> None:
+        """Assemble the window and reopen the previous library and note."""
         super().__init__(parent)
 
         self._theme = theme  # None in tests that do not care about the theme
@@ -119,26 +115,7 @@ class MainWindow(QMainWindow):
         self._settings: Settings = load_settings()
         self._symlink_warned: set[Path] = set()  # notes already warned about (shown once)
 
-        # Initialize core services
-        registry_path = config_dir() / "libraries.json"
-        self._library_service = LibraryService(JsonLibraryRepository(registry_path=registry_path))
-        self._current_library: Library | None = None
-        self._current_note_path: Path | None = None
-
-        # Initialize panels and editor
-        self.sidebar = SidebarPanel(self)
-        self.editor = MarkdownEditor(self)
-        self.math_toolbar = MathToolbarPanel(self)
-        self._formula_popup = FormulaPopupController(self.editor)
-        self._formula_popup.set_image_resolver(self._resolve_image)
-        self.editor.set_attachment_saver(self._save_attachment)
-
-        # Autosave: created once; every edit in the editor is fed to it.
-        self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
-        self._autosave.save_failed.connect(self._on_save_failed)
-        self._autosave.external_change_detected.connect(self._on_external_change)
-        self._autosave.set_text_provider(self.editor.toPlainText)  # read only when saving
-        self.editor.textChanged.connect(self._on_editor_changed)
+        self._build_core()
 
         # A click on a symbol inserts it (with the cursor placed and the focus returned)
         self.math_toolbar.symbol_chosen.connect(self._insert_symbol)
@@ -155,9 +132,56 @@ class MainWindow(QMainWindow):
 
         # Compact sidebar: the editor uses the full width and the sidebar floats over
         # its left edge when the mouse touches it (like Zen Browser's compact mode).
-        self._sidebar_host = CompactSidebarHost(self.editor, self.sidebar, self)
+        self._pages = FadeStackedWidget(self)  # the editor and, over it, the read-only preview
+        self._preview_mode = PreviewMode(
+            self._pages, self.editor, self.preview, self._preview_note_and_root, self
+        )
+        self._sidebar_host = CompactSidebarHost(self._pages, self.sidebar, self)
         self._connect_sidebar_host()
+        self._connect_preview_mode()
 
+        self._build_math_dock()
+
+        self.setCentralWidget(self._sidebar_host)
+
+        self._build_status_bar()
+        self._build_empty_state()
+
+        # Last: bring back the library from the previous session. The sidebar shows
+        # for a moment so the user knows it exists, then tucks itself away.
+        self._connect_theme()
+        self.editor.set_heading_family(serif_family())  # titles in a serif, like a book
+        self._apply_settings(self._settings)
+        self._sidebar_host.show_sidebar(animated=False)
+        self._reopen_last_library()  # opening a library also schedules the sidebar to hide
+        self._reopen_last_note()
+
+    def _build_core(self) -> None:
+        """Create the services, the panels, the editor and autosave."""
+        # Initialize core services
+        registry_path = config_dir() / "libraries.json"
+        self._library_service = LibraryService(JsonLibraryRepository(registry_path=registry_path))
+        self._current_library: Library | None = None
+        self._current_note_path: Path | None = None
+
+        # Initialize panels and editor
+        self.sidebar = SidebarPanel(self)
+        self.editor = MarkdownEditor(self)
+        self.preview = NotePreview(self)
+        self.math_toolbar = MathToolbarPanel(self)
+        self._formula_popup = FormulaPopupController(self.editor)
+        self._formula_popup.set_image_resolver(self._resolve_image)
+        self.editor.set_attachment_saver(self._save_attachment)
+
+        # Autosave: created once; every edit in the editor is fed to it.
+        self._autosave = AutosaveService(debounce_ms=self._settings.autosave_interval_ms)
+        self._autosave.save_failed.connect(self._on_save_failed)
+        self._autosave.external_change_detected.connect(self._on_external_change)
+        self._autosave.set_text_provider(self.editor.toPlainText)  # read only when saving
+        self.editor.textChanged.connect(self._on_editor_changed)
+
+    def _build_math_dock(self) -> None:
+        """Dock the symbol panel on the right."""
         # Set up dock widget for math toolbar (right side, docked)
         self._math_dock = QDockWidget(tr("main.math_dock"), self)
         self._math_dock.setAllowedAreas(Qt.DockWidgetArea.RightDockWidgetArea)
@@ -170,22 +194,13 @@ class MainWindow(QMainWindow):
         self._math_dock.setTitleBarWidget(QWidget(self._math_dock))
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._math_dock)
 
-        self.setCentralWidget(self._sidebar_host)
-
-        self._build_status_bar()
-        self._build_empty_state()
-
-        # Last: bring back the library from the previous session. The sidebar shows
-        # for a moment so the user knows it exists, then tucks itself away.
+    def _connect_theme(self) -> None:
+        """Color the editor and follow later theme changes."""
         if self._theme is not None:
             self.editor.apply_colors(palette_for(self._theme.name))
+            self.preview.apply_colors(palette_for(self._theme.name))
             self._theme.changed.connect(self._on_theme_changed)
             self._theme.appearance_problems.connect(self._show_appearance_problems)
-        self.editor.set_heading_family(serif_family())  # titles in a serif, like a book
-        self._apply_settings(self._settings)
-        self._sidebar_host.show_sidebar(animated=False)
-        self._reopen_last_library()  # opening a library also schedules the sidebar to hide
-        self._reopen_last_note()
 
     # -----------------------------------------------------------------------
     # Status bar
@@ -214,6 +229,10 @@ class MainWindow(QMainWindow):
         busy_layout.addWidget(QLabel(tr("status.backing_up")))
         self._backup_busy.setVisible(False)
         bar.addPermanentWidget(self._backup_busy)
+        self._status_mode = QLabel(tr("status.preview"))
+        self._status_mode.setToolTip(tr("status.preview_tip"))
+        self._status_mode.setVisible(False)
+        bar.addPermanentWidget(self._status_mode)
         self._edit_badge = QToolButton()
         self._edit_badge.setObjectName("editBadge")
         self._edit_badge.setAutoRaise(True)
@@ -482,6 +501,28 @@ class MainWindow(QMainWindow):
         back = 0 if wraps else max(-result.cursor_offset_from_end, 0)
         self.editor.insert_snippet(result.text_to_insert, cursor_back=back, replace_selection=wraps)
 
+    def _connect_preview_mode(self) -> None:
+        """Ctrl+E switches between the editor and the read-only preview of the open note."""
+        self._toggle_preview_shortcut = QShortcut(QKeySequence("Ctrl+E"), self)
+        self._toggle_preview_shortcut.activated.connect(self._toggle_preview)
+        self._preview_mode.changed.connect(self._on_preview_mode_changed)
+
+    def _preview_note_and_root(self) -> tuple[Path | None, Path | None]:
+        """The open note and the folder its images must stay inside."""
+        return self._current_note_path, self._attachment_root()
+
+    def _toggle_preview(self) -> None:
+        """Ctrl+E: nothing to read until a note is open."""
+        if self._current_note_path is None and not self._preview_mode.is_active():
+            return
+        self._preview_mode.toggle()
+
+    def _on_preview_mode_changed(self, active: bool) -> None:
+        """Tell the reader which mode they are in, and hide the editor-only popups."""
+        self._status_mode.setVisible(active)
+        self._formula_popup.hide()
+        self._sidebar_host.request_hide()
+
     def _connect_sidebar_host(self) -> None:
         """Typing hides the floating sidebar, Ctrl+\\ toggles it, its width is remembered."""
         self.editor.textChanged.connect(self._sidebar_host.request_hide)
@@ -568,6 +609,7 @@ class MainWindow(QMainWindow):
     def _on_theme_changed(self, name: str) -> None:
         """The theme switched while the app runs: redraw what Qt does not restyle by itself."""
         self.editor.apply_colors(palette_for(name))
+        self.preview.apply_colors(palette_for(name))
         self.sidebar.refresh_theme()
         self._sidebar_host.refresh_theme()
         self._symbols_toggle.setIcon(make_icon("symbols"))
@@ -585,8 +627,13 @@ class MainWindow(QMainWindow):
             self._theme.set_setting(settings.theme)  # switches now if the result changes
         self.editor.apply_font(settings.editor_font_family, settings.editor_font_size)
         self.editor.set_grid_enabled(settings.show_grid)
+        self.preview.set_grid(settings.show_grid)
         self.editor.set_line_numbers_visible(settings.show_line_numbers)
         self.editor.set_justified(settings.justify_text)
+        self.preview.set_justified(settings.justify_text)
+        self.preview.apply_font(
+            settings.editor_font_family, settings.editor_font_size, serif_family()
+        )
         self.editor.set_auto_align_tables(settings.auto_align_tables)
         self._refresh_edit_badge(settings)
         set_motion_enabled(settings.animations)
@@ -601,22 +648,6 @@ class MainWindow(QMainWindow):
     # -----------------------------------------------------------------------
     # Create / rename / delete notes and folders
     # -----------------------------------------------------------------------
-
-    def _connect_file_actions(self) -> None:
-        """Wire create/rename/delete (sidebar menu, F2, Del) and Ctrl+N."""
-        self.sidebar.new_note_requested.connect(self._new_note)
-        self.sidebar.new_folder_requested.connect(self._new_folder)
-        self.sidebar.rename_requested.connect(self._rename_entry)
-        self.sidebar.delete_requested.connect(self._delete_entry)
-        self.sidebar.move_requested.connect(self._move_entries)
-        self._new_note_shortcut = QShortcut(QKeySequence.StandardKey.New, self)
-        self._new_note_shortcut.activated.connect(self._new_note_from_shortcut)
-        self._find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
-        self._find_shortcut.activated.connect(self.editor.show_find)
-        self._search_shortcut = QShortcut(QKeySequence("Ctrl+Shift+F"), self)
-        self._search_shortcut.activated.connect(self._open_search)
-        self._save_shortcut = QShortcut(QKeySequence.StandardKey.Save, self)
-        self._save_shortcut.activated.connect(self._save_now)
 
     def _start_backup_timer(self) -> None:
         """Back up the open library every few minutes (only if notes changed)."""
@@ -675,188 +706,6 @@ class MainWindow(QMainWindow):
         """Ctrl+S: write pending changes immediately instead of waiting for autosave."""
         if self._autosave.is_dirty:
             self._autosave.save_immediately()
-
-    def _library_root(self) -> Path | None:
-        """Root of the open library, or tell the user to open one."""
-        if self._current_library is None:
-            QMessageBox.information(
-                self, tr("common.no_library_title"), tr("common.no_library_text")
-            )
-            return None
-        return self._current_library.root_path
-
-    def _ask_name(self, title: str, label: str, text: str = "") -> str | None:
-        """Ask the user for a name; None if they cancelled."""
-        name, accepted = QInputDialog.getText(self, title, label, text=text)
-        return name if accepted else None
-
-    def _new_note_from_shortcut(self) -> None:
-        """Ctrl+N: new note in the folder selected in the sidebar (or the root)."""
-        root = self._library_root()
-        if root is not None:
-            self._new_note(str(self.sidebar.selected_folder() or root))
-
-    def _new_note(self, folder: str) -> None:
-        """Create a note in ``folder`` and open it."""
-        root = self._library_root()
-        title = self._ask_name(tr("main.new_note_title"), tr("main.new_note_label"))
-        if root is None or title is None:
-            return
-        try:
-            path = create_note(Path(folder), title, library_root=root)
-        except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, tr("common.error"), tr("main.error_create_note", error=exc))
-            return
-        self.sidebar.expand_folder(path.parent)
-        self._open_file(str(path))
-
-    def _new_folder(self, folder: str) -> None:
-        """Create a sub-folder in ``folder``."""
-        root = self._library_root()
-        name = self._ask_name(tr("main.new_folder_title"), tr("main.new_folder_label"))
-        if root is None or name is None:
-            return
-        try:
-            created = create_folder(Path(folder), name, library_root=root)
-        except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, tr("common.error"), tr("main.error_create_folder", error=exc))
-            return
-        self.sidebar.expand_folder(created.parent)
-
-    def _affects_open_note(self, path: Path) -> bool:
-        """True if the open note is ``path`` or lives inside the folder ``path``."""
-        current = self._current_note_path
-        return current is not None and (current == path or path in current.parents)
-
-    def _rename_entry(self, path_str: str) -> None:
-        """Rename a note or folder, keeping the open note attached to autosave."""
-        root = self._library_root()
-        path = Path(path_str)
-        old_name = path.stem if path.is_file() else path.name
-        new_name = self._ask_name(tr("main.rename_title"), tr("main.rename_label"), old_name)
-        if root is None or new_name is None or new_name.strip() == old_name:
-            return
-        affects_open = self._affects_open_note(path)
-        if affects_open and not self._flush_pending():
-            return  # the text is not on disk yet: renaming now could lose it
-        try:
-            new_path = rename_entry(path, new_name, library_root=root)
-        except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, tr("common.error"), tr("main.error_rename", error=exc))
-            return
-        if affects_open and self._current_note_path is not None:
-            new_open = new_path / self._current_note_path.relative_to(path)
-            self._autosave.set_target(new_open)
-            self._current_note_path = new_open
-            self._refresh_note_status()
-            self.setWindowTitle(f"Mathix - {new_open.name}")
-
-    def _move_entries(self, paths: list[str], folder: str) -> None:
-        """Drag and drop in the sidebar: move notes and folders into ``folder``.
-
-        Each item is moved with the safe disk operation (never overwrites, stays inside the
-        library). The open note is kept attached to autosave, and the image links of moved
-        notes are adjusted so their pictures still show. A problem with one item is
-        reported and the others still move.
-        """
-        root = self._library_root()
-        if root is None:
-            return
-        destination = Path(folder)
-        moving = [Path(text) for text in paths]
-        # An item whose parent folder is also being moved comes along with it already.
-        moving = [path for path in moving if not any(other in path.parents for other in moving)]
-        for path in moving:
-            self._move_one(path, destination, root)
-        self.sidebar.expand_folder(destination)
-
-    def _move_one(self, path: Path, destination: Path, root: Path) -> None:
-        """Move one item (see ``_move_entries``); shows a message when it can not."""
-        affects_open = self._affects_open_note(path)
-        if affects_open and not self._flush_pending():
-            return  # the text is not on disk yet: moving now could lose it
-        open_path = self._current_note_path
-        if affects_open:
-            self._autosave.set_target(None)  # no write may land on the old place meanwhile
-        relinked = 0
-        try:
-            new_path = move_entry(path, destination, library_root=root)
-            if new_path != path:
-                if self._settings.relink_images_on_move:  # only with the user's permission
-                    relinked = relink_images_after_move(path, new_path, root)
-                elif relink_images_after_move(path, new_path, root, dry_run=True):
-                    self.statusBar().showMessage(tr("main.move_links_kept"), 10_000)
-        except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, tr("common.error"), tr("main.error_move", error=exc))
-            if affects_open and open_path is not None and open_path.exists():
-                self._autosave.set_target(open_path)  # nothing moved: re-attach
-            elif affects_open and open_path is not None:
-                # The move happened but the links could not be adjusted: follow the note.
-                self._follow_moved_note(path, destination / path.name, open_path)
-            return
-        if affects_open and open_path is not None:
-            self._follow_moved_note(path, new_path, open_path, reload=relinked > 0)
-
-    def _follow_moved_note(
-        self, old_item: Path, new_item: Path, open_path: Path, *, reload: bool = False
-    ) -> None:
-        """Keep the open note attached to autosave after it (or its folder) moved.
-
-        With ``reload`` the note is read again from disk, because its image links were just
-        rewritten there and the editor must not save its old text over them.
-        """
-        new_open = new_item / open_path.relative_to(old_item) if old_item.is_dir() else new_item
-        if reload:
-            self._open_file(str(new_open))
-            return
-        self._autosave.set_target(new_open)
-        self._current_note_path = new_open
-        self._refresh_note_status()
-        self.setWindowTitle(f"Mathix - {new_open.name}")
-
-    @staticmethod
-    def _move_to_trash(path: str) -> bool:
-        """Move to the system trash with Qt. Returns True on success."""
-        result = QFile.moveToTrash(path)
-        # Some PySide6 versions return (ok, new_path) instead of just ok.
-        return bool(result[0]) if isinstance(result, tuple) else bool(result)
-
-    def _delete_entry(self, path_str: str) -> None:
-        """Move a note or folder to the trash (asks first; never permanent)."""
-        root = self._library_root()
-        path = Path(path_str)
-        if root is None:
-            return
-        question = "main.trash_question_folder" if path.is_dir() else "main.trash_question_note"
-        answer = QMessageBox.question(
-            self,
-            tr("main.trash_title"),
-            tr(question, name=path.name),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
-            return
-        affects_open = self._affects_open_note(path)
-        open_path = self._current_note_path
-        if affects_open:
-            if not self._flush_pending():
-                return  # keep the note and its unsaved text instead of trashing it
-            self._autosave.set_target(None)  # stop autosave from recreating the file
-        try:
-            trash_entry(path, self._move_to_trash, library_root=root)
-        except (NoteError, OSError) as exc:
-            QMessageBox.warning(self, tr("common.error"), tr("main.error_delete", error=exc))
-            if affects_open:
-                self._autosave.set_target(open_path)  # nothing was deleted: re-attach
-            return
-        if affects_open:
-            self.editor.setPlainText("")  # autosave has no target, so nothing is written
-            self._current_note_path = None
-            self._refresh_note_status()
-            self._set_save_state(None)
-            name = self._current_library.name if self._current_library else "Mathix"
-            self.setWindowTitle(f"Mathix - {name}")
 
     # -----------------------------------------------------------------------
     # Autosave integration

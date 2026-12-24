@@ -1,10 +1,18 @@
-# AI Guide for Mathix Development
+# Guide for AI agents working on Mathix
 
-This document provides mandatory instructions, coding standards, and workflows for all AI coding agents contributing to the **Mathix** project.
+This is the single guide: `CLAUDE.md` and `GEMINI.md` only point here. It provides mandatory instructions, coding standards, and workflows for all AI coding agents contributing to the **Mathix** project.
 
 ## Project Mission
 
-Mathix is a native Linux note-taking and knowledge organization application built for reliability, offline operation, data integrity, and mathematical study.
+Mathix is a native Linux and Windows note-taking and knowledge organization application built for reliability, offline operation, data integrity, and mathematical study.
+
+## Where tests go
+
+- `tests/unit/`: logic, without opening widgets.
+- `tests/ui/`: anything that creates a `QApplication` or a widget.
+- `tests/integration/`: several layers working together on real files.
+
+Name files after the behaviour they protect (`test_window_maximize.py`, not `test_bug1.py`).
 
 ## Architectural Boundaries
 
@@ -27,40 +35,59 @@ These boundaries are checked by `tests/unit/test_architecture.py` (what each pac
   - Constants: `UPPER_CASE`
   - Modules: `snake_case`
 
-## Mandatory Code Commenting Rule
+## Docstrings and comments
 
-**Every logical group of code lines must have comments explaining its purpose and execution, written in English.**
+All docstrings and comments are written in English, in plain words: the project owner is not a programmer and must be able to follow the code.
 
-This is a strict project requirement for:
-- Python source code.
-- Configuration files supporting comments.
-- Scripts and tests.
-- Classes, methods, and complex functions.
-- Filesystem operations, timers, signals, and slots.
+A docstring is **required** for (checked by `tests/unit/test_code_standards.py`):
 
-Comments must explain:
-1. **What** the code block is responsible for.
-2. **Why** the operation is necessary when non-obvious.
-3. **How** the block participates in the execution flow.
+- every module in `src/mathix/`;
+- every class;
+- every function or method of 20 lines or more.
 
-Avoid meaningless comments (`# Increment counter`). Write intent-revealing comments (`# Update the document state after a successful write so the editor no longer reports unsaved changes.`).
+Shorter functions rely on a clear name and type hints. Add a comment only to say **why** something is done when the code cannot show it. Do not restate the code, and update comments together with the code they describe. Every `.py` file starts with `# SPDX-License-Identifier: GPL-3.0-only`.
 
-All code comments and docstrings must be written in English.
+## Examples
 
-### Why this rule exists and how to apply it well
+**Settings** (never parse the config file by hand):
 
-The project owner is not a programmer and must be able to read the code well enough to stay in
-control of it. Comments are therefore a learning and review tool, not decoration. To keep them
-useful instead of noisy:
+```python
+settings = load_settings()  # always valid: bad values fall back to the defaults
+save_settings(replace(settings, theme="dark"))
+```
 
-- **Write for a non-programmer reader.** Use plain words. Explain the idea ("keep the old file until the
-  new one is fully written") before the technique ("rename the temp file over the target").
-- **Do not restate the code.** If a comment only repeats what the line says, delete it and improve the
-  name of the variable or function instead. Good names come first, comments second.
-- **Prefer small functions with clear names.** A short function with a good name often replaces a comment.
-- **Every module starts with a docstring of 2-4 sentences** in plain language: what the file is for, what
-  it must never do, and which other modules it talks to.
-- **Keep comments true.** When code changes, update or remove the comments next to it in the same change.
+**Errors** (expected failures use `MathixError` subclasses; the UI shows translated text):
+
+```python
+try:
+    create_note(folder, title, library_root=root)
+except (NoteError, OSError) as exc:
+    QMessageBox.warning(self, tr("common.error"), tr("main.error_create_note", error=exc))
+```
+
+**Logging** (no `print`; let logging do the formatting):
+
+```python
+logger = get_logger(__name__)
+logger.warning("Could not read %s: %s", path, exc)
+```
+
+**Tests** (name the behaviour; use `tmp_path`, never the real home folder):
+
+```python
+def test_saving_keeps_crlf(tmp_path: Path) -> None:
+    note = tmp_path / "note.md"
+    write_text_file(note, "a\nb\n", TextFormat(newline="\r\n"))
+    assert note.read_bytes() == b"a\r\nb\r\n"
+```
+
+**Commit messages** (English, imperative, one change each; a body explains why when needed):
+
+```
+Keep CRLF and BOM when a note is renamed or moved
+```
+
+Not `fix`, `wip`, `prints` or `webpage texts`. Squash attempt commits before they reach `main`, and never rewrite history that is already published.
 
 ## Communication Language Rule
 
@@ -71,7 +98,7 @@ This applies to:
 - Questions asked to the user for clarification or approval.
 - Every section of the required final response format.
 
-This rule does not change the language of code: all code comments and docstrings must remain in English (see the Mandatory Code Commenting Rule above). User-facing documentation may be written in Portuguese when appropriate.
+This rule does not change the language of code: all code comments and docstrings must remain in English (see Docstrings and comments above). User-facing documentation may be written in Portuguese when appropriate.
 
 ## Filesystem Safety & Data Integrity
 
@@ -94,7 +121,7 @@ This rule does not change the language of code: all code comments and docstrings
 Every agent must follow this sequence before and during execution:
 1. Read `README.md`.
 2. Read `ARCHITECTURE.md`.
-3. Read `AI-GUIDE.md`.
+3. Read `AGENTS.md`.
 4. Read `docs/development/scope.md` (the single list of what is MVP, next, and later).
 5. Inspect existing code before editing.
 6. Identify the responsible module and make minimal, surgical changes.

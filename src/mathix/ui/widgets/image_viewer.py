@@ -23,6 +23,7 @@ class ImageViewer(QDialog):
     """Shows one image file at a time; zoom and scroll."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the window with a scrollable picture and zoom shortcuts."""
         super().__init__(parent)
         self.resize(900, 650)
         self._image = QImage()
@@ -64,6 +65,7 @@ class ImageViewer(QDialog):
         return True
 
     def _render(self) -> None:
+        """Redraw the picture at the current zoom, or fitted to the window."""
         if self._image.isNull():
             return
         view = self._scroll.viewport().size()

@@ -18,8 +18,9 @@ from urllib.parse import quote, unquote
 from mathix.core.disk_ops import sanitize_name
 from mathix.core.errors import NoteError
 from mathix.i18n import tr
-from mathix.platform.atomic_write import atomic_write_bytes, atomic_write_text
+from mathix.platform.atomic_write import atomic_write_bytes
 from mathix.platform.settings import DEFAULT_ATTACHMENT_FOLDER, clean_attachment_folder
+from mathix.platform.text_file import read_text_file, write_text_file
 
 ATTACHMENT_FOLDER = DEFAULT_ATTACHMENT_FOLDER  # the folder name when Settings does not change it
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg")
@@ -185,12 +186,12 @@ def relink_images_after_move(
     changed = 0
     for old_note, new_note in pairs:
         try:
-            text = new_note.read_text(encoding="utf-8")
+            text, text_format = read_text_file(new_note)
         except (OSError, UnicodeDecodeError):
             continue  # an unreadable note is left exactly as it is
         updated = _relink_text(text, old_note, new_note, root)
         if updated != text:
             if not dry_run:
-                atomic_write_text(new_note, updated)
+                write_text_file(new_note, updated, text_format)
             changed += 1
     return changed

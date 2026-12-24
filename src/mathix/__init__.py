@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Mathix package initialization.
 
 This module exposes package-level metadata so that other modules, packaging

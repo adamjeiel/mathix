@@ -19,6 +19,7 @@ o Mathix não acrescenta dados ocultos nem sintaxe especial. O que você mesmo i
 | Ctrl+B / Ctrl+I | Negrito / itálico no texto selecionado |
 | Ctrl+\ | Mostrar ou ocultar a barra lateral |
 | Ctrl+Enter | Desenhar a fórmula sob o cursor na hora |
+| Ctrl+E | Alternar entre o editor e a pré-visualização somente leitura (fórmulas e imagens desenhadas) |
 | Ctrl+F | Buscar na nota aberta |
 | Ctrl+Shift+F | Buscar em todas as notas |
 | Ctrl+Shift+T | Deixar as colunas da tabela Markdown sob o cursor com a mesma largura |
@@ -67,6 +68,15 @@ instantânea, desligue Configurações > Aparência > **Animações suaves**.
 | Configurações | `~/.config/mathix/config.json` (Windows: `%APPDATA%\mathix\config.json`) |
 | Cores, fontes, tamanhos de título | `appearance.toml`, na mesma pasta das configurações (criado pelo botão nas Configurações) |
 | Imagens coladas | A pasta de anexos dentro da sua biblioteca (`Anexos` por padrão) |
+
+## Como restaurar um backup
+
+Os backups são arquivos `.zip` comuns, com suas notas e imagens, em `~/.mathix/backups/<biblioteca>-<código>/`, a menos que você tenha escolhido outra pasta (Configurações > Backup abre a pasta).
+
+1. Feche o Mathix.
+2. Escolha o zip pela data e hora no nome.
+3. Extraia em uma **pasta nova e vazia**, não por cima da sua biblioteca.
+4. Abra o Mathix, use **Abrir biblioteca** e escolha essa pasta. Compare antes de apagar qualquer coisa.
 
 ## A partir do código-fonte
 

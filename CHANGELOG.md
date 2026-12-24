@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Renaming or moving the open note no longer turns its CRLF line endings and BOM into LF without BOM on the next save. The same applies when a move or delete fails, and when image links are adjusted after a move.
+
+### Changed
+- Code organization: file actions, Settings pages and style sheet were split into smaller parts, with no change in behavior.
+- `AGENTS.md` replaces `AI-GUIDE.md` as the single guide for AI agents.
+
+### Added
+- Read-only preview (Ctrl+E, issue #19): the open note shown with formulas and images drawn, never changing the `.md` file; Ctrl+E returns to the editor near the same place.
+- Instructions for restoring a backup, in English and Portuguese.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

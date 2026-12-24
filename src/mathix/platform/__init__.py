@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Platform layer for Mathix.
 
 This package isolates every operating-system-specific concern: filesystem

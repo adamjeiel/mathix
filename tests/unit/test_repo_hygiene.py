@@ -7,30 +7,13 @@ import re
 import tomllib
 from pathlib import Path
 
-import pytest
-
 import mathix
-from mathix.platform.filesystem import FilesystemError, safe_copy_tree
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _read(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
-
-
-def test_6_1_a_failed_tree_copy_reports_the_real_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "src"
-    source.mkdir()
-
-    def boom(*args: object, **kwargs: object) -> None:
-        raise PermissionError("no permission to read the folder")
-
-    monkeypatch.setattr("mathix.platform.filesystem.shutil.copytree", boom)
-    with pytest.raises(FilesystemError, match="no permission to read the folder"):
-        safe_copy_tree(source, tmp_path / "dst")
 
 
 def test_6_3_autosave_does_not_pretend_qt_is_optional() -> None:

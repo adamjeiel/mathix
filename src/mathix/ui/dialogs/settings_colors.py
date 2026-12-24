@@ -81,6 +81,7 @@ class ColorEditor(QWidget):
     reset_all_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Create one swatch and one reset button for each editable color."""
         super().__init__(parent)
         self._swatches: dict[str, QPushButton] = {}
         self._resets: dict[str, Button] = {}

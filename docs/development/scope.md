@@ -66,6 +66,10 @@ Backups hold the `.md` notes and the images (png, jpg, gif, bmp, webp, svg) of t
   `auto_align_tables`, off by default; needs consent) to even out the columns of a table (issue #16); colors for Python and C in code
   blocks fenced with ```python / ```c (issue #17).
 
+## v1.1 (in progress)
+Read-only preview of the open note (Ctrl+E, issue #19): formulas and images drawn, no editing,
+no live preview, no PDF export.
+
 ## Next (v0.2)
 Colored multi-tags on folders; `[[Note]]` links;
 custom folder order; editable favorites/formulary; read mode / side panel with

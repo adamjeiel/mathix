@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Editor layer for Mathix.
 
 This package owns the native Markdown editing experience: the text widget, the

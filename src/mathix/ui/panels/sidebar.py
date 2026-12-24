@@ -143,6 +143,7 @@ class SidebarPanel(QWidget):
     settings_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        """Build the library title, the file tree and the bottom buttons."""
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
@@ -297,6 +298,7 @@ class SidebarPanel(QWidget):
             self._tree_view.expand(self._fs_model.index(str(folder)))
 
     def _show_context_menu(self, position: QPoint) -> None:
+        """Offer the file actions for the item under the mouse."""
         if self._fs_model is None:
             return
         index = self._tree_view.indexAt(position)

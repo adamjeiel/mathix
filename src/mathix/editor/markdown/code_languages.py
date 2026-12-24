@@ -107,6 +107,7 @@ def _string_end(text: str, start: int, quote: str) -> int:
 
 
 def _scan_python(text: str, sub: int) -> tuple[list[Span], int]:
+    """Find what to color in one Python line; ``sub`` says if a triple quote is still open."""
     spans: list[Span] = []
     index = 0
     # A triple-quoted string from an earlier line may end on this one.
@@ -192,6 +193,7 @@ def _c_directive(text: str, index: int, spans: list[Span]) -> int:
 
 
 def _scan_c(text: str, sub: int) -> tuple[list[Span], int]:
+    """Find what to color in one C-like line; ``sub`` says if a block comment is still open."""
     spans: list[Span] = []
     index = 0
     if sub == _C_SUB_COMMENT:  # a /* comment from an earlier line

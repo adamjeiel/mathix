@@ -15,6 +15,7 @@ _IMAGE = re.compile(r"!\[(?P<alt>[^\]\n]*)\]\((?P<target><[^>\n]+>|[^)\s]+)(?:\s
 # Same rule as the highlighter's inline code (highlighting.py).
 _INLINE_CODE = re.compile(r"`[^`\n]+`|(?<![\w'`])'(?![\s'])[^'\n]+?(?<!\s)'(?![\w'])")
 _FENCE = re.compile(r"^\s*(```|~~~|''')")
+_FENCED_BLOCK = re.compile(r"```.*?```|~~~.*?~~~|'''.*?'''", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,26 @@ def _in_code_block(text: str, line_start: int) -> bool:
 def _in_inline_code(line: str, column: int) -> bool:
     """True when ``column`` is inside a `code` or 'code' span of this line."""
     return any(match.start() < column < match.end() for match in _INLINE_CODE.finditer(line))
+
+
+def find_all_images(text: str) -> list[ImageRef]:
+    """Every image link of ``text`` that is not inside code, in order.
+
+    Used by the read-only preview, which shows all images of a note at once.
+    """
+    masked = text
+    for pattern in (_FENCED_BLOCK, _INLINE_CODE):
+        masked = pattern.sub(lambda match: " " * len(match.group()), masked)
+    refs: list[ImageRef] = []
+    for match in _IMAGE.finditer(masked):
+        original = _IMAGE.match(text, match.start())
+        if original is None:  # cannot happen: the mask keeps every non-code character
+            continue
+        target = original.group("target")
+        if target.startswith("<"):
+            target = target[1:-1]
+        refs.append(ImageRef(original.start(), original.end(), original.group("alt"), target))
+    return refs
 
 
 def find_image_at(text: str, index: int) -> ImageRef | None:

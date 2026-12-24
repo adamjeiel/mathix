@@ -52,6 +52,7 @@ mathix_backups/
 
 # Transport files, never committed
 *.patch
+*.diff
 .venv/
 .flatpak-builder/
 build-dir/

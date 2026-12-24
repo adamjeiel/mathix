@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Core domain layer for Mathix.
 
 This package owns the business rules, domain models, services, and repository

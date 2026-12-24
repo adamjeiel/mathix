@@ -1,11 +1,11 @@
 # Contributing to Mathix
 
-Thank you for your interest. Mathix is young (version 0.1), so please open an issue to discuss an idea
+Thank you for your interest. Mathix runs on Linux and Windows and is at version 1.0, so please open an issue to discuss an idea
 before investing time in a large change.
 
 ## Before you start
 
-1. Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [AI-GUIDE.md](AI-GUIDE.md).
+1. Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
    The dependency rules between modules in ARCHITECTURE.md are strict.
 2. Check [`docs/development/scope.md`](docs/development/scope.md). Features outside the current scope will not be accepted yet.
 
@@ -32,7 +32,7 @@ All of these also run automatically in GitHub Actions. Tests that open windows a
 ## Style in one minute
 
 - Type hints on every function signature.
-- Small functions with clear names; comments explain *why* in plain language (see AI-GUIDE.md).
+- Small functions with clear names; docstrings and comments follow the criterion (see AGENTS.md).
 - Notes are always written with the atomic write helper, never with a plain `open(..., "w")`.
 - Add or update tests together with the code.
 - Add a line to `CHANGELOG.md` for user-visible changes.

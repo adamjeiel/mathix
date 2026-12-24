@@ -39,16 +39,6 @@ class TestMarkdownEditorWidget(unittest.TestCase):
         self.editor.setPlainText("# Header\nSome text")
         self.assertTrue(received)
 
-    def test_insert_math_symbol_at_cursor(self) -> None:
-        """insert_math_symbol must place text precisely at the cursor location."""
-        self.editor.setPlainText("Formula: ")
-        cursor = self.editor.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
-        self.editor.setTextCursor(cursor)
-
-        self.editor.insert_math_symbol("\\alpha + \\beta")
-        self.assertEqual(self.editor.toPlainText(), "Formula: \\alpha + \\beta")
-
     def test_line_number_area_width_calculation(self) -> None:
         """Line number margin width must expand appropriately for digit counts."""
         self.editor.setPlainText("Line\n" * 5)

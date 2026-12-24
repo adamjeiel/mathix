@@ -31,6 +31,7 @@ class EmptyState(QWidget):
         *,
         elevated: bool = False,
     ) -> None:
+        """Build the card with a title, a hint and an optional button."""
         super().__init__(parent)
         self.setObjectName("emptyState")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)

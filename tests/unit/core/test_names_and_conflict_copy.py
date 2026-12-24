@@ -27,7 +27,7 @@ def _english_after() -> object:
         "two\nlines",
         "tab\there",
         "line sep",
-        "bom﻿name",
+        "bom\ufeffname",
     ],
 )
 def test_5_4_control_format_and_bidi_characters_are_rejected(name: str) -> None:

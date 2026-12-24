@@ -129,6 +129,7 @@ class Button(QPushButton):
         return _mix(t.raised, t.raised_hover, hover), QColor(t.border), QColor(t.text)
 
     def paintEvent(self, _event: QPaintEvent) -> None:
+        """Draw the button with its current colors, pressed state and focus ring."""
         t = active_tokens()
         background, border, text = self._colors()
         painter = QPainter(self)

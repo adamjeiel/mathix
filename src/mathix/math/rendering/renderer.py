@@ -152,6 +152,7 @@ class _Toolkit:
     """The few matplotlib objects the renderer needs, imported on first use."""
 
     def __init__(self, font_size: float, dpi: int) -> None:
+        """Load matplotlib on first use and prepare the tools for measuring text."""
         try:
             # import_module keeps matplotlib out of the type checker (its stubs need numpy's,
             # which need a newer Python than we target) and out of start-up time.
@@ -192,6 +193,7 @@ def _text_box(tools: _Toolkit, piece: TextPiece) -> _Box:
 
 
 def _grid_box(tools: _Toolkit, piece: GridPiece) -> _Box:
+    """Measure a matrix or other grid and say how to draw it."""
     em = tools.em
     style = piece.style
     measured = [[tools.measure(cell) for cell in row] for row in piece.rows]
@@ -274,6 +276,7 @@ def _layout(tools: _Toolkit, pieces: list[Piece]) -> list[_Box]:
 
 
 def _draw(latex: str, font_size: float, color: str, dpi: int) -> RenderedFormula:
+    """Lay out the pieces of a formula side by side and draw them into one image."""
     pieces = split_pieces(latex)
     tools = _Toolkit(font_size, dpi)
     with tools.rc_context(_MATHTEXT_SETTINGS):

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """User interface layer for Mathix.
 
 This package contains the native Qt Widgets presentation: windows, panels,

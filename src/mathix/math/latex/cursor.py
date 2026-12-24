@@ -65,6 +65,21 @@ def find_formula_at(text: str, position: int) -> FormulaSpan | None:
     return None
 
 
+def find_all_formulas(text: str) -> list[FormulaSpan]:
+    """Every formula in ``text``, in order (same rules as :func:`find_formula_at`).
+
+    Used by the read-only preview, which draws all formulas of a note at once. Formulas with
+    nothing between the delimiters (``$$$$``) are skipped.
+    """
+    spans: list[FormulaSpan] = []
+    for match in _MATH.finditer(_hide_code(text)):
+        display = match.group("display") is not None
+        latex = (match.group("display") if display else match.group("inline")).strip()
+        if latex:
+            spans.append(FormulaSpan(match.start(), match.end(), latex, display))
+    return spans
+
+
 def _hide_code(text: str) -> str:
     """Blank out code (same length, so positions stay valid) so ``$`` inside it is ignored."""
     for pattern in (_CODE_BLOCK, _CODE_SPAN):

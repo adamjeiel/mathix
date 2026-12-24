@@ -38,7 +38,7 @@ graph TD
 mathix/
 ├── README.md, README.pt-BR.md      what Mathix is and how to install it
 ├── ARCHITECTURE.md                 this file
-├── AI-GUIDE.md, CONTRIBUTING.md    rules for people and AI agents who write code
+├── AGENTS.md, CONTRIBUTING.md    rules for people and AI agents who write code
 ├── CHANGELOG.md, RELEASE-NOTES.md  what changed; the text of the current release
 ├── pyproject.toml                  packaging, dependencies, Ruff, mypy and pytest settings
 ├── docs/
@@ -70,7 +70,7 @@ mathix/
 │   │   ├── symbols/                the symbol catalog
 │   │   └── insertion.py
 │   ├── ui/
-│   │   ├── windows/                the main window (wires everything together)
+│   │   ├── windows/                the main window (wires everything together) and its file actions
 │   │   ├── panels/                 sidebar (file tree) and symbol toolbar
 │   │   ├── dialogs/                Settings, Search in all notes
 │   │   ├── widgets/                formula and image popups, image viewer, compact sidebar

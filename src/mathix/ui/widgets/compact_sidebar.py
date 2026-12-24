@@ -108,6 +108,7 @@ class CompactSidebarHost(QWidget):
     width_changed = Signal(int)  # the user finished dragging the edge: the new width
 
     def __init__(self, content: QWidget, sidebar: QWidget, parent: QWidget | None = None) -> None:
+        """Put the sidebar over the content and prepare its animation and timers."""
         super().__init__(parent)
         self._sidebar = sidebar
         self._shown = False

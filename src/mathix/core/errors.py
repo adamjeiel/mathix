@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Error hierarchy shared across the Mathix core layer.
 
 Defining a single base exception keeps error handling predictable: callers can
