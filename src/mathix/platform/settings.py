@@ -62,6 +62,7 @@ class Settings:
     auto_align_tables: bool = False  # even out a table's columns when the cursor leaves it
     relink_images_on_move: bool = False  # fix a note's image links when it is moved
     show_formula_popup: bool = True  # draw the formula under the cursor in a small card
+    click_to_edit: bool = True  # a click on the read-only preview goes back to the editor
     attachment_folder: str = DEFAULT_ATTACHMENT_FOLDER  # pasted images go here (in the library)
     # Appearance
     theme: str = "system"  # "system" (follow the desktop), "dark" or "light"

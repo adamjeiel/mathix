@@ -380,5 +380,7 @@
   "status.preview_tip": "Ctrl+E goes back to the editor",
   "preview.image_missing": "(image: {name})",
   "cheat.preview.name": "Read-only preview",
-  "cheat.preview.note": "Switch between the editor and a read-only view of the note, with formulas and images drawn."
+  "cheat.preview.note": "Switch between the editor and a read-only view of the note, with formulas and images drawn.",
+  "settings.click_to_edit": "Click the preview to edit there",
+  "settings.tip_click_to_edit": "With the read-only preview open, a click on the text goes back to the editor at that spot."
 }

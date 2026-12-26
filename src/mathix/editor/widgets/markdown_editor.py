@@ -6,7 +6,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QIODevice, QMimeData, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import (
+    QBuffer,
+    QIODevice,
+    QMimeData,
+    QPoint,
+    QRect,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QColor,
     QContextMenuEvent,
@@ -30,7 +39,7 @@ from mathix.editor.markdown.emphasis import plan_emphasis
 from mathix.editor.markdown.highlighting import NORMAL
 from mathix.editor.markdown.tables import find_table, format_table, is_row_line
 from mathix.editor.palette import GRUVBOX_DARK, EditorPalette
-from mathix.editor.paper import DOCUMENT_MARGIN, MARGIN_LINE_X, rule_positions
+from mathix.editor.paper import DOCUMENT_MARGIN, MARGIN_LINE_X, uniform_rules
 from mathix.editor.widgets.find_bar import FindBar
 from mathix.editor.widgets.highlighter import MarkdownHighlighter
 from mathix.editor.widgets.line_numbers import LineNumberArea
@@ -625,26 +634,24 @@ class MarkdownEditor(QPlainTextEdit):
             y += grid_size
 
     def _paint_rules(self, painter: QPainter, event: QPaintEvent) -> None:
-        """Ruled paper: a horizontal line under every line of text, then on below the end."""
+        """Ruled paper like a real notebook: equally spaced lines down the whole page.
+
+        Every line of text is exactly one row tall (a title two rows), so the text sits on
+        the rules; the rules are anchored under the first line of the note.
+        """
         painter.setPen(QColor(self._colors.rule))
-        offset = self.contentOffset()
         rect = event.rect()
-        lines: list[tuple[float, float]] = []
-        block = self.firstVisibleBlock()
-        while block.isValid():
-            top = self.blockBoundingGeometry(block).translated(offset).top()
-            if top > rect.bottom():
-                break
-            layout = block.layout()
-            if block.isVisible() and layout is not None:
-                for index in range(layout.lineCount()):
-                    line = layout.lineAt(index)
-                    lines.append((top + line.y(), top + line.y() + line.height()))
-            block = block.next()
         pitch = self._highlighter.body_line_height()
-        for y in rule_positions(lines, pitch, rect.bottom() + 1):
-            if y >= rect.top():
-                painter.drawLine(rect.left(), y - 1, rect.right(), y - 1)
+        first = self.document().firstBlock()
+        layout = first.layout()
+        offset = self.contentOffset()
+        anchor = float(DOCUMENT_MARGIN) + offset.y()
+        if layout is not None and layout.lineCount() > 0:
+            line = layout.lineAt(0)
+            top = self.blockBoundingGeometry(first).translated(offset).top()
+            anchor = top + line.y() + line.height()
+        for y in uniform_rules(anchor, pitch, rect.top(), rect.bottom() + 1):
+            painter.drawLine(rect.left(), y - 1, rect.right(), y - 1)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         """Handle key press events: indentation, zoom (Ctrl +, -, 0) and find (Ctrl+F)."""

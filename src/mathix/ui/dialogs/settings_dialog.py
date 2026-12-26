@@ -95,6 +95,7 @@ _PAGE_FIELDS: dict[str, tuple[str, ...]] = {
         "auto_align_tables",
         "relink_images_on_move",
         "show_formula_popup",
+        "click_to_edit",
         "attachment_folder",
     ),
     "backup": (
@@ -462,6 +463,8 @@ class SettingsDialog(SettingsPages):
         self._relink_images.setChecked(settings.relink_images_on_move)
         self._show_line_numbers.setChecked(settings.show_line_numbers)
         self._show_formula_popup.setChecked(settings.show_formula_popup)
+        self._click_to_edit.setChecked(settings.click_to_edit)
+        self._click_to_edit.setChecked(settings.click_to_edit)
         self._attachment_folder.setText(settings.attachment_folder)
         self._ui_font_size.setValue(settings.ui_font_size)
         self._animations.setChecked(settings.animations)
@@ -534,6 +537,7 @@ class SettingsDialog(SettingsPages):
             relink_images_on_move=self._relink_images.isChecked(),
             show_line_numbers=self._show_line_numbers.isChecked(),
             show_formula_popup=self._show_formula_popup.isChecked(),
+            click_to_edit=self._click_to_edit.isChecked(),
             attachment_folder=clean_attachment_folder(self._attachment_folder.text()),
             ui_font_size=self._ui_font_size.value(),
             animations=self._animations.isChecked(),

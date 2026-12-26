@@ -380,5 +380,7 @@
   "status.preview_tip": "Strg+E wechselt zurück zum Editor",
   "preview.image_missing": "(Bild: {name})",
   "cheat.preview.name": "Schreibgeschützte Vorschau",
-  "cheat.preview.note": "Wechselt zwischen Editor und schreibgeschützter Ansicht der Notiz mit gezeichneten Formeln und Bildern."
+  "cheat.preview.note": "Wechselt zwischen Editor und schreibgeschützter Ansicht der Notiz mit gezeichneten Formeln und Bildern.",
+  "settings.click_to_edit": "Klick in die Vorschau zum Bearbeiten",
+  "settings.tip_click_to_edit": "Bei geöffneter Vorschau führt ein Klick auf den Text an dieser Stelle zurück in den Editor."
 }

@@ -380,5 +380,7 @@
   "status.preview_tip": "Ctrl+E vuelve al editor",
   "preview.image_missing": "(imagen: {name})",
   "cheat.preview.name": "Vista previa de solo lectura",
-  "cheat.preview.note": "Cambia entre el editor y una vista de solo lectura de la nota, con fórmulas e imágenes dibujadas."
+  "cheat.preview.note": "Cambia entre el editor y una vista de solo lectura de la nota, con fórmulas e imágenes dibujadas.",
+  "settings.click_to_edit": "Hacer clic en la vista previa para editar ahí",
+  "settings.tip_click_to_edit": "Con la vista previa abierta, un clic en el texto vuelve al editor en ese punto."
 }

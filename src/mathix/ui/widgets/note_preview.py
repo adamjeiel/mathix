@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer, QUrl
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
-    QFontMetricsF,
     QImage,
     QImageReader,
+    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPalette,
@@ -35,11 +35,18 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QTextBrowser, QWidget
 
 from mathix.editor.palette import EditorPalette
-from mathix.editor.paper import MARGIN_LINE_X
+from mathix.editor.paper import MARGIN_LINE_X, uniform_rules
+from mathix.editor.widgets.highlighter import layout_line_height
 from mathix.math.rendering import RenderedFormula
 from mathix.math.rendering import render as render_formula
 from mathix.ui.widgets.preview_code import style_code
-from mathix.ui.widgets.preview_content import FORMULA_PREFIX, PreviewContent, build_preview
+from mathix.ui.widgets.preview_content import (
+    FORMULA_PREFIX,
+    PreviewContent,
+    build_preview,
+    locate_in_source,
+)
+from mathix.ui.widgets.preview_rows import fit_to_rows
 
 DOCUMENT_MARGIN = 28  # blank space around the text, in pixels
 INLINE_FORMULA_SCALE = 1.1  # math is drawn a little larger than the text beside it
@@ -52,6 +59,8 @@ _MAX_IMAGE_PIXELS = 120_000_000  # same limit as the full-size image viewer
 class NotePreview(QTextBrowser):
     """A read-only page showing one note, with its formulas and images drawn."""
 
+    edit_requested = Signal(int)  # a click: the index in the note's text to edit at
+
     def __init__(self, parent: QWidget | None = None) -> None:
         """Start empty, read-only, with links switched off."""
         super().__init__(parent)
@@ -60,6 +69,7 @@ class NotePreview(QTextBrowser):
         self.setOpenLinks(False)
         self.setOpenExternalLinks(False)
         self.setFrameShape(QTextBrowser.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.document().setDocumentMargin(DOCUMENT_MARGIN)
         self._text = ""
         self._note: Path | None = None
@@ -71,6 +81,10 @@ class NotePreview(QTextBrowser):
         self._justified = False
         self._grid = True
         self._built_width = 0
+        self._built_viewport = 0
+        self._content: PreviewContent | None = None
+        self._press_at: QPoint | None = None
+        self.click_to_edit = True  # a click asks to go back to the editor (Settings)
         self._resize_timer = QTimer(self)
         self._resize_timer.setSingleShot(True)
         self._resize_timer.setInterval(_RESIZE_DELAY_MS)
@@ -154,7 +168,8 @@ class NotePreview(QTextBrowser):
         document = self.document()
         document.clear()
         document.setDefaultFont(font)
-        self._built_width = self.viewport().width()
+        self._built_width = self._usable_width()
+        self._built_viewport = self.viewport().width()
 
         ratio = self.devicePixelRatioF()
         text_color = self._colors.text if self._colors else "#000000"
@@ -172,6 +187,7 @@ class NotePreview(QTextBrowser):
             note=self._note,
             root=self._root,
         )
+        self._content = content
         document.setMarkdown(content.markdown)  # clears the document, so pictures come after
         self._register_pictures(document, content, ratio)
         document.markContentsDirty(0, document.characterCount())  # lay out with the pictures
@@ -179,11 +195,23 @@ class NotePreview(QTextBrowser):
         self._style_tables(document)
         if self._colors is not None:
             style_code(document, self._colors)
+        fit_to_rows(document, self._row_height())
         if keep_place:
             self.scroll_to_fraction(fraction)
 
+    def _row_height(self) -> int:
+        """Height of one row of the ruled paper: a line of the body text, in whole pixels."""
+        return int(layout_line_height(self._body_font()))
+
     def _usable_width(self) -> int:
-        return max(self.viewport().width() - 2 * DOCUMENT_MARGIN, 120)
+        """Room for a picture: the page minus its margins and the scroll bar that may appear.
+
+        It is taken from the widget's own width, not the viewport's: the viewport shrinks when
+        the scroll bar appears, and that must never look like a resize (the page would be drawn
+        again in a loop while scrolling).
+        """
+        bar = self.verticalScrollBar().sizeHint().width()
+        return max(self.width() - 2 * DOCUMENT_MARGIN - bar, 120)
 
     def _register_pictures(
         self, document: QTextDocument, content: PreviewContent, ratio: float
@@ -346,20 +374,61 @@ class NotePreview(QTextBrowser):
             y += size
 
     def _paint_rules(self, painter: QPainter, rect: QRect, shift: int) -> None:
-        """Ruled paper: a line every body-text row, scrolling with the text."""
+        """Ruled paper like a real notebook: equally spaced lines down the whole page.
+
+        The text is laid out on the rows (see ``preview_rows``), so every line of text sits on
+        one of these rules.
+        """
         assert self._colors is not None
         painter.setPen(QColor(self._colors.rule))
-        left, right, top, bottom = rect.left(), rect.right(), rect.top(), rect.bottom()
-        pitch = max(int(QFontMetricsF(self._body_font()).lineSpacing()), 1)
-        y = top - ((top - shift - DOCUMENT_MARGIN) % pitch)
-        while y <= bottom:
-            painter.drawLine(left, y - 1, right, y - 1)
-            y += pitch
+        pitch = self._row_height()
+        anchor = DOCUMENT_MARGIN + pitch + shift  # the bottom of the first row
+        for y in uniform_rules(anchor, pitch, rect.top(), rect.bottom() + 1):
+            painter.drawLine(rect.left(), y - 1, rect.right(), y - 1)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Remember where the button went down, to tell a click from selecting text."""
+        super().mousePressEvent(event)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._press_at = event.position().toPoint()
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """A plain click (no dragging, nothing selected) asks to edit at that spot."""
+        super().mouseReleaseEvent(event)
+        pressed, self._press_at = self._press_at, None
+        if (
+            not self.click_to_edit
+            or pressed is None
+            or event.button() != Qt.MouseButton.LeftButton
+            or (event.position().toPoint() - pressed).manhattanLength() > 4
+            or self.textCursor().hasSelection()
+        ):
+            return
+        self.edit_requested.emit(self.source_index_at(pressed))
+
+    def source_index_at(self, point: QPoint) -> int:
+        """The index in the note's text that the spot ``point`` of the page shows."""
+        cursor = self.cursorForPosition(point)
+        content = self._content
+        if content is not None:
+            for position in (cursor.position(), cursor.position() - 1):
+                spot = QTextCursor(self.document())
+                spot.setPosition(max(position, 0) + 1)  # a cursor reports the char before it
+                picture = spot.charFormat()
+                if picture.isImageFormat():
+                    name = picture.toImageFormat().name()
+                    if name in content.positions:
+                        return content.positions[name]
+        total = max(self.document().characterCount() - 1, 1)
+        shown = cursor.block().text()
+        return locate_in_source(
+            self._text, shown, cursor.positionInBlock(), cursor.position() / total
+        )
 
     def showEvent(self, event: QShowEvent) -> None:
         """The width is only known once the page is on screen: fit the pictures to it."""
         super().showEvent(event)
-        QTimer.singleShot(0, self._redraw_for_new_width)
+        QTimer.singleShot(0, self._redraw_after_show)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         """Pictures are sized to the width, so draw again once the resizing settles."""
@@ -367,8 +436,15 @@ class NotePreview(QTextBrowser):
         if self.document().characterCount() > 1:
             self._resize_timer.start()
 
+    def _redraw_after_show(self) -> None:
+        """Once on screen the page may be wider or narrower than when it was first laid out."""
+        if abs(self.viewport().width() - self._built_viewport) > 8:
+            self._rebuild(keep_place=True)
+
     def _redraw_for_new_width(self) -> None:
-        if abs(self.viewport().width() - self._built_width) > 8:
+        # The widget's own width, not the viewport's: the viewport shrinks when the scroll bar
+        # appears, which would look like a resize and redraw the page in a loop while scrolling.
+        if abs(self._usable_width() - self._built_width) > 8:
             self._rebuild(keep_place=True)
 
 
@@ -422,6 +498,11 @@ def _is_stray_empty_cell_block(block: QTextBlock, table: QTextTable) -> bool:
     here = QTextCursor(block)
     first, second = table.cellAt(here), table.cellAt(other)
     return (first.row(), first.column()) == (second.row(), second.column())
+
+
+def _in_table(block: QTextBlock) -> bool:
+    """True for a block that sits in a table cell."""
+    return QTextCursor(block).currentTable() is not None
 
 
 def _is_plain_paragraph(block: QTextBlock) -> bool:

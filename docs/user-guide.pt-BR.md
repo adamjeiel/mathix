@@ -19,7 +19,7 @@ o Mathix não acrescenta dados ocultos nem sintaxe especial. O que você mesmo i
 | Ctrl+B / Ctrl+I | Negrito / itálico no texto selecionado |
 | Ctrl+\ | Mostrar ou ocultar a barra lateral |
 | Ctrl+Enter | Desenhar a fórmula sob o cursor na hora |
-| Ctrl+E | Alternar entre o editor e a pré-visualização somente leitura (fórmulas e imagens desenhadas) |
+| Ctrl+E | Alternar entre o editor e a pré-visualização somente leitura (fórmulas e imagens desenhadas). Clicar na pré-visualização volta ao editor naquele ponto (dá para desligar nas Configurações) |
 | Ctrl+F | Buscar na nota aberta |
 | Ctrl+Shift+F | Buscar em todas as notas |
 | Ctrl+Shift+T | Deixar as colunas da tabela Markdown sob o cursor com a mesma largura |

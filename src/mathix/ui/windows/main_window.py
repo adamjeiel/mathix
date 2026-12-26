@@ -639,6 +639,7 @@ class MainWindow(FileActions):
         set_motion_enabled(settings.animations)
         self._sidebar_host.set_animated(settings.animations)
         self._formula_popup.set_enabled(settings.show_formula_popup)
+        self.preview.click_to_edit = settings.click_to_edit
         self._autosave.set_debounce_ms(settings.autosave_interval_ms)
         self._sidebar_host.set_hide_delay(settings.sidebar_hide_delay_ms)
         self._sidebar_host.set_sidebar_width(settings.sidebar_width)

@@ -19,7 +19,7 @@ Ctrl+Shift+T, always work.
 | Ctrl+B / Ctrl+I | Bold / italic for the selected text |
 | Ctrl+\ | Show or hide the sidebar |
 | Ctrl+Enter | Draw the formula under the cursor right away |
-| Ctrl+E | Switch between the editor and a read-only preview (formulas and images drawn) |
+| Ctrl+E | Switch between the editor and a read-only preview (formulas and images drawn). Clicking the preview goes back to the editor at that spot (can be turned off in Settings) |
 | Ctrl+F | Find in the open note |
 | Ctrl+Shift+F | Search in all notes |
 | Ctrl+Shift+T | Make the columns of the Markdown table under the cursor the same width |

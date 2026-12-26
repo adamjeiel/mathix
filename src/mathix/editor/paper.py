@@ -32,3 +32,20 @@ def rule_positions(lines: Iterable[tuple[float, float]], pitch: float, limit: fl
             rules.append(round(next_y))
             next_y += pitch
     return [y for y in rules if y <= limit]
+
+
+def uniform_rules(anchor: float, pitch: float, top: float, bottom: float) -> list[int]:
+    """Y of every rule of a real notebook: equally spaced, one every ``pitch`` pixels.
+
+    ``anchor`` is where one rule falls (the bottom of the first line); the others follow it up
+    and down the page. Only the rules between ``top`` and ``bottom`` are returned.
+    """
+    if pitch < 1:
+        return []
+    first = anchor + pitch * -((anchor - top) // pitch)  # the first rule at or below ``top``
+    rules: list[int] = []
+    y = first
+    while y <= bottom:
+        rules.append(round(y))
+        y += pitch
+    return rules

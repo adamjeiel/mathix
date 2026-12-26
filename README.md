@@ -29,7 +29,7 @@
 **Ubuntu / Debian / Zorin:** download `mathix_<version>_amd64.deb` from the same page, then:
 
 ```bash
-sudo apt install ./mathix_1.0.0_amd64.deb
+sudo apt install ./mathix_1.1.0_amd64.deb
 ```
 
 Other systems, or to run from source: see [Installing from source](docs/user-guide.md#installing-from-source).

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from mathix.editor.paper import rule_positions
+from mathix.editor.paper import rule_positions, uniform_rules
 from mathix.ui.themes.active import serif_family, set_serif_family
 from mathix.ui.themes.fonts import GENERIC_SERIF, pick_serif
 
@@ -56,3 +56,12 @@ def test_an_empty_note_still_gets_rules() -> None:
 @pytest.mark.parametrize("pitch", [0, 0.5])
 def test_a_tiny_pitch_cannot_loop_forever(pitch: float) -> None:
     assert rule_positions([(0, 10)], pitch, 100) == [10]
+
+
+def test_uniform_rules_are_equally_spaced_and_cover_the_area() -> None:
+    assert uniform_rules(22, 22, 1, 100) == [22, 44, 66, 88]
+    assert uniform_rules(22, 22, 50, 100) == [66, 88]  # only what is on screen
+
+
+def test_uniform_rules_continue_above_the_anchor() -> None:
+    assert uniform_rules(100, 20, 1, 60) == [20, 40, 60]

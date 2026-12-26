@@ -94,3 +94,42 @@ def test_apostrophe_fence_becomes_a_backtick_fence() -> None:
 def test_apostrophes_inside_a_backtick_block_are_left_alone() -> None:
     text = "```\n'''\nnot a fence\n'''\n```"
     assert _build(text).markdown == text
+
+
+def test_locate_finds_the_word_under_the_click() -> None:
+    from mathix.ui.widgets.preview_content import locate_in_source
+
+    source = "# Title\n\nSome **bold** words here.\n"
+    shown = "Some bold words here."
+    index = locate_in_source(source, shown, shown.index("words") + 2, 0.5)
+    assert source[index - 2 : index + 3] == "words"
+
+
+def test_locate_picks_the_occurrence_with_the_same_neighbours() -> None:
+    from mathix.ui.widgets.preview_content import locate_in_source
+
+    source = "the cat sat\n\nthe dog ran\n\nthe end\n"
+    shown = "the dog ran"
+    index = locate_in_source(source, shown, shown.index("dog"), 0.0)
+    assert source[index : index + 3] == "dog"
+
+
+def test_locate_without_a_word_goes_to_a_line_start() -> None:
+    from mathix.ui.widgets.preview_content import locate_in_source
+
+    source = "one\ntwo\nthree\n"
+    index = locate_in_source(source, "  ", 1, 0.5)
+    assert index == 0 or source[index - 1] == "\n"
+
+
+def test_formulas_remember_where_they_start() -> None:
+    content = _build("ab $x$ cd")
+    assert content.positions["mathix-formula:0"] == 3
+
+
+def test_image_without_alt_text_still_gets_a_placeholder(tmp_path: Path) -> None:
+    (tmp_path / "pic.png").write_bytes(b"x")
+    content = build_preview(
+        "![](pic.png)", draw=_draw(), inline_max_height=20, note=tmp_path / "n.md", root=tmp_path
+    )
+    assert content.markdown == "![image](mathix-image:0)"

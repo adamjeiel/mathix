@@ -5,15 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
 ### Fixed
 - Renaming or moving the open note no longer turns its CRLF line endings and BOM into LF without BOM on the next save. The same applies when a move or delete fails, and when image links are adjusted after a move.
 
 ### Changed
+- The website now presents the read-only preview mode, and its screenshots (one per color scheme) show the preview.
+- Ruled paper like a real notebook: the lines are now equally spaced all down the page, in the editor and in the read-only preview. In the editor every line of text, code and table is exactly one row tall (a title two rows); in the preview the text is laid out on the rows, with one blank row between paragraphs.
 - Code organization: file actions, Settings pages and style sheet were split into smaller parts, with no change in behavior.
 - `AGENTS.md` replaces `AI-GUIDE.md` as the single guide for AI agents.
 
 ### Added
 - Read-only preview (Ctrl+E, issue #19): the open note shown with formulas and images drawn, never changing the `.md` file; Ctrl+E returns to the editor near the same place.
+- A pasted screenshot (a link with no description) now shows in the read-only preview.
+- Clicking the read-only preview goes back to the editor at that spot (Settings > Behavior, "Click the preview to edit there", can turn it off).
 - Instructions for restoring a backup, in English and Portuguese.
 
 ## [1.0.0] - 2026-12-20
@@ -228,7 +234,8 @@ First release: the MVP described in `docs/development/scope.md`.
 - The unused topbar module and its test (its buttons now live in the sidebar footer).
 - Unused legacy code: folder, note and tag services and JSON repositories, and their models.
 
-[Unreleased]: https://github.com/adamjeiel/mathix/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/adamjeiel/mathix/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/adamjeiel/mathix/releases/tag/v1.1.0
 [1.0.0]: https://github.com/adamjeiel/mathix/releases/tag/v1.0.0
 [0.1.2]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.2
 [0.1.1]: https://github.com/adamjeiel/mathix/releases/tag/v0.1.1

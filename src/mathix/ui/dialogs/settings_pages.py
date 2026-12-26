@@ -318,6 +318,7 @@ class SettingsPages(QDialog):
         self._auto_align_tables = QCheckBox(tr("settings.auto_align_tables"))
         self._relink_images = QCheckBox(tr("settings.relink_images_on_move"))
         self._show_formula_popup = QCheckBox(tr("settings.show_formula_popup"))
+        self._click_to_edit = QCheckBox(tr("settings.click_to_edit"))
         self._attachment_folder = QLineEdit()
         self._attachment_folder.setPlaceholderText(DEFAULT_ATTACHMENT_FOLDER)
 
@@ -346,6 +347,7 @@ class SettingsPages(QDialog):
         self._row(form, None, self._relink_images, tr("settings.tip_relink_images"))
         self._section(form, "settings.sec_aids")
         self._row(form, None, self._show_formula_popup, tr("settings.tip_formula_popup"))
+        self._row(form, None, self._click_to_edit, tr("settings.tip_click_to_edit"))
         self._section(form, "settings.sec_images")
         self._row(
             form,

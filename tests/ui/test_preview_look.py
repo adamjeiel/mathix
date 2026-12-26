@@ -65,3 +65,39 @@ def test_table_after_code_has_no_extra_empty_line() -> None:
 def test_tall_inline_formula_is_drawn_too() -> None:
     view = _preview(r"Root $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$ here")
     assert "\\frac" not in view.toPlainText()
+
+
+def test_every_line_of_the_preview_sits_on_a_row_of_the_paper() -> None:
+    view = _preview("# Title\n\nfirst line\n\n- one\n- two\n\n```\ncode\n```\n\nlast\n", grid=False)
+    pitch = view._row_height()
+    layout = view.document().documentLayout()
+    block = view.document().begin()
+    tops = []
+    while block.isValid():
+        tops.append(layout.blockBoundingRect(block).top() - 28)  # 28: the page margin
+        block = block.next()
+    assert all(abs(top % pitch) < 0.6 or abs(top % pitch - pitch) < 0.6 for top in tops), tops
+
+
+def test_a_tall_picture_is_padded_to_whole_rows() -> None:
+    view = _preview("before\n\n$$x = \\frac{-b}{2a}$$\n\nafter\n", grid=False)
+    pitch = view._row_height()
+    layout = view.document().documentLayout()
+    last = view.document().lastBlock()
+    top = layout.blockBoundingRect(last).top() - 28
+    assert abs(top % pitch) < 0.6 or abs(top % pitch - pitch) < 0.6
+
+
+def test_a_table_after_a_code_block_keeps_its_top_border_visible() -> None:
+    view = _preview("```\ncode\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", grid=False)
+    pitch = view._row_height()
+    code = view.document().begin()
+    assert code.blockFormat().bottomMargin() == 0  # its shading must not cover the table
+    layout = view.document().documentLayout()
+    cell = code.next()
+    while not cell.isVisible():
+        cell = cell.next()
+    gap = layout.blockBoundingRect(cell).top() - (
+        layout.blockBoundingRect(code).top() + code.layout().lineAt(0).height()
+    )
+    assert gap >= pitch / 2

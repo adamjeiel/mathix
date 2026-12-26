@@ -44,6 +44,8 @@ class PreviewContent:
     formulas: dict[str, RenderedFormula] = field(default_factory=dict)  # address -> picture
     block_formulas: frozenset[str] = frozenset()  # addresses that sit alone in a paragraph
     images: dict[str, Path] = field(default_factory=dict)  # address -> file in the library
+    # address -> where that formula or image starts in the note's text (a Python index)
+    positions: dict[str, int] = field(default_factory=dict)
 
 
 def escape_markdown(text: str) -> str:
@@ -109,6 +111,7 @@ def build_preview(
     images: dict[str, Path] = {}
     formulas: dict[str, RenderedFormula] = {}
     block_formulas: set[str] = set()
+    positions: dict[str, int] = {}
 
     for image in find_all_images(text):
         path = resolve_image_target(image.target, note, root)
@@ -118,7 +121,9 @@ def build_preview(
             continue
         address = f"{IMAGE_PREFIX}{len(images)}"
         images[address] = path
-        edits.append((image.start, image.end, f"![{escape_markdown(image.alt)}]({address})"))
+        positions[address] = image.start
+        alt = escape_markdown(image.alt) or "image"  # Qt drops an image with no alt text
+        edits.append((image.start, image.end, f"![{alt}]({address})"))
 
     taken = [(start, end) for start, end, _ in edits]
     for span in find_all_formulas(text):
@@ -141,6 +146,7 @@ def build_preview(
             continue
         address = f"{FORMULA_PREFIX}{len(formulas)}"
         formulas[address] = picture
+        positions[address] = span.start
         if span.display:
             block_formulas.add(address)
             edits.append((span.start, span.end, f"\n\n![formula]({address})\n\n"))
@@ -150,9 +156,48 @@ def build_preview(
     markdown = text
     for start, end, new in sorted(edits, reverse=True):
         markdown = markdown[:start] + new + markdown[end:]
-    return PreviewContent(markdown, formulas, frozenset(block_formulas), images)
+    return PreviewContent(markdown, formulas, frozenset(block_formulas), images, positions)
 
 
 def _missing(name: str) -> str:
     """The words shown where an image cannot be shown."""
     return tr("preview.image_missing", name=name)
+
+
+_WORD = re.compile(r"\w+")
+
+
+def locate_in_source(source: str, shown: str, offset: int, expected: float) -> int:
+    """Where in the note's text the spot ``offset`` of the shown line comes from.
+
+    The preview shows a paragraph without its Markdown marks, so the position cannot be
+    copied; instead the word under the click is looked for in the note. When it occurs several
+    times, the occurrence whose neighbours (the words before and after) are the same wins, and
+    then the one nearest to where the reader is in the note (``expected``, 0.0 to 1.0).
+    Returns an index into ``source``; with no word under the click, the start of the line
+    that best fits ``expected``.
+    """
+    guess = int(min(max(expected, 0.0), 1.0) * len(source))
+    shown_words = list(_WORD.finditer(shown))
+    here = next((i for i, m in enumerate(shown_words) if m.start() <= offset <= m.end()), None)
+    if here is None:
+        return source.rfind("\n", 0, guess) + 1
+    word = shown_words[here]
+    before = shown_words[here - 1].group().lower() if here > 0 else ""
+    after = shown_words[here + 1].group().lower() if here + 1 < len(shown_words) else ""
+    found = list(_WORD.finditer(source))
+    best: tuple[int, int, int] | None = None  # (neighbours matched, -distance, start)
+    for index, match in enumerate(found):
+        if match.group().lower() != word.group().lower():
+            continue
+        score = 0
+        if before and index > 0 and found[index - 1].group().lower() == before:
+            score += 1
+        if after and index + 1 < len(found) and found[index + 1].group().lower() == after:
+            score += 1
+        candidate = (score, -abs(match.start() - guess), match.start())
+        if best is None or candidate[:2] > best[:2]:
+            best = candidate
+    if best is None:
+        return source.rfind("\n", 0, guess) + 1
+    return best[2] + min(max(offset - word.start(), 0), len(word.group()))
